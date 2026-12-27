@@ -1,0 +1,67 @@
+// What an army lives on. Every war party leaves home with food, medicine, weapons and armour, and uses them up: it eats every day,
+// every blow and arrow wears the weapons, every wound needs a bandage. Running low, a commander sends for more or turns for home.
+import { is } from './lives.js';
+const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+export const EACH = { food: 2.3, med: .6, arms: 24 }; // per fighter
+export function supplies(War) {
+  const W = War.prototype, old = { raise: W.raise, command: W.command, act: W.act, strike: W.strike, shoot: W.shoot, wound: W.wound, tend: W.tend, save: W.save, load: W.load, step: W.step, disband: W.disband };
+  Object.assign(W, {
+    // load what the town can spare
+    provision(c, n, short = 1) {
+      const S = this.sim, f = Math.min(n * EACH.food * short, c.food * .38), has = k => c.has?.includes(k), stone = Math.min(c.stone * .4, n * .12 * short), wood = Math.min(c.wood * .3, n * .1 * short), made = clamp(.55 + (stone + wood) / (n * .22 * short + .01) * .45 + (has('smith') ? .1 : 0), .4, 1); c.food -= f; c.stone -= stone; c.wood -= wood;
+      return { food: f, med: n * (EACH.med * (has('healer') || has('clinic') ? 1.5 : 1)) * short, arms: n * EACH.arms * made * short, armor: c.age ? made : 0 };
+    },
+    raise(c, foe, aim, x, z) {
+      const home = aim === 'defend'; if (!home && aim !== 'raid' && c.food < (c.pop || 9) * .45) return null; const a = old.raise.call(this, c, foe, aim, x, z); if (!a || home) return a; a.kit = this.provision(c, a.n); a.full = { food: a.n * EACH.food, med: Math.max(1, a.kit.med), arms: a.n * EACH.arms }; a.wag = [c.x, c.z, a.dir]; return a;
+    },
+    command(a, dt) {
+      const was = a.state; old.command.call(this, a, dt); const K = a.kit; if (!K || !this.armies.includes(a)) return; const S = this.sim, c = S.civ(a.civ); if (!c || a.sea) return;
+      // the wagon rolls behind the column
+      const g = a.wag; if (g) { const back = a.state === 'fight' || a.state === 'form' || a.state === 'siege' ? 4.6 : 3.2, d = hyp(a.x - g[0], a.z - g[1]); if (d > 14) { g[0] = a.x - Math.sin(a.dir) * 3; g[1] = a.z - Math.cos(a.dir) * 3; } else if (d > back) { const v = Math.min(d - back, 1.5 * dt), nx = g[0] + (a.x - g[0]) / d * v, nz = g[1] + (a.z - g[1]) / d * v; g[2] = Math.atan2(a.x - g[0], a.z - g[1]); if (S.world.walk(nx | 0, nz | 0) || d > 8) { g[0] = nx; g[1] = nz; } g[3] = v > dt * .2 ? 1 : 0; } else g[3] = 0; }
+      if (a.state === 'rout' && was !== 'rout') { const e = this.armies.find(e => this.hostile(e.civ, a.civ) && hyp(e.x - a.x, e.z - a.z) < 14), o = e && S.civ(e.civ); if (o && K.food > 4) { S.note(`The ${c.name} abandon their supply wagon. The ${o.name} eat well tonight.`, o, a.x, a.z, 'war'); if (e.kit) e.kit.food = Math.min(e.full.food * 1.3, e.kit.food + K.food); else S.gain(o, 'grain', K.food); } K.food = 0; K.arms *= .4; a.wag = null; }
+      if ((a.kt = (a.kt || 0) + dt) < 1) return; a.kt = 0; const M = this.men(a), n = M.length, R = S.rand, cap = S.byId.get(a.cap), w = S.world; if (!n) return;
+      if (a.state === 'sack') { K.food = Math.max(K.food, a.full.food * .9); K.med = Math.max(K.med, a.full.med * .5); a.hung = 0; return; }
+      const green = a.state === 'march' || a.state === 'back' ? w.wet[w.tile(a.x, a.z)] : 0, eat = n / 48 * S.crowd[5] * (1 - clamp(green, 0, .8) * .6); c.food += Math.min(n / 48 * S.crowd[5] * (c.eat || 1), n * .02); K.food = Math.max(0, K.food - eat);
+      // bandage whoever needs it most
+      if (K.med > .2 && !['fight', 'rout'].includes(a.state)) { let b = null; for (const p of M) if (p.hp < .75 && (!b || p.hp < b.hp)) b = p; if (b) { b.hp = Math.min(1, b.hp + .14); K.med -= .22; if (R() < .05) S.lives.say(b, pickOf(['It stings!', 'Tighter. It has to hold.', 'I can still fight.'], R), 3); } }
+      if (K.food <= 0) { a.hung = (a.hung || 0) + 1; a.nerve -= .0045; for (const p of M) if (p.hp > .3) p.hp -= .0035; if (R() < .12) S.lives.say(pickOf(M, R), pickOf(['When did we last eat?', 'I boiled my belt this morning.', 'An army marches on bread. We have none.', 'My children eat better than this.', 'I would fight anyone for an onion.'], R), 5); if (a.hung === 3) S.note(`The army of the ${c.name} has eaten its last rations.`, c, a.x, a.z, 'war'); } else a.hung = 0;
+      if (!['march', 'siege', 'form'].includes(a.state) || a.en > 2 && a.state === 'form') return; const out = this.convoys.find(v => v.army === a.id), d = hyp(a.x - c.x, a.z - c.z), low = K.food < a.full.food * .34, bare = K.arms < a.full.arms * .18, sore = K.med < .5 && M.filter(p => p.hp < .55).length > n * .3, foe = S.civ(a.foe), near = foe && a.state === 'march' && hyp(a.x - foe.x, a.z - foe.z) < 16;
+      if (a.hung > (out ? out.state === 'back' ? 80 : 50 : 14)) { if (a.state === 'siege' && a.sg && a.sg.phase !== 'go' && cap && (is(cap, 'brave') || is(cap, 'hot-tempered'))) { a.sg.phase = 'go'; a.sg.t = 0; a.hung = -30; S.note(`${cap.name}: "There is bread behind that wall." The starving ${c.name} storm ${foe?.name}.`, c, a.x, a.z, 'war'); return; } S.note(`Out of food, the army of the ${c.name} turns for home.`, c, a.x, a.z, 'war'); return this.home(a); }
+      if (out || near || !(low || bare || sore) || (a.tries || 0) > 2) return; a.tries = (a.tries || 0) + 1; const what = low ? 'food' : bare ? 'weapons' : 'medicine';
+      if (n < 7 || c.food < n * 1.2 && low) { S.note(`The army of the ${c.name} runs short of ${what}, and home has little to send. ${cap ? cap.name : 'The commander'} turns them back.`, c, a.x, a.z, 'war'); return this.home(a); }
+      this.fetch(a, c, M, what, d);
+    },
+    // two or three riders go home for more
+    fetch(a, c, M, what) {
+      const S = this.sim, path = S.world.path(a.x, a.z, c.x, c.z, 90000); if (!path) return this.home(a); const L = M.filter(p => p.id !== a.cap && !p.tank && !p.crew && !p.climb && !p.up && !p.run).sort((p, q) => (p.hp - q.hp) * 2 + (is(q, 'brave') ? 1 : 0) - (is(p, 'brave') ? 1 : 0)).slice(0, M.length > 14 ? 3 : 2); if (!L.length) return; const v = { id: this.next++, civ: c.id, army: a.id, ids: L.map(p => p.id), x: L[0].x, z: L[0].z, dir: a.dir + 3.14, path, state: 'home', t: 0, what }; a.men = a.men.filter(m => !v.ids.includes(m[0])); a.n = Math.max(M.length - L.length, a.n - L.length);
+      for (const p of L) { p.army = 0; p.mission = v.id; p.job = 'envoy'; p.post = null; p.sw = null; p.ghost = 0; p.path = null; p.way = null; S.lives.log(p, 'Sent home from the war for supplies'); } this.convoys.push(v); S.note(`${L[0].name} rides home from the army of the ${c.name}. They need ${what}.`, c, v.x, v.z, 'war'); S.lives.say(L[0], pickOf(['Hold on. We will be back.', 'Do not start without us.', 'Save me a bandage.'], S.rand), 4);
+    },
+    party(v) { return v.ids.map(i => this.sim.byId.get(i)).filter(p => p && p.mission === v.id && !p.down); },
+    loose(v, note) { for (const p of this.party(v)) { p.mission = 0; p.job = 'idle'; p.timer = 1; p.mat = 0; p.path = null; } this.convoys = this.convoys.filter(q => q !== v); if (note) this.sim.note(note, this.sim.civ(v.civ), v.x, v.z, 'war'); },
+    convoy(v, dt) {
+      const S = this.sim, w = S.world, R = S.rand, c = S.civ(v.civ), a = this.army(v.army), P = this.party(v); v.t += dt; if (!c || c.gone || !P.length || v.t > 420) return this.loose(v, P.length || !c || c.gone ? '' : `The supply party of the ${c?.name} never arrives.`);
+      if (v.state === 'load') { if (v.t < 6) return; if (!a || ['back', 'rout'].includes(a.state)) return this.loose(v); v.kit = this.provision(c, a.n, .85); if (v.kit.food < a.n * .4) { this.loose(v, `The stores of ${c.name} are too empty to feed an army.`); return this.home(a); } v.path = w.path(v.x, v.z, a.x, a.z, 90000); if (!v.path) return this.loose(v); v.state = 'back'; v.t = 0; S.note(`A supply wagon leaves ${c.name} for the front: food, bandages, weapons and mended armour.`, c, v.x, v.z, 'war'); return; }
+      if (v.state === 'back') { if (!a || a.state === 'back' || a.state === 'rout') { if (v.kit && !v.turn) { v.turn = 1; v.path = w.path(v.x, v.z, c.x, c.z, 90000); } if (!v.path) return this.loose(v); } else if ((v.look = (v.look || 0) - dt) <= 0) { v.look = 9; const e = v.path?.[v.path.length - 1]; if (!e || hyp(e[0] - a.x, e[1] - a.z) > 4) v.path = w.path(v.x, v.z, a.x, a.z, 90000); if (!v.path) return this.loose(v); } }
+      const goal = v.state === 'home' || v.turn ? c : a; if (hyp(goal.x - v.x, goal.z - v.z) < (goal === c ? 2.2 : 3.6)) {
+        if (v.turn) { S.gain(c, 'grain', v.kit.food); return this.loose(v); } if (v.state === 'home') { v.state = 'load'; v.t = 0; return; }
+        const K = a.kit, G = v.kit; K.food += G.food; K.med += G.med; K.arms = Math.min(a.full.arms, K.arms + G.arms); K.armor = Math.max(K.armor, G.armor * .95); a.hung = 0; a.nerve = Math.min(1, a.nerve + .15); if (!a.wag) a.wag = [v.x, v.z, v.dir]; S.note(`The supply wagon reaches the army of the ${c.name}. They eat, rearm and bind their wounds.`, c, a.x, a.z, 'war'); S.moment('supply', a.x, a.z, 4, `Supplies reach the army of the ${c.name}`, P[0].id); const M = this.men(a); for (const p of M) if (R() < .25) S.lives.say(p, pickOf(['Bread!', 'Took you long enough!', 'New arrows!', 'I could kiss that wagon.'], R), 4);
+        for (const p of P) { p.mission = 0; p.army = a.id; p.job = 'war'; p.sq = 0; p.sl = a.men.filter(m => m[1] === 0).length; p.bow = c.age > 4 ? 1 : 0; p.hit = 1; a.men.push([p.id, 0, p.sl]); a.n++; } this.convoys = this.convoys.filter(q => q !== v); return;
+      }
+      // enemy fighters love an unguarded wagon
+      if ((v.eye = (v.eye || 0) - dt) <= 0) { v.eye = 2; for (const e of this.armies) { if (!this.hostile(e.civ, v.civ) || ['back', 'rout'].includes(e.state)) continue; const q = this.men(e).find(q => !q.up && hyp(q.x - v.x, q.z - v.z) < 2.4); if (q) { const o = S.civ(e.civ); if (v.kit) { if (e.kit) e.kit.food += v.kit.food; else S.gain(o, 'grain', v.kit.food); } for (const p of P) if (R() < .7) this.wound(p, .3 + R() * .6, q, o); S.moment('ambush', v.x, v.z, 7, `The ${o.name} ambush a supply party`, q.id); return this.loose(v, `The ${o.name} fall on a supply party of the ${c.name}.`); } } }
+      let lag = 0; for (const p of P) lag = Math.max(lag, hyp(p.x - v.x, p.z - v.z)); if (lag > 3) return; let m = 1.75 * this.pace(c) * dt; while (m > 0 && v.path?.length) { const t = v.path[0], d = hyp(t[0] - v.x, t[1] - v.z); if (d > .01) v.dir = Math.atan2(t[0] - v.x, t[1] - v.z); if (d <= m) { v.x = t[0]; v.z = t[1]; v.path.shift(); m -= d; } else { v.x += (t[0] - v.x) / d * m; v.z += (t[1] - v.z) / d * m; m = 0; } } if (!v.path?.length && hyp(goal.x - v.x, goal.z - v.z) >= 2.2) { v.path = w.path(v.x, v.z, goal.x, goal.z, 90000); if (!v.path) this.loose(v); }
+    },
+    act(p, dt) { const v = p.mission && this.convoys.find(v => v.id === p.mission); if (!v) return old.act.call(this, p, dt); const n = v.ids.indexOf(p.id), c = Math.cos(v.dir), s = Math.sin(v.dir), r = n ? n === 1 ? -.36 : .36 : .24, f = n ? -.3 : .55; p.job = 'envoy'; const age = this.sim.civ(p.civ)?.age; p.mat = v.kit && !age ? 'goods' : 0; if (this.steer(p, v.x + r * c + f * s, v.z - r * s + f * c, 2.2 * this.pace(this.sim.civ(v.civ) || { age: 0 }), dt)) p.dir = v.dir; if (v.state === 'load') p.anim = 'gather'; else p.anim = null; },
+    strike(p, q, a, c, k) { const K = this.army(p.army)?.kit; if (K) { K.arms = Math.max(0, K.arms - 1); if (K.arms <= 0 && k !== 'kick') k = 'kick'; } return old.strike.call(this, p, q, a, c, k); },
+    shoot(p, q, d, c) { const K = this.army(p.army)?.kit; if (K && !p.tank) { if (K.arms <= 0) { if (this.sim.rand() < .3) this.sim.lives.say(p, c.age > 4 ? 'I am out of bullets!' : 'No arrows left!', 3); p.bow = 0; p.dry = 1; return; } K.arms -= 1; } return old.shoot.call(this, p, q, d, c); },
+    wound(q, dmg, p, c, how, ...r) { const a = q.army && this.army(q.army); if (a && q.hp > 0 && !how) { const K = a.kit, v = K ? K.armor : this.sim.civ(a.civ)?.age ? .85 : 0, cut = dmg * .26 * v; if (K) K.armor = Math.max(0, K.armor - cut * 1.6 / Math.max(6, a.n)); dmg -= cut; } return old.wound.call(this, q, dmg, p, c, how, ...r); },
+    tend(p, dt) { const q = this.sim.byId.get(p.tend), K = this.army(p.army)?.kit, end = q?.down && (p.tended || 0) + dt >= 4.5; old.tend.call(this, p, dt); if (end && K && !q.down && q.hp > 0) { if (K.med >= .6) { K.med -= .6; q.hp = .55; } else q.hp = .24; } },
+    disband(a) { const K = a.kit, c = this.sim.civ(a.civ); if (K && c && !c.gone && K.food > 0 && hyp(a.x - c.x, a.z - c.z) < 14) { this.sim.gain(c, 'grain', K.food); K.food = 0; } for (const p of this.men(a)) p.dry = 0; return old.disband.call(this, a); },
+    step(dt) { old.step.call(this, dt); for (const v of [...this.convoys]) this.convoy(v, dt); },
+    save() { const d = old.save.call(this); d.convoys = this.convoys.map(v => ({ ...v })); return d; },
+    load(d) { old.load.call(this, d); this.convoys = d?.convoys || []; for (const v of this.convoys) for (const i of v.ids) { const p = this.sim.byId.get(i); if (p) { p.mission = v.id; p.job = 'envoy'; } } },
+  });
+  Object.defineProperty(W, 'convoys', { get() { return this._conv || (this._conv = []); }, set(v) { this._conv = v; }, configurable: true });
+}
+// the state of an army's stores in words
+export const months = (a, crowd) => { const n = a.men.length || 1, s = a.kit.food / (n / 48 * crowd[5]); return s < 2 ? 'None left' : `${(s / 10).toFixed(s < 30 ? 1 : 0)} months`; };

@@ -1,0 +1,176 @@
+// The land: height, rivers, lakes, climate and plant life. No graphics here.
+// Heights and water levels sit on tile corners (V x V), everything else on tiles (N x N).
+import { N, BIOMES } from './config.js';
+export const V = N + 1, CH = 20, MAXH = 46;       // CH: tree chunk size in tiles
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+export const hash = (k, s = 0) => { let n = Math.imul(k + 1, 374761393) + Math.imul(s + 1, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+
+function noise(seed) {
+  const h = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, w = y - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - w) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * w; };
+  const f = (x, y, o = 4) => { let a = 0, m = .5, t = 0; for (let k = 0; k < o; k++) { a += v(x, y) * m; t += m; m *= .5; const nx = x * 1.6 + y * 1.2 + 17, ny = y * 1.6 - x * 1.2 + 31; x = nx; y = ny; } return a / t; };
+  f.ridge = (x, y, o = 5) => { let a = 0, m = .55, t = 0, p = 1; for (let k = 0; k < o; k++) { let r = 1 - Math.abs(v(x, y) * 2 - 1); r *= r; a += r * m * p; t += m; p = clamp(r * 1.6, 0, 1); m *= .5; const nx = x * 1.6 + y * 1.2 + 9, ny = y * 1.6 - x * 1.2 + 5; x = nx; y = ny; } return a / t; };
+  return f;
+}
+class Heap { constructor(n) { this.k = new Float32Array(n); this.v = new Int32Array(n); this.n = 0; } push(k, v) { let i = this.n++; while (i) { const p = (i - 1) >> 1; if (this.k[p] <= k) break; this.k[i] = this.k[p]; this.v[i] = this.v[p]; i = p; } this.k[i] = k; this.v[i] = v; } pop() { const top = this.v[0], k = this.k[--this.n], v = this.v[this.n], n = this.n; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && this.k[c + 1] < this.k[c]) c++; if (this.k[c] >= k) break; this.k[i] = this.k[c]; this.v[i] = this.v[c]; i = c; } this.k[i] = k; this.v[i] = v; return top; } }
+
+// How a world is laid out. Everything not chosen is drawn from the seed, so no two are alike.
+export const SHAPES = [['continent', 'Great continent'], ['twins', 'Two continents'], ['isles', 'Archipelago'], ['ring', 'Inland sea'], ['coast', 'Long coast'], ['shards', 'Shattered lands'], ['highlands', 'Highlands'], ['cross', 'Four corners']];
+export const CLIMES = [['mild', 'Every climate'], ['cold', 'Ice age'], ['hot', 'Hot world'], ['dry', 'Dry world'], ['wet', 'Green world']];
+export function layout(seed, o = {}) {
+  const r = rng(seed + 77), any = (l, v) => l.some(q => q[0] === v) ? v : l[r() * l.length | 0][0], shape = any(SHAPES, o.shape), roll = r(), clime = CLIMES.some(q => q[0] === o.clime) ? o.clime : roll < .52 ? 'mild' : CLIMES[1 + (r() * 4 | 0)][0], v = (a, b) => a + r() * (b - a);
+  return { shape, clime, turn: r() * 6.283, bend: v(.012, .026), warp: v(30, 66), rough: v(.55, .95), hills: v(5, 14) * (shape === 'highlands' ? 1.5 : 1), peaks: v(26, 48) * (shape === 'highlands' ? 1.12 : 1), range: v(.44, .56) - (shape === 'highlands' ? .1 : 0), grain: v(.0095, .0165), need: v(420, 900), axis: r() * 6.283, temp: v(-.06, .06) + { mild: 0, cold: -.36, hot: .3, dry: .12, wet: .1 }[clime], span: v(.85, 1.3) * (clime === 'mild' ? 1 : .7), damp: v(-.08, .08) + { mild: 0, cold: .02, hot: -.02, dry: -.36, wet: .34 }[clime], size: v(.88, 1.12), cores: Array.from({ length: shape === 'isles' ? 15 : shape === 'shards' ? 9 : shape === 'cross' ? 4 : 2 }, (_, k) => [r(), r(), r(), r(), k]) };
+}
+export class World {
+  constructor(seed, opts) {
+    this.seed = seed; this.opts = opts || null; if (opts) this.G = layout(seed, opts); const T = N * N, F = Float32Array;
+    this.h = new F(V * V); this.wl = new F(V * V).fill(-99); this.flow = new F(V * V * 2); // wl: fresh water surface
+    this.th = new F(T); this.ts = new F(T); this.wd = new F(T);                         // tile height, slope, water depth
+    this.wet = new F(T); this.base = new F(T); this.temp = new F(T); this.tree = new F(T); this.tree0 = new F(T); this.trail = new F(T); this.use = new F(T); this.road = new Uint8Array(T); this.deck = new Map(); this.block = new Uint16Array(T); this.fire = new F(T); this.biome = new Uint8Array(T);
+    this.at = new Array(T).fill(null); this.region = new Int16Array(T); this.queue = new Int32Array(T); this.edits = []; this.dirty = new Set(); this.burning = new Set();
+    this.shapeLand(); this.runRivers(); this.h0 = this.h.slice(); this.wl0 = this.wl.slice(); this.dug = new Set(); this.wlV = 0; this.damp = new Uint8Array(T); this.cover = new Uint8Array(T); this.rim = new Uint8Array(T); this.dyed = new Uint8Array(T); this.refresh(0, 0, N - 1, N - 1); this.climate(); this.findRegions();
+  }
+  // land or sea at a point, before mountains: about -1 to 1
+  shelf(u, v, a, wx, wz) {
+    const G = this.G, c = Math.cos(G.turn), s = Math.sin(G.turn), x = u * c - v * s, y = u * s + v * c, d = Math.hypot(u, v), n = (a(wx * G.bend * .75, wz * G.bend * .75, 4) - .5) * G.rough, blob = (px, py, r) => 1 - Math.hypot(x - px, y - py) / r; let l;
+    if (G.shape === 'twins') l = Math.max(blob(-.47 * G.size, G.cores[0][0] * .3 - .15, .56), blob(.5 * G.size, G.cores[1][0] * .4 - .2, .44 + G.cores[1][1] * .1)) * .75 - Math.max(0, .14 - Math.abs(x)) * 2.2;
+    else if (G.shape === 'isles') { l = -1; for (const q of G.cores) { const a = q[4] * 2.4 + q[0], R = Math.sqrt((q[4] + .5) / G.cores.length) * .82; l = Math.max(l, blob(Math.cos(a) * R, Math.sin(a) * R, .12 + q[2] * q[2] * .15) * .6); } l -= .03; }
+    else if (G.shape === 'shards') { let b1 = 9, b2 = 9; for (const q of G.cores) { const a = q[4] * 2.4 + q[0] * .8, R = Math.sqrt((q[4] + .3) / G.cores.length) * .8, e = Math.hypot(x - Math.cos(a) * R, y - Math.sin(a) * R); if (e < b1) { b2 = b1; b1 = e; } else if (e < b2) b2 = e; } l = Math.min((b2 - b1) * 2.1 - .16, .55 - Math.pow(d, 4) * .8); }
+    else if (G.shape === 'ring') { const e = Math.hypot(x * 1.05, y * .95); l = .42 - Math.abs(e - .58) * 1.5 - (Math.abs(Math.atan2(y, x)) < .16 && x > 0 ? .5 : 0); }
+    else if (G.shape === 'coast') l = .42 + x * .95 - Math.pow(Math.max(0, d - .55), 2) * 1.6 - (x < -.35 ? .1 : 0);
+    else if (G.shape === 'cross') { const gap = Math.min(Math.abs(x + G.cores[0][0] * .2 - .1), Math.abs(y + G.cores[1][0] * .2 - .1)); l = Math.min(.5 - Math.pow(d, 3) * .8, gap * 2.4 - .2); }
+    else l = .5 * G.size - Math.pow(d, 2.6) * .95;
+    return Math.min(l + n * (G.shape === 'isles' ? .55 : 1), (.8 - Math.hypot(Math.max(0, Math.abs(u) - .3), Math.max(0, Math.abs(v) - .3)) * 1.32 - .05) * 2.4 + n * .75);
+  }
+  shapeLand() {
+    if (this.G) return this.newLand();
+    const s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5);
+    const isles = Array.from({ length: 5 }, () => { const q = r0() * 6.28, d = c * (.72 + r0() * .16); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 9 + r0() * 14]; });
+    for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+      const wx = i + (b(i * .02, j * .02, 3) - .5) * 46, wz = j + (b(i * .02 + 40, j * .02 + 9, 3) - .5) * 46, dx = (wx - c) / c, dz = (wz - c) / c, d = Math.sqrt(dx * dx + dz * dz);
+      let land = .5 - Math.pow(d, 2.6) * .95 + (a(wx * .015, wz * .015, 4) - .5) * .75;
+      for (const q of isles) { const e = Math.hypot(wx - q[0], wz - q[1]) / q[2]; if (e < 1.6) land = Math.max(land, .3 - e * .28); }
+      const inl = ss(.02, .3, land), hill = ss(.42, .7, m(i * .016, j * .016, 3)) * inl; let y = land > 0 ? .1 + land * 7 : land * 16;
+      y += (a(i * .06, j * .06, 4) - .5) * 2.4 * inl + Math.pow(a(i * .045 + 7, j * .045, 4), 1.5) * 9 * hill;
+      const range = ss(.5, .68, r(wx * .0125 + 3, wz * .0125 + 8, 3)) * ss(.08, .34, land);
+      if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * 45);
+      const edge = Math.min(i, j, N - i, N - j); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .55), -7, MAXH);
+    }
+  }
+  newLand() {
+    const G = this.G, s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5), isle = ['isles', 'shards', 'cross'].includes(G.shape), extra = Array.from({ length: isle ? 9 : 5 }, () => { const q = r0() * 6.28, d = c * (.45 + r0() * .4); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 7 + r0() * 13]; });
+    for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+      const wx = i + (b(i * G.bend, j * G.bend, 3) - .5) * G.warp, wz = j + (b(i * G.bend + 40, j * G.bend + 9, 3) - .5) * G.warp; let land = this.shelf((wx - c) / c, (wz - c) / c, a, wx, wz); for (const q of extra) { const e = Math.hypot(wx - q[0], wz - q[1]) / q[2]; if (e < 1.6) land = Math.max(land, .3 - e * .28); }
+      const inl = ss(.02, isle ? .2 : .3, land), hill = ss(.42, .7, m(i * .016, j * .016, 3)) * inl; let y = land > 0 ? .1 + Math.min(land, .9) * 7 : land * (isle ? 20 : 16); y += (a(i * .06, j * .06, 4) - .5) * 2.4 * inl + Math.pow(a(i * .045 + 7, j * .045, 4), 1.5) * G.hills * hill;
+      const range = ss(G.range, G.range + .17, r(wx * G.grain + 3, wz * G.grain + 8, 3)) * ss(.08, isle ? .24 : .34, land); if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * G.peaks) * (isle ? .72 : 1);
+      const edge = Math.min(i, j, N - i, N - j); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .55), -7, MAXH);
+    }
+  }
+  // Fill hollows from the sea inward, send rain downhill, then cut smooth valleys where enough of it gathers.
+  runRivers() {
+    const h = this.h, S = V * V, f = new Float32Array(S), down = new Int32Array(S).fill(-1), order = new Int32Array(S), seen = new Uint8Array(S), heap = new Heap(S); let n = 0;
+    for (let k = 0; k < S; k++) if (h[k] <= 0) { seen[k] = 1; f[k] = h[k]; } const D = [1, -1, V, -V, V + 1, V - 1, -V + 1, -V - 1];
+    for (let k = 0; k < S; k++) if (seen[k]) { const i = k % V, j = k / V | 0; if (i && j && i < N && j < N) for (const d of D) if (!seen[k + d]) { heap.push(h[k], k); break; } }
+    while (heap.n) { const k = heap.pop(), i = k % V, j = k / V | 0; order[n++] = k; if (!i || !j || i === N || j === N) continue; for (const d of D) { const q = k + d; if (seen[q]) continue; seen[q] = 1; f[q] = Math.max(h[q], f[k]); down[q] = k; heap.push(f[q] + hash(q, 4) * .02, q); } }
+    // shallow hollows are filled; big deep ones become lakes
+    const mark = new Uint8Array(S); this.lakes = 0;
+    for (let k = 0; k < S; k++) { if (mark[k] || h[k] <= 0 || f[k] - h[k] < .05) continue; const lvl = f[k], st = [k]; mark[k] = 1; let deep = 0; for (let a = 0; a < st.length; a++) { deep = Math.max(deep, f[st[a]] - h[st[a]]); for (const d of D) { const q = st[a] + d; if (!mark[q] && h[q] > 0 && f[q] - h[q] >= .05 && Math.abs(f[q] - lvl) < .3) { mark[q] = 1; st.push(q); } } }
+      if (st.length > 45 && deep > .8 && lvl < 16) { this.lakes++; for (const q of st) { this.wl[q] = lvl - .25; h[q] = Math.max(h[q], lvl - 3.2); } } else for (const q of st) h[q] = f[q]; }
+    const acc = new Float32Array(S); for (let k = 0; k < S; k++) if (h[k] > 0) acc[k] = .7 + Math.min(1.6, h[k] * .06);
+    for (let a = n - 1; a >= 0; a--) { const k = order[a]; if (down[k] >= 0) acc[down[k]] += acc[k]; }
+    const lake = new Uint8Array(S); for (let k = 0; k < S; k++) lake[k] = this.wl[k] > -50 ? 1 : 0;
+    const need = this.G?.need || 640, used = new Uint8Array(S), heads = []; for (let k = 0; k < S; k++) if (h[k] > 0 && acc[k] >= need) { let head = true; for (const d of D) if (down[k + d] === k && acc[k + d] >= need) { head = false; break; } if (head) heads.push(k); }
+    const reach = k => { let l = 0; while (k >= 0 && h[k] > 0) { l++; k = down[k]; } return l; }; heads.sort((a, b) => reach(b) - reach(a)); this.rivers = [];
+    const cut = new Float32Array(S).fill(99), levee = new Float32Array(S).fill(-99), nearest = new Float32Array(S).fill(99);
+    for (const head of heads) {
+      let p = [], k = head; while (k >= 0) { p.push([k % V, k / V | 0, Math.max(.03, f[k] - .25), acc[k]]); if (used[k] || h[k] <= 0) { k = down[k]; if (k >= 0) p.push([k % V, k / V | 0, Math.max(.03, f[k] - .25), acc[k]]); break; } used[k] = 1; k = down[k]; }
+      if (p.length < 14) continue; for (let t = 0; t < 7; t++) p = p.map((q, a) => a && a < p.length - 1 ? [(p[a - 1][0] + q[0] * 2 + p[a + 1][0]) / 4, (p[a - 1][1] + q[1] * 2 + p[a + 1][1]) / 4, q[2], q[3]] : q);
+      this.rivers.push(p.length); let lvl = 99;
+      for (let a = 0; a < p.length - 1; a++) for (let u = 0; u < 1; u += .5) {
+        const A = p[a], B = p[a + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u; lvl = Math.min(lvl, A[2] + (B[2] - A[2]) * u); const w = clamp(.95 + Math.sqrt(A[3] / need) * .52, 1, 3.6), dep = .4 + w * .13, len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, R = w + 8;
+        for (let j = Math.max(1, Math.ceil(z - R)); j <= Math.min(N - 1, z + R); j++) for (let i = Math.max(1, Math.ceil(x - R)); i <= Math.min(N - 1, x + R); i++) {
+          const d = Math.hypot(i - x, j - z); if (d > R) continue; const q = j * V + i, o = d - w, top = o < 0 ? lvl - dep * (1 - d * d / (w * w)) : lvl + .12 + o * .16 + o * o * .1; if (top < cut[q]) cut[q] = top;
+          if (o < nearest[q] && o < 2.6) { nearest[q] = o; if (h[q] > -.5) { if (!lake[q]) this.wl[q] = lvl; this.flow[q * 2] = (B[0] - A[0]) / len; this.flow[q * 2 + 1] = (B[1] - A[1]) / len; } if (o > 0) levee[q] = lvl + .1 + o * .1; else levee[q] = -99; }
+        }
+      }
+    }
+    for (let k = 0; k < S; k++) { if (cut[k] < h[k]) h[k] = cut[k]; if (levee[k] > h[k] && nearest[k] > 0 && !lake[k]) h[k] = levee[k]; }
+    // carry lake surfaces a little under their shores so the water always meets the land
+    for (let t = 0; t < 2; t++) { const old = this.wl.slice(); for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) { const k = j * V + i; if (old[k] < -50) { let b = -99; for (const d of D) b = Math.max(b, old[k + d]); if (b > -50 && b < h[k] + .4) this.wl[k] = b; } } }
+  }
+  refresh(i0, j0, i1, j1) {
+    const h = this.h, wl = this.wl;
+    for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) { const a = j * V + i, k = j * N + i, p = h[a], q = h[a + 1], r = h[a + V], s = h[a + V + 1]; this.th[k] = (p + q + r + s) / 4; this.ts[k] = Math.max(p, q, r, s) - Math.min(p, q, r, s); this.wd[k] = Math.max(0, -this.th[k], Math.max(wl[a], wl[a + 1], wl[a + V], wl[a + V + 1]) - this.th[k]); }
+  }
+  climate() {
+    const s = this.seed, m = noise(s + 404), t = noise(s + 505), T = N * N, dist = new Float32Array(T).fill(99), q = this.queue; let a = 0, b = 0;
+    for (let k = 0; k < T; k++) if (this.wd[k] > .05 && this.th[k] > -.1) { dist[k] = 0; q[b++] = k; }
+    while (a < b) { const k = q[a++], i = k % N, d = dist[k] + 1; if (d > 9) continue; if (i && dist[k - 1] > d) { dist[k - 1] = d; q[b++] = k - 1; } if (i < N - 1 && dist[k + 1] > d) { dist[k + 1] = d; q[b++] = k + 1; } if (k >= N && dist[k - N] > d) { dist[k - N] = d; q[b++] = k - N; } if (k < T - N && dist[k + N] > d) { dist[k + N] = d; q[b++] = k + N; } }
+    const B = Object.fromEntries(BIOMES.map((x, i) => [x.id, i])), G = this.G, ax = G ? Math.cos(G.axis) : 0, az = G ? Math.sin(G.axis) : 1;
+    for (let k = 0; k < T; k++) {
+      const i = k % N, j = k / N | 0, y = this.th[k], sl = this.ts[k], tp = .5 + (G ? ((i / N - .5) * ax + (j / N - .5) * az) * 1.25 * G.span + G.temp : (j / N - .5) * 1.25) + (t(i * .018, j * .018, 3) - .5) * .5 - Math.max(0, y - 3) * .021; this.temp[k] = tp;
+      const mo = clamp((m(i * .017, j * .017, 4) - .5) * 2.3 + .5 + (G ? G.damp : 0), 0, 1), river = Math.max(0, 1 - dist[k] / 7); let id;
+      if (y < 0) id = 'sea'; else if (tp < .02 || y > 25) id = 'snow'; else if (sl > 1.9 || y > 15) id = 'rock'; else if (y < .45 && dist[k] > 2 && tp > .1) id = 'beach';
+      else if (mo > .66 && y < 2.2 && sl < .35 && dist[k] < 6 && tp > .3) id = 'marsh'; else if (tp < .2) id = 'tundra'; else if (tp < .4) id = mo > .36 ? 'taiga' : 'plains'; else if (tp < .66) id = mo > .52 ? 'forest' : mo < .2 ? 'savanna' : 'plains'; else id = mo > .62 ? 'jungle' : mo > .43 ? 'savanna' : 'desert';
+      const bi = this.biome[k] = B[id], P = BIOMES[bi]; this.base[k] = this.wet[k] = clamp(P.wet + (mo - .5) * .2 + river * .4, .05, 1);
+      const grove = clamp((m(i * .11 + 60, j * .11, 2) - .27) * 3.4, 0, 1.35), dens = P.trees * grove + (id === 'desert' || id === 'savanna' || id === 'plains' ? river * .16 : 0);
+      if (this.wd[k] < .05 && y > .3 && sl < 1.7 && hash(k, 1) < dens) this.tree[k] = .55 + hash(k, 2) * .45;
+    }
+    this.tree0.set(this.tree);
+  }
+  y(x, z) {
+    x = clamp(x, 0, N - .001); z = clamp(z, 0, N - .001); const i = x | 0, j = z | 0, u = x - i, w = z - j, a = j * V + i, h = this.h;
+    return u + w <= 1 ? h[a] + (h[a + 1] - h[a]) * u + (h[a + V] - h[a]) * w : h[a + V + 1] + (h[a + V] - h[a + V + 1]) * (1 - u) + (h[a + 1] - h[a + V + 1]) * (1 - w);
+  }
+  inside(i, j) { return i >= 0 && j >= 0 && i < N && j < N; }
+  tile(x, z) { return clamp(z | 0, 0, N - 1) * N + clamp(x | 0, 0, N - 1); }
+  surface(x, z) { const k = this.tile(x, z); return this.wd[k] > .02 ? this.th[k] + this.wd[k] : this.y(x, z); }
+  okTile(k) { return this.wd[k] < .8 && this.th[k] > -.6 && this.ts[k] < 3.6; }
+  walk(i, j) { return this.inside(i, j) && this.okTile(j * N + i); }
+  dry(i, j) { return this.walk(i, j) && this.wd[j * N + i] < .06; }
+  canBuild(i, j) { if (!this.dry(i, j)) return false; const k = j * N + i; return !this.at[k] && this.th[k] > .2 && this.ts[k] < 2.3 && !this.fire[k]; }
+  // one shovelful at one corner of the ground. Refused if it would leave a place nobody could walk
+  dig(a, d) { const i = a % V, j = a / V | 0; if (i < 2 || j < 2 || i > N - 2 || j > N - 2) return false; const T4 = [(j - 1) * N + i - 1, (j - 1) * N + i, j * N + i - 1, j * N + i], ok = T4.map(k => this.okTile(k)), was = this.h[a]; this.h[a] += d; this.refresh(i - 1, j - 1, i, j); if (T4.some((k, n) => ok[n] && !this.okTile(k))) { this.h[a] = was; this.refresh(i - 1, j - 1, i, j); return false; } for (const k of T4) { if (this.tree[k]) this.setTree(k, 0); if (this.wd[k] < .05) this.trail[k] = Math.max(this.trail[k], .42); } this.dug.add(a); return true; }
+  // let water stand at one corner, and make the ground around it green
+  pour(a, l, way = 0) { for (const s of [0, 1, -1, V, -V, V + 1, V - 1, 1 - V, -1 - V]) { const q = a + s; if (s === 0 || this.wl[q] < -50 && this.h[q] > l - .5) { this.wl[q] = l; if (way) { this.flow[q * 2] = Math.abs(way) === 1 ? way : 0; this.flow[q * 2 + 1] = Math.abs(way) === V ? Math.sign(way) : 0; } } } const i = a % V, j = a / V | 0; this.refresh(i - 2, j - 2, i + 1, j + 1); this.wlV++; this.moisten(i, j); this.dug.add(a); }
+  moisten(i, j) { this.each(i, j, 4, (x, z, k, d) => { if (this.damp[k] || this.th[k] < .05) return; this.damp[k] = 1; this.base[k] = Math.min(1, this.base[k] + .34 * (1 - d / 6)); }); }
+  setTree(k, v) { this.tree[k] = v; this.dirty.add(((k / N | 0) / CH | 0) * (N / CH) + ((k % N) / CH | 0)); }
+  findRegions() {
+    const r = this.region, q = this.queue, T = N * N; r.fill(0); this.sizes = [0]; let id = 0;
+    for (let s = 0; s < T; s++) { if (r[s] || !this.okTile(s)) continue; let a = 0, b = 0; id++; q[b++] = s; r[s] = id;
+      while (a < b) { const k = q[a++], i = k % N; if (i && !r[k - 1] && this.okTile(k - 1)) { r[k - 1] = id; q[b++] = k - 1; } if (i < N - 1 && !r[k + 1] && this.okTile(k + 1)) { r[k + 1] = id; q[b++] = k + 1; } if (k >= N && !r[k - N] && this.okTile(k - N)) { r[k - N] = id; q[b++] = k - N; } if (k < T - N && !r[k + N] && this.okTile(k + N)) { r[k + N] = id; q[b++] = k + N; } } this.sizes[id] = b; }
+  }
+  shape(x, z, r, amount, replay) {
+    for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i - x, j - z) / r; if (d < 1) { const f = 1 - d * d; this.h[j * V + i] = clamp(this.h[j * V + i] + amount * f * f, -7, MAXH); } }
+    this.touched(x, z, r, replay);
+  }
+  touched(x, z, r, replay) { this.refresh(x - r - 1 | 0, z - r - 1 | 0, x + r + 1 | 0, z + r + 1 | 0); this.each(x, z, r + 1, (i, j, k) => this.suit(k));
+    if (!replay) { this.each(x, z, r + 1, (i, j, k) => { if (this.tree[k] && (this.wd[k] > .1 || this.ts[k] > 2.4)) this.setTree(k, 0); else if (this.tree[k]) this.setTree(k, this.tree[k]); }); this.findRegions(); }
+  }
+  // ground lifted out of the sea takes the climate of its latitude; ground sunk below it becomes sea
+  suit(k) { const y = this.th[k], b = this.biome[k]; if (y > .05 && b === 0) { const t = this.temp[k]; this.dye(k, y < .4 && t > .1 ? 1 : t < .02 ? 11 : t < .2 ? 8 : t < .4 ? 7 : t < .7 ? 2 : 6); } else if (y < -.05 && b !== 0) this.dye(k, 0); }
+  dye(k, b) { const t = [null, .5, .5, .52, .82, .86, .68, .28, .12, .5, .35, -.15][b]; this.biome[k] = b; this.dyed[k] = b + 1; if (t !== null) this.temp[k] = t; this.base[k] = this.wet[k] = BIOMES[b].wet; }
+  // brush: pull the ground toward a height, or toward the average around it
+  toward(x, z, r, to, k = .5) { if (to === undefined) { let s = 0, n = 0; for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) if (Math.hypot(i - x, j - z) < r) { s += this.h[j * V + i]; n++; } to = s / Math.max(1, n); } for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i - x, j - z) / r, a = j * V + i; if (d < 1) this.h[a] += (to - this.h[a]) * k * (1 - ss(.45, 1, d)); } this.touched(x, z, r); }
+  // what the player has changed, packed small: height differences and repainted climate
+  saveLand() { const o = []; let last = 0; for (let a = 0; a < V * V; a++) { const d = Math.round((this.h[a] - this.h0[a]) * 50); if (d) { o.push((a - last).toString(36) + '.' + d.toString(36)); last = a; } } const p = []; let v = this.dyed[0], n = 0; for (const x of this.dyed) { if (x === v) n++; else { p.push(v + '.' + n.toString(36)); v = x; n = 1; } } p.push(v + '.' + n.toString(36)); const q = []; last = 0; for (let a = 0; a < V * V; a++) if (this.wl[a] !== this.wl0[a]) { q.push((a - last).toString(36) + '.' + Math.round(this.wl[a] * 50).toString(36)); last = a; } return [o.join(','), p.join(','), q.join(',')]; }
+  loadLand([h, p, wl]) { const W = []; if (wl) { let a = 0; for (const q of wl.split(',')) { const [g, d] = q.split('.'); a += parseInt(g, 36); this.wl[a] = parseInt(d, 36) / 50; W.push(a); } } let a = 0; if (h) for (const q of h.split(',')) { const [g, d] = q.split('.'); a += parseInt(g, 36); this.h[a] = this.h0[a] + parseInt(d, 36) / 50; } this.refresh(0, 0, N - 1, N - 1); let k = 0; for (const q of p.split(',')) { const [v, n] = q.split('.'), e = k + parseInt(n, 36); if (+v) for (let m = k; m < e; m++) this.dye(m, v - 1); k = e; } for (const a of W) this.moisten(a % V, a / V | 0); }
+  // cut a shelf into a steep place so a village can stand on it
+  level(x, z, r, to, replay) { for (let j = Math.max(1, Math.ceil(z - r * 1.6)); j <= Math.min(N - 1, z + r * 1.6); j++) for (let i = Math.max(1, Math.ceil(x - r * 1.6)); i <= Math.min(N - 1, x + r * 1.6); i++) { const d = Math.hypot(i - x, j - z) / r, a = j * V + i, f = 1 - ss(.75, 1.6, d); this.h[a] += (to + (this.h[a] - to) * .25 - this.h[a]) * f; } this.refresh(x - r * 1.6 - 1 | 0, z - r * 1.6 - 1 | 0, x + r * 1.6 + 1 | 0, z + r * 1.6 + 1 | 0); if (!replay) this.findRegions(); }
+  each(x, z, r, fn) { for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i + .5 - x, j + .5 - z); if (d <= r) fn(i, j, j * N + i, d); } }
+  clear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d * 2); for (let s = 1; s <= n; s++) { const i = Math.floor(x0 + (x1 - x0) * s / n), j = Math.floor(z0 + (z1 - z0) * s / n); if (!this.dry(i, j) || this.block[j * N + i]) return false; } return true; }
+  // straight line when possible, otherwise A* over tiles (people wade shallow rivers but would rather not)
+  path(x0, z0, x1, z1, max = 14000) {
+    if (this.clear(x0, z0, x1, z1)) return [[x1, z1]];
+    const s = this.tile(x0, z0), t = this.tile(x1, z1); if (!this.region[s] || this.region[s] !== this.region[t]) return null;
+    const g = new Map([[s, 0]]), from = new Map(), room = max > 20000 ? 260000 : 40000, heap = new Heap(room), tx = t % N, tz = t / N | 0, done = new Set(); heap.push(0, s);
+    while (heap.n && heap.n < room - 100) {
+      const k = heap.pop(); if (done.has(k)) continue; done.add(k); if (done.size > max) return null;
+      if (k === t) { const out = [[x1, z1]]; let c = from.get(k); while (c !== undefined && c !== s) { out.push([c % N + .5, (c / N | 0) + .5]); c = from.get(c); } return out.reverse(); }
+      const i = k % N, j = k / N | 0;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b || !this.walk(i + a, j + b)) continue; if (a && b && (!this.walk(i + a, j) || !this.walk(i, j + b))) continue; const q = k + b * N + a, c = g.get(k) + (a && b ? 1.41 : 1) + (this.wd[q] > .06 ? 3 : 0) + this.ts[q] * .5 + (this.block[q] ? 30 : 0) - (this.trail[q] > .3 ? .15 : 0); if (c < (g.get(q) ?? 1e9)) { g.set(q, c); from.set(q, k); heap.push(c + Math.hypot(i + a - tx, j + b - tz), q); } }
+    }
+    return null;
+  }
+}
