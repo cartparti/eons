@@ -42,7 +42,7 @@ export function grounding(Sim) {
     levelSite(c, b) { const [lo, hi] = rise(this.world, boxOf(b)); if (hi - lo > .1) this.work(c, 'site', b.x, b.z, this.bed(b), { b: b.id }); },
     settle(b) { const w = this.world, q = boxOf(b), [lo, hi] = rise(w, q); if (hi - lo <= Math.max(.05, (b.flat || 0) + .08)) return false; let a = N, d = N, e = 0, f = 0; for (const [k, y] of this.bed(b)) { const i = k % V, j = k / V | 0; w.h[k] = y; w.dug.add(k); a = Math.min(a, i); d = Math.min(d, j); e = Math.max(e, i); f = Math.max(f, j); } if (e) w.refresh(a - 1, d - 1, e + 1, f + 1); const r = rise(w, q); b.flat = Math.round((r[1] - r[0]) * 100) / 100; this.touch(b.x, b.z, 5.5); this.buildV++; return true; },
     // a few finished buildings are checked each second; if the earth under one has moved, it is made level again
-    footing(all) { let n = 0; const B = this.builds, m = all ? B.length : Math.min(B.length, 12); for (let k = 0; k < m; k++) { const b = B[(this.fi = ((this.fi || 0) + 1) % B.length)]; if (b.done >= 1 && b.kind !== 'farm' && this.settle(b)) n++; if (!all && n > 1) break; } if (n) this.world.findRegions(); },
+    footing(all) { let n = 0; const B = this.builds, m = all ? B.length : Math.min(B.length, 12); for (let k = 0; k < m; k++) { const b = B[(this.fi = ((this.fi || 0) + 1) % B.length)]; if (b.done > .03 && b.kind !== 'farm' && this.settle(b)) n++; if (!all && n > 1) break; } if (n) this.world.findRegions(); },
     // older worlds: move apart whatever was built into something else
     tidy() {
       const rank = b => b.kind === 'center' ? 0 : b.kind === 'hall' ? 1 : b.kind.startsWith('w:') ? 2 : b.kind === 'camp' ? 3 : 4, L = [...this.builds].sort((a, b) => rank(a) - rank(b) || a.id - b.id), ok = new Set();
