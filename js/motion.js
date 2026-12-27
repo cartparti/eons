@@ -1,6 +1,7 @@
 // How people move. A 15 joint skeleton is posed ahead of time into one small texture: every row is a joint, every
 // column a moment in a movement. The graphics chip looks poses up there, so hundreds of people can fight at once.
 // Walking, running and standing are motion capture; the rest is keyframed with limbs solved to reach their marks.
+import { moves } from './moves.js';
 import * as THREE from '../vendor/three.module.min.js';
 import MOCAP from './mocap.js';
 const Qt = THREE.Quaternion, V3 = THREE.Vector3, E3 = THREE.Euler, FPS = 24, D = Math.PI / 180;
@@ -110,6 +111,7 @@ const CYCLES = { idle: ['idle'], stand: ['idle', { R: [-11.5, 25, 6], L: [9, 24,
   walkArmed: ['walk', { R: [-11.5, 25, 6], L: [9.5, 24, 5], w: [8, 0, -4], s: [0, 50, 0] }], charge: ['run', { R: [-13, 38, 4], L: [5, 30, 13], w: [34, 0, -12], s: [0, 8, 0], ch: 10 }], jogArmed: ['jog', { R: [-12, 27, 7], L: [8, 27, 10], w: [30, 0, -6], s: [0, 30, 0] }],
   runGun: ['run', { R: [-8, 25, 7], L: [4, 30, 13], w: [44, 40, 0], s: [0, 0, 0], ch: 14 }], carry: ['walk', { R: [-5, 25, 11], L: [5, 25, 11] }], haul: ['walk', { R: [-4, 34, 3], L: [5, 36, 4], ch: 16 }], push: ['walk', { R: [-6, 28, 16], L: [6, 28, 16], ch: 24 }], panic: ['run', { R: [-9, 42, 9], L: [9, 40, 6], ch: 8 }], stagger: ['walk', { R: [-15, 25, 5], L: [15, 28, 3], ch: 14 }], limp: ['walk', { R: [-3, 24, 8], w: [0, 0, 0], ch: 14, limp: 1 }] };
 
+const MORE = moves(K, { G, KNEEL, BACKED, PRONE, SIDE, DIG }); Object.assign(KEYS, MORE.keys); Object.assign(CYCLES, MORE.cycles);
 // ---- solving
 const q0 = new Qt(), v0 = new V3(), eul = (d, o = 'YXZ') => new Qt().setFromEuler(new E3(d[0] * D, d[1] * D, d[2] * D, o)), DOWN = new V3(0, -1, 0);
 function limb(from, to, l1, l2, pole) { // two bones that reach from a joint to a mark, bending toward the pole
@@ -142,7 +144,7 @@ export const CLIPS = {}; let texture = null;
 export const SLOTS = 200; // columns kept free for people falling under their own weight
 export function poses() {
   if (texture) return texture; let W = 0; const jobs = [];
-  for (const n in KEYS) { const [dur, loop] = KEYS[n], f = Math.round(dur * FPS) + 1; CLIPS[n] = { i: W, n: f, dur, loop: !!loop }; jobs.push([n, KEYS[n].slice(2), null]); W += f + 1; }
+  for (const n in KEYS) { const [dur, loop] = KEYS[n], f = Math.round(dur * (dur > 4 ? 7 : dur > 2.2 ? 10 : dur > 1.5 ? 15 : FPS)) + 1; CLIPS[n] = { i: W, n: f, dur, loop: !!loop }; jobs.push([n, KEYS[n].slice(2), null]); W += f + 1; }
   for (const n in CYCLES) { const C = MOCAP.clips[CYCLES[n][0]], f = C.n + 1; CLIPS[n] = { i: W, n: f, dur: C.period, loop: true, stride: C.stride ? C.stride * (LEG1 + LEG2) : 0 }; jobs.push([n, null, CYCLES[n]]); W += f + 1; }
   CLIPS.free = W; W += SLOTS; const out = new Uint16Array(W * NB * 3 * 4); for (const [n, keys, cyc] of jobs) { const c = CLIPS[n]; if (keys) { for (let f = 0; f <= c.n; f++) { const t = Math.min(f, c.n - 1) / (c.n - 1) * c.dur; put(out, c.i + f, W, ...solve(between(keys, c.loop ? t % c.dur : t, c.dur, c.loop))); } } else { const L = []; for (let f = 0; f < c.n; f++) L.push(captured(cyc[0], cyc[1], f % (c.n - 1))); const low = Math.min(...L.map(lowest)); for (let f = 0; f <= c.n; f++) { const p = L[Math.min(f, c.n - 1)]; if (!p.done) { p.done = 1; for (const v of new Set(p[1])) v.y -= low; } put(out, c.i + f, W, ...p); } } }
   texture = new THREE.DataTexture(out, W, NB * 3, THREE.RGBAFormat, THREE.HalfFloatType); texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true; CLIPS.width = W; return texture;

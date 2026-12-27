@@ -13,7 +13,7 @@ import { lands } from './land.js';
 import { supplies } from './supply.js';
 import { larders, FOODS, COSTS } from './larder.js';
 import { Person } from './soul.js';
-import { N, YEAR, MEAL, AGES, POWERS, CROWD, MAX_VILLAGES, BIOMES, ERA_SPAN } from './config.js';
+import { N, STEP, ARMFUL, YEAR, MEAL, AGES, POWERS, CROWD, MAX_VILLAGES, BIOMES, ERA_SPAN } from './config.js';
 import { World, rng } from './world.js';
 import { makeCulture, seal, word, COLORS, REGION_NAME } from './culture.js';
 import { Fauna } from './fauna.js';
@@ -24,6 +24,10 @@ import { fates } from './fate.js';
 import { siting, quarters } from './siting.js';
 import { outdoors } from './catch.js';
 import { pilgrims } from './holy.js';
+import { timber } from './timber.js';
+import { elections } from './vote.js';
+import { births } from './birth.js';
+import { treks } from './trek.js';
 import { plan, settleForm, reform } from './town.js';
 import { Society } from './society.js';
 import { Lives, CRAFTS } from './lives.js';
@@ -48,12 +52,13 @@ export const JOB_TEXT = { shop: 'At work', visit: 'Out in town', raise: 'Looking
 
 const sparse = (a, min) => { const o = []; let l = 0; for (let k = 0; k < a.length; k++) if (a[k] > min) { o.push((k - l).toString(36) + '.' + Math.round(a[k] * 9)); l = k; } return o.join(','); }, unsparse = (t, a) => { let k = 0; if (t) for (const q of t.split(',')) { const [x, y] = q.split('.'); k += parseInt(x, 36); a[k] = y / 9; } };
 const sparse2 = t => { const o = []; let v = t[0], n = 0; for (const x of t) { if (x === v) n++; else { o.push(v + '.' + n); v = x; n = 1; } } o.push(v + '.' + n); return o.join(','); }, unsparse2 = (s, t) => { let k = 0; for (const q of s.split(',')) { const [v, n] = q.split('.').map(Number); t.fill(v, k, k += n); } };
+const ROAD = new Set(['travel', 'pilgrim', 'voyage', 'migrate', 'resupply']);
 export class Sim {
   constructor(seed, fresh = true, tribes = 4, opts = {}, world) {
     this.seed = seed; this.opts = opts; this.world = world || new World(seed, opts); this.rand = Math.random;
     this.t = 0; this.twisters = []; this.civs = []; this.people = []; this.builds = []; this.log = []; this.fx = [];
     this.next = 1; this.slow = 0; this.weather = new Weather(this); this.fauna = new Fauna(this); this.terrainV = 1; this.buildV = 1; this.stats = { born: 0, died: 0, answered: 0 }; this.byId = new Map(); this.terr = new Uint16Array(TN * TN); this.terrV = 0; this.moments = []; this.ruins = []; this.roads = []; this.roadV = 0; this.society = new Society(this); this.lives = new Lives(this); this.realm = new Realm(this); this.war = new War(this);
-    if (fresh) { this.fauna.populate(); this.weather.populate(); const r = rng(seed + 11); if (tribes) for (const s of this.startSpots(tribes, r)) this.addCiv(s[0], s[1], 10); this.note('The world is wild and empty of people.'); }
+    if (fresh) { this.fauna.populate(); this.weather.populate(); const r = rng(seed + 11); if (tribes) for (const s of this.startSpots(tribes, r)) this.band(s[0], s[1], true); this.note('The world is wild and empty of people.'); }
   }
   get season() { return (this.t / YEAR) % 1; }
   get winter() { return Math.pow(Math.max(0, Math.cos((this.season - .875) * 6.2832)), 1.3); }
@@ -73,11 +78,11 @@ export class Sim {
     }
     return out;
   }
-  addCiv(i, j, count, from) {
+  addCiv(i, j, count, from, road) {
     const alive = this.civs.filter(c => !c.gone); if (alive.length >= MAX_VILLAGES) return null; const used = new Set(alive.map(c => c.color)), color = from ? from.color : COLORS.find(x => !used.has(x)) || COLORS[this.rand() * COLORS.length | 0], culture = seal(makeCulture(this.world.biome[j * N + i], this.rand, alive.filter(c => !from || c.color !== from.color), from && from.culture));
     let name; do name = from ? this.townName(from) : word(culture, this.rand, 2) + ['i', 'an', 'ar', 'en', 'u'][this.rand() * 5 | 0]; while (this.civs.some(c => c.name === name));
     const c = { id: this.next++, culture, child: !!from, name, color, x: i + .5, z: j + .5, food: 26, wood: 14, stone: 0, know: 0, age: 0, quiet: 12 + this.rand() * 15, gone: false, best: count, turn: Math.round(this.rand() * 62) / 10, walls: [0, 0] };
-    this.civs.push(c); this.place(c, 'center', i, j, 1); this.terr[(j / G | 0) * TN + (i / G | 0)] = c.id; this.terrV++;
+    this.civs.push(c); if (road) { [c.x, c.z] = road; return c; } this.place(c, 'center', i, j, 1); this.terr[(j / G | 0) * TN + (i / G | 0)] = c.id; this.terrV++;
     for (let k = 0; k < count; k++) { const a = this.rand() * 6.28, d = 1 + this.rand() * 2; this.addPerson(c, c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 17 + this.rand() * 17); } this.pair(c);
     return c;
   }
@@ -122,7 +127,7 @@ export class Sim {
     this.lives.second(); this.society.second(); this.war.second();
     const w = this.world, R = this.rand;
     // land: dries or recovers a slice at a time, fire only looks at what is burning
-    const T = N * N, part = this.part = ((this.part || 0) + 1) % 4; for (let k = part; k < T; k += 4) { w.wet[k] += (w.base[k] - w.wet[k]) * .024; if (w.trail[k] > 0) w.trail[k] = Math.max(0, w.trail[k] - .0022); if (w.tree[k] > 0 && w.tree[k] < 1) { const o = w.tree[k], v = Math.min(1, o + .03 * w.wet[k]); if ((o * 4 | 0) !== (v * 4 | 0)) w.setTree(k, v); else w.tree[k] = v; } }
+    const T = N * N, part = this.part = ((this.part || 0) + 1) % 4; for (let k = part; k < T; k += 4) { w.wet[k] += (w.base[k] - w.wet[k]) * .024; if (w.trail[k] > 0) w.trail[k] = Math.max(0, w.trail[k] - .0022); if (w.tree[k] > 0 && w.tree[k] < 1) { const o = w.tree[k], v = Math.min(1, o + .03 * w.wet[k]); if ((o * 8 | 0) !== (v * 8 | 0)) w.setTree(k, v); else w.tree[k] = v; } }
     for (const k of [...w.burning]) {
       w.fire[k] -= .07 + (this.weather.wetAt(k % N, k / N | 0) ? .4 : 0); w.wet[k] = Math.max(.05, w.wet[k] - .05); const b = w.at[k]; if (b && b.kind !== 'center') { b.hp -= .1; b.burnt = 1; this.hurtV = (this.hurtV || 0) + 1; if (b.hp <= 0) this.raze(b); }
       if (w.tree[k]) w.setTree(k, w.tree[k] - .1 < .05 ? 0 : w.tree[k] - .1);
@@ -149,9 +154,9 @@ export class Sim {
     c.food -= pop / MEAL * this.crowd[5] * (c.eat || 1); const hungry = c.food <= 0; if (hungry) c.food = 0;
     for (const p of F) { if (hungry) p.hp -= p.age < 14 ? .003 : .0045; else if (!p.sick) p.hp = Math.min(1, p.hp + .02); p.faith += ((p.me.tr.includes(10) ? .45 : p.me.tr.includes(11) ? .12 : .3) - p.faith) * .0025; }
     this.health(c, F); this.fortune(c, F); this.dream(c, F, mine);
-    const homes = mine.filter(b => b.kind === 'house' && b.done >= 1), room = (c.age ? 6 : 11) + homes.reduce((a, b) => a + 3 + this.crowd[3] + (b.age + 1 >> 1), 0); c.room = room;
+    const homes = mine.filter(b => b.kind === 'house' && b.done >= 1), room = (c.age ? 6 : 16) + homes.reduce((a, b) => a + 3 + this.crowd[3] + (b.age + 1 >> 1), 0); c.room = room;
     const adults = F.filter(p => p.age >= 14 && p.age < 48).length;
-    if (!hungry && c.food > pop * .7 * this.crowd[5] && pop < room && pop < this.crowd[1] && this.people.length < this.crowd[0] - 40 && R() < adults * (c.culture.gift === 'kin' ? .0068 : .0052) * this.crowd[4] * (pop < 18 ? 2.4 : pop < 34 ? 1.4 : 1)) { if (this.lives.birth(c, F)) this.stats.born++; }
+    if (!hungry && c.food > pop * .7 * this.crowd[5] && pop < room && pop < this.crowd[1] && this.people.length < this.crowd[0] - 40 && R() < adults * (c.culture.gift === 'kin' ? .0068 : .0052) * this.crowd[4] * (pop < 18 ? 2.4 : pop < 34 ? 1.4 : 1)) { this.lives.birth(c, F); }
     // discovery
     const has = k => mine.some(b => b.kind === k && b.done >= 1), shops = mine.filter(b => b.done >= 1 && b.trade).length, learned = this.tech(c).n; c.know += .5 * this.haste * ((c.culture.gift === 'scholars' ? 1.35 : 1) * .02 * Math.sqrt(pop) + .012 * mine.filter(b => b.kind === 'shrine').length) * (c.mind?.wit || 1) * (1 + c.age * .24 + shops * .05 + (has('school') ? .35 : 0) + (this.war.foes(c).length ? .1 : 0));
     { const T = this.tech(c); if (T.n > learned) { const wise = F.filter(p => p.age > 15 && p.age < 70 && !p.army).sort((a, b) => (b.me.tr.includes(6) + b.me.tr.includes(23) + (b.me.craft === 'smith')) - (a.me.tr.includes(6) + a.me.tr.includes(23) + (a.me.craft === 'smith')) + this.rand() - .5)[0], what = T.last; if (wise && what) { this.lives.log(wise, `Gave the ${c.name} ${what.toLowerCase()}`); this.lives.feel(wise, `They will remember me for ${what.toLowerCase()}`, .4); (c.finds = c.finds || []).push([this.year, what, wise.name]); if (c.finds.length > 50) c.finds.shift(); this.note(`${wise.name} of the ${c.name} gives them ${what.toLowerCase()}.`, c, wise.x, wise.z, 'tech'); this.moment('find', wise.x, wise.z, 3, `${wise.name} works out ${what.toLowerCase()}`, wise.id); } } }
@@ -165,7 +170,7 @@ export class Sim {
     const sites = mine.filter(b => b.done < 1 && b.kind !== 'post' && b.kind !== 'camp' && !b.kind.startsWith('w:'));
     if (sites.length < 2 + Math.floor(pop / 18) + (c.food < pop ? 1 : 0)) {
       const farms = mine.filter(b => b.kind === 'field').length, shrines = mine.filter(b => b.kind === 'shrine').length; let want = null;
-      if (c.age >= 1 && shrines < Math.min(3, Math.floor(pop / 26) + (pop > 12 ? 1 : 0), 1 + mine.filter(b => b.trade).length / 3) && c.stone >= COST.shrine.stone) want = 'shrine'; if (pop > room - 4 - this.crowd[3] * 4 && room < this.crowd[1] + 6) want = 'house'; if (homes.length > 2 && !(c.noHall > this.t) && !mine.some(b => b.kind === 'hall')) want = 'hall'; const meal = this.foodPlan(c, mine, pop), bread = false; let trade = null; if (bread) want = 'farm'; else if ((!want || want !== 'hall' && R() < .3) && c.age >= 1 && c.wood > 14 && c.stone > 5) { for (const [k, a, n] of TRADE) if (c.age >= a && pop >= n && !(k === 'healer' && c.age > 4) && !mine.some(b => b.kind === k) && !(c.no?.[k] > this.t)) { trade = k; break; } if (!trade && c.age >= 4 && pop > 55 && mine.filter(b => b.kind === 'store').length < 2 && !(c.no?.store > this.t)) trade = 'store'; if (trade) want = 'trade'; } if (meal && want !== 'hall' && (want !== 'house' || R() < (meal === 'field' && farms < 1 || c.food < pop * 1.2 && pop <= room + 6 ? .7 : .2)) && c.wood >= (COSTS[meal]?.[0] ?? 9) && c.stone >= (COSTS[meal]?.[1] ?? 3)) { trade = meal; want = 'trade'; } const bill = COSTS[trade] ? { wood: COSTS[trade][0], stone: COSTS[trade][1] } : COST[want];
+      if (c.age >= 1 && shrines < Math.min(3, Math.floor(pop / 26) + (pop > 12 ? 1 : 0), 1 + mine.filter(b => b.trade).length / 3) && c.stone >= COST.shrine.stone) want = 'shrine'; if (pop > room - 4 - this.crowd[3] * 4 && room < this.crowd[1] + 6) want = 'house'; if (homes.length > 2 && !(c.noHall > this.t) && !mine.some(b => b.kind === 'hall')) want = 'hall'; const meal = this.foodPlan(c, mine, pop) || this.workPlan(c, mine, pop), bread = false; let trade = null; if (bread) want = 'farm'; else if ((!want || want !== 'hall' && R() < .3) && c.age >= 1 && c.wood > 14 && c.stone > 5) { for (const [k, a, n] of TRADE) if (c.age >= a && pop >= n && !(k === 'healer' && c.age > 4) && !mine.some(b => b.kind === k) && !(c.no?.[k] > this.t)) { trade = k; break; } if (!trade && c.age >= 4 && pop > 55 && mine.filter(b => b.kind === 'store').length < 2 && !(c.no?.store > this.t)) trade = 'store'; if (trade) want = 'trade'; } if (meal && want !== 'hall' && (want !== 'house' || R() < (meal === 'field' && farms < 1 || c.food < pop * 1.2 && pop <= room + 6 ? .7 : .2)) && c.wood >= (COSTS[meal]?.[0] ?? 9) && c.stone >= (COSTS[meal]?.[1] ?? 3)) { trade = meal; want = 'trade'; } const bill = COSTS[trade] ? { wood: COSTS[trade][0], stone: COSTS[trade][1] } : COST[want];
       if (want && c.wood >= bill.wood && c.stone >= bill.stone) { const s = this.site(c, trade || want); if (!s && trade) (c.no = c.no || {})[trade] = this.t + 150; if (!s && want === 'hall') c.noHall = this.t + 60; if (!s && want === 'farm') c.noFarm = this.t + 40; if (s) { c.wood -= bill.wood; c.stone -= bill.stone; { const b = this.place(c, trade || want, s[0], s[1], 0, s[2], s[3], s[4]); if (trade) b.trade = 1; } } }
       else if (!want && R() < .2 && c.wood > 16 && c.stone >= (c.age > 1 ? 4 : 0)) { const old = mine.find(b => b.kind === 'hall' && b.done >= 1 && b.age < c.age) || mine.find(b => b.trade && b.done >= 1 && b.age < c.age) || homes.find(b => b.age < c.age) || mine.find(b => b.kind === 'shrine' && b.done >= 1 && b.age < c.age); if (old) { old.age = c.age; old.done = .3; old.hp = 1; old.burnt = 0; c.wood -= 6; if (c.age > 1) c.stone -= 4; this.buildV++; this.fx.push({ kind: 'dust', x: old.x, z: old.z }); } }
     }
@@ -228,7 +233,7 @@ export class Sim {
     if (p.sea) return this.aboard(p, dt);
     if (w.fire[j * N + i]) { p.hp -= .1 * dt; p.how = 'fire'; if (p.job !== 'home') { p.path = null; p.job = 'idle'; p.timer = 0; } } else if (p.hp > .6) p.how = null;
     if (w.wd[w.tile(p.x, p.z)] > .85) { // in the sea: make for the closest shore
-      p.job = 'swim'; p.path = null; p.hp -= .035 * dt; p.how = 'drowning'; let b = null, bd = 99; w.each(p.x, p.z, 9, (a, q, k, d) => { if (d < bd && w.walk(a, q)) { bd = d; b = [a + .5, q + .5]; } }); const t = b || [c.x, c.z]; this.move(p, t[0], t[1], .7 * dt); if (w.walk(p.x | 0, p.z | 0)) { p.job = 'idle'; p.timer = 0; } return;
+      p.job = 'swim'; p.path = null; p.hp -= .018 * dt; p.how = 'drowning'; let b = null, bd = 99; w.each(p.x, p.z, 9, (a, q, k, d) => { if (d < bd && w.walk(a, q)) { bd = d; b = [a + .5, q + .5]; } }); const t = b || [c.x, c.z]; this.move(p, t[0], t[1],  .8 * dt); if (w.walk(p.x | 0, p.z | 0)) { p.job = 'idle'; p.timer = 0; } return;
     }
     if (p.job === 'swim') p.job = 'idle';
     if (p.army || p.mission) { if (p.plot) { const v = p.plot.k === 'snatch' && this.byId.get(p.plot.id); p.plot = null; p.mover = 0; p.held = 0; if (v?.plot?.k === 'held') this.society.freed(v); } return this.war.act(p, dt); }
@@ -240,8 +245,11 @@ export class Sim {
     if (p.job !== 'idle' && p.job !== 'child') { this.finish(p, c); if (p.job !== 'idle') return; }
     this.choose(p, c);
   }
-  gait(p) { const c = this.civ(p.civ); return (p.age < 14 ? .8 : p.sick ? .5 : p.scared > this.t ? 1.35 : p.run ? 1.2 : p.age > 62 ? .62 : .84) * (p.me.lost & 12 ? .5 : 1) * (p.trip ? this.war.pace(c) * 1.35 : 1); }
-  move(p, x, z, s) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); p.dir = Math.atan2(dx, dz); if (d <= s) { p.x = x; p.z = z; return true; } p.x += dx / d * s; p.z += dz / d * s; return false; }
+  gait(p) { const c = this.civ(p.civ); return (p.age < 3 ? .4 : p.age < 14 ? .6 + p.age * .016 : p.sick ? .5 : p.scared > this.t ? 1.9 : p.run ? 1.7 : p.age > 62 ? .58 : .77 + (p.id * 7 % 11) * .014) * (p.me.lost & 12 ? .5 : 1) * (p.trip ? this.war.pace(c) * 1.35 : 1); }
+  // how fast people really get along: at a walk among houses, quicker on wheels, quickest where fighting is. A long road far from any eye goes by faster
+  stride(p) { if (p.ride) return STEP * 1.35; if (p.army) return this.afar(p.x, p.z) ? 1 : STEP * 1.45; return (p.mission || ROAD.has(p.plot?.k)) && this.afar(p.x, p.z) ? 1 : STEP; }
+  afar(x, z) { const f = this.focus; return !f || f.d > 80 || Math.abs(x - f.x) > f.r || Math.abs(z - f.z) > f.r; }
+  move(p, x, z, s) { s *= this.stride(p); const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); p.dir = Math.atan2(dx, dz); if (d <= s) { p.x = x; p.z = z; return true; } p.x += dx / d * s; p.z += dz / d * s; return false; }
   go(p, x, z, job, time, goal) { const path = this.world.path(p.x, p.z, x, z); if (!path) return false; p.path = path; p.run = 0; p.job = job; p.timer = time; p.goal = goal; p.up = 0; p.high = 0; p.anim = null; p.show = 0; return true; }
   // with an armful of timber or stone, to the place it is needed
   toSite(p, c, g) {
@@ -262,14 +270,14 @@ export class Sim {
     const w = this.world, g = p.goal, R = this.rand; let carry = null;
     if (p.job === 'fetch') { const b = this.war.bodies.find(b => b.id === g), s = b && this.war.plot(c); if (b && s && !b.held && Math.hypot(b.x - p.x, b.z - p.z) < 1.5) { b.held = p.id; p.haul = b.id; if (this.go(p, s[0] - .3, s[1], 'bury', 6)) return; b.held = 0; } p.haul = 0; }
     if (p.job === 'bury') { const b = this.war.bodies.find(b => b.id === p.haul); p.haul = 0; if (b) { this.war.bury(c, b); this.society.buried(c, b); p.faith = Math.min(1, p.faith + .03); this.lives.feel(p, `Buried ${b.name}`, -.05); this.moment('funeral', p.x, p.z, 4, `${b.name} is laid to rest`, p.id); } }
-    if (p.job === 'shop') { c.food += .8; c.wood += .5; c.stone += .35; p.me.mood = Math.min(1, p.me.mood + .02); }
+    if (p.job === 'shop') { c.food += 1.2; c.wood += .8; c.stone += .55; p.me.mood = Math.min(1, p.me.mood + .02); }
     if (p.job === 'load') { p.mat = c.age > 2 && R() < .5 ? 'stone' : 'wood'; if (this.toSite(p, c, g)) return; p.mat = 0; }
     if (p.job === 'clear') { const r = this.ruins[g]; if (r && Math.hypot(r.x - p.x, r.z - p.z) < 2) { r.r -= .3; this.ruinV++; this.fx.push({ kind: 'dust', x: p.x, z: p.z, n: 5 }); if (r.r < .3) this.ruins.splice(this.ruins.indexOf(r), 1); else { p.timer = 3; return; } } }
-    if (p.job === 'wallwork') { p.mat = 0; if (this.wallwork(c, g, .16 * (c.culture.gift === 'builders' ? 1.6 : 1)) && (p.n = (p.n || 0) + 1) < 4) { p.timer = 1.6; return; } p.n = 0; }
+    if (p.job === 'wallwork') { p.mat = 0; if (this.wallwork(c, g, .27 * (c.culture.gift === 'builders' ? 1.6 : 1)) && (p.n = (p.n || 0) + 1) < 4) { p.timer = 1.6; return; } p.n = 0; }
     if (p.job === 'raise') this.lives.raised(p, g);
     if (p.job === 'visit') p.me.mood = Math.min(1, p.me.mood + .1);
     if (p.job === 'mourn') { p.me.grief = Math.min(p.me.grief || 0, this.t + 20); p.me.mood = Math.min(1, p.me.mood + .1); }
-    if (p.job === 'home') { if (p.carry) { if (p.carry[0] === 'food') this.gain(c, p.carry[2] || 'forage', p.carry[1]); else c[p.carry[0]] = Math.min(50 + (c.pop || 10) * 3.5, c[p.carry[0]] + p.carry[1]); p.carry = null; } }
+    if (p.job === 'home') { if (p.carry) { p.carry[1] *= ARMFUL * (p.carry[0] === 'food' ? .9 : 1.1); if (p.carry[0] === 'food') this.gain(c, p.carry[2] || 'forage', p.carry[1]); else c[p.carry[0]] = Math.min(50 + (c.pop || 10) * 3.5, c[p.carry[0]] + p.carry[1]); p.carry = null; } }
     else if (p.job === 'food') { const k = g; carry = ['food', 1.35 * (.75 + 2.5 * Math.max(.85, w.wet[k])) * (1 - this.winter * .5), 'forage']; w.wet[k] = Math.max(.05, w.wet[k] - .1); }
     else if (p.job === 'farm') { const b = this.builds.find(b => b.id === g); if (b) { carry = ['food', 1.35 * (1.8 + 5.6 * b.ripe) * (c.culture.gift === 'growers' ? 1.35 : 1), 'veg']; b.ripe = 0; b.busy = 0; } }
     else if (p.job === 'sow' || p.job === 'tend') { const b = this.builds.find(b => b.id === g); if (b) { b.ripe = Math.min(.95, b.ripe + .07); if ((p.n = (p.n || 0) + 1) < 4) { p.x = clamp(p.x + R() * .5 - .25, b.x - .4, b.x + .4); p.z = clamp(p.z + R() * .5 - .25, b.z - .4, b.z + .4); p.timer = 3.5; return; } p.n = 0; b.busy = 0; } }
@@ -278,7 +286,7 @@ export class Sim {
     else if (p.job === 'hunt') { const m = this.fauna.kill(g, p); if (m) carry = ['food', m * (c.culture.gift === 'hunters' ? 1.5 : 1)]; }
     else if (p.job === 'stone') { carry = ['stone', 3]; this.quarry(p); }
     else if (p.job === 'pray') { p.faith = Math.min(1, p.faith + .08); this.fx.push({ kind: 'prayed', x: p.x, z: p.z }); }
-    else if (p.job === 'build') { const b = this.builds.find(b => b.id === g); p.mat = 0; if (b && b.done >= 1 && b.hp < 1) { b.hp = Math.min(1, b.hp + .12); if (b.hp >= 1) b.burnt = 0; this.hurtV = (this.hurtV || 0) + 1; if (b.hp < 1) { p.timer = 1.6; return; } } if (b && b.done < 1) { if (b.done < .03 && b.kind !== 'farm') this.grade(b); this.fx.push({ kind: 'dust', x: p.x, z: p.z, n: 3 }); b.done += (b.kind.startsWith('w:') ? .05 : b.kind === 'hall' ? .5 : 1) * (c.culture.gift === 'builders' ? .16 : .1); if (b.done >= 1) { b.done = 1; if (b.kind !== 'farm') this.grade(b); b.age = c.age; if (b.kind.startsWith('w:')) this.opened(c, b); if (b.kind === 'hall') this.note(`The ${c.name} raise a hall at the heart of ${c.child ? 'their town' : 'the village'}.`, c, b.x, b.z); if (b.kind === 'shrine') this.note(`The ${c.name} finish their temple, ${c.culture.templeText}, for ${c.culture.god}.`, c, b.x, b.z); } this.buildV++; if (b.done < 1 && (p.n = (p.n || 0) + 1) < 5) { p.timer = 1.4; return; } } p.n = 0; p.up = 0; }
+    else if (p.job === 'build') { const b = this.builds.find(b => b.id === g); p.mat = 0; if (b && b.done >= 1 && b.hp < 1) { b.hp = Math.min(1, b.hp + .12); if (b.hp >= 1) b.burnt = 0; this.hurtV = (this.hurtV || 0) + 1; if (b.hp < 1) { p.timer = 1.6; return; } } if (b && b.done < 1) { if (b.done < .03 && b.kind !== 'farm') this.grade(b); this.fx.push({ kind: 'dust', x: p.x, z: p.z, n: 3 }); b.done += (b.kind.startsWith('w:') ? .05 : b.kind === 'hall' ? .5 : 1) * (c.culture.gift === 'builders' ? .27 : .17) * (c.age > 1 && c.ore > .3 ? (c.ore -= .1, 1.3) : 1); if (b.done >= 1) { b.done = 1; if (b.kind !== 'farm') this.grade(b); b.age = c.age; if (b.kind.startsWith('w:')) this.opened(c, b); if (b.kind === 'hall') this.note(`The ${c.name} raise a hall at the heart of ${c.child ? 'their town' : 'the village'}.`, c, b.x, b.z); if (b.kind === 'shrine') this.note(`The ${c.name} finish their temple, ${c.culture.templeText}, for ${c.culture.god}.`, c, b.x, b.z); } this.buildV++; if (b.done < 1 && (p.n = (p.n || 0) + 1) < 5) { p.timer = 1.4; return; } } p.n = 0; p.up = 0; }
     p.goal = null; p.job = 'idle'; p.anim = null;
     if (carry) { if (carry[0] === 'food' && c.pop < 45) carry[1] *= 1.55; p.carry = carry; if (!this.go(p, c.x + R() * 1.6 - .8, c.z + R() * 1.6 - .8, 'home', .4)) p.timer = 2; }
   }
@@ -311,8 +319,8 @@ export class Sim {
       const me = p.me.craft; if ((me === 'hunter' || R() < (lean ? .12 : .05)) && p.age > 15 && this.society.goHunt(p, c)) return; if ((me === 'fisher' || R() < .07) && this.society.goFish(p, c)) return;
       if (R() < (me === 'farmer' ? 1 : lean ? .7 : .35)) { const L = mine.filter(b => b.kind === 'farm' && b.done >= 1 && !(b.busy > this.t)), f = L.filter(b => b.ripe > .55).sort((a, b) => b.ripe - a.ripe)[0] || me === 'farmer' && L.sort((a, b) => a.ripe - b.ripe)[0]; if (f && this.go(p, f.x + R() * .7 - .35, f.z + R() * .7 - .35, f.ripe > .55 ? 'farm' : f.ripe < .12 ? 'sow' : 'tend', 4, f.id)) { f.busy = this.t + 25; return; } }
       const k = seek(13, (i, j, k, d) => w.at[k] ? 0 : w.wet[k] * (1 + R() * .8) / (1 + d * .06 + w.ts[k] * .3)); if (k >= 0 && this.go(p, k % N + .2 + R() * .6, (k / N | 0) + .2 + R() * .6, 'food', 3, k)) return;
-    } else if (pick === 'wood') { const k = seek(20, (i, j, k, d) => w.tree[k] > .4 ? (1 + R() * .5) / (2 + d) : 0); if (k >= 0 && this.go(p, k % N + .15, (k / N | 0) + .15, 'wood', 3.5, k)) return; const q = near(c.x, c.z, 9); if (w.dry(q[0] | 0, q[1] | 0) && !w.at[w.tile(q[0], q[1])] && this.go(p, q[0], q[1], 'gather', 3.5)) return; }
-    else if (pick === 'stone') { const k = seek(24, (i, j, k, d) => { return !w.at[k] ? (w.ts[k] * 2 + (BIOMES[w.biome[k]].id === 'rock' ? 2 : .1) + R() * .3) / (6 + d) : 0; }); if (k >= 0 && this.go(p, k % N + .5, (k / N | 0) + .5, 'stone', 4, k)) return; }
+    } else if (pick === 'wood') { if (this.society.goFell(p, c)) return; const k = seek(20, (i, j, k, d) => w.tree[k] > .4 ? (1 + R() * .5) / (2 + d) : 0); if (k >= 0 && this.go(p, k % N + .15, (k / N | 0) + .15, 'wood', 3.5, k)) return; const q = near(c.x, c.z, 9); if (w.dry(q[0] | 0, q[1] | 0) && !w.at[w.tile(q[0], q[1])] && this.go(p, q[0], q[1], 'gather', 3.5)) return; }
+    else if (pick === 'stone') { if (this.society.goMine(p, c)) return; const k = seek(24, (i, j, k, d) => { return !w.at[k] ? (w.ts[k] * 2 + (BIOMES[w.biome[k]].id === 'rock' ? 2 : .1) + R() * .3) / (6 + d) : 0; }); if (k >= 0 && this.go(p, k % N + .5, (k / N | 0) + .5, 'stone', 4, k)) return; }
     else if (pick === 'pray') { const s = shrine[R() * shrine.length | 0], x = s ? s.x : c.x, z = s ? s.z : c.z, a = R() * 6.28, tx = x + Math.cos(a) * 1.1, tz = z + Math.sin(a) * 1.1; if (w.dry(tx | 0, tz | 0) && this.go(p, tx, tz, 'pray', 5)) return; }
     rest();
   }
@@ -325,7 +333,7 @@ export class Sim {
     if (P.tab === 'people' && !['people', 'heal'].includes(id) && dist > P.radius + 6) return near ? 'Tap closer to a village' : 'There are no people here yet';
     if (P.tab === 'animals' && !this.fauna.ok(x, z)) return 'Choose dry land'; if (P.tab === 'animals' && this.fauna.list.length > 420) return 'The world is full of animals';
     const hurt = (r, dmg, how) => { for (const p of this.people) { const d = Math.hypot(p.x - x, p.z - z); if (d < r) { p.hp -= dmg * (1 - d / r * .6); p.how = how; } } }, moved = (r = rad) => { this.terrainV++; this.buildV++; this.reshaped = [x, z, r + 2]; for (const p of this.people) if (p.path && Math.hypot(p.x - x, p.z - z) < 25) { p.path = null; p.job = 'idle'; p.timer = 0; } };
-    if (id === 'people') { if (this.people.length > this.crowd[0] - 10) return 'The world is full'; if (w.wd[here] > .06 || w.th[here] < .1) return 'Choose land, not water'; if (w.at[here]) return 'Something already stands there'; if (dist < 20) return 'Too close to another village'; if (w.ts[here] > 1.6) { w.level(x, z, 4, w.th[here]); this.reshaped = [x, z, 6]; this.terrainV++; } const c = this.addCiv(i, j, this.crowd[2]); if (!c) return `The world holds ${MAX_VILLAGES} villages at most`; this.note(`The ${c.name} light their first fire in ${REGION_NAME[c.culture.region]}.`, c, c.x, c.z); this.woke = c; }
+    if (id === 'people') { if (this.people.length > this.crowd[0] - 10) return 'The world is full'; if (w.wd[here] > .06 || w.th[here] < .1) return 'Choose land, not water'; if (w.at[here]) return 'Something already stands there'; if (dist < 20) return 'Too close to another village'; if (w.ts[here] > 1.6) { w.level(x, z, 4, w.th[here]); this.reshaped = [x, z, 6]; this.terrainV++; } const c = this.band(i, j, false); if (!c) return `The world holds ${MAX_VILLAGES} villages at most`; this.note(`The ${c.name} set out: six couples, a few bags, and somewhere ahead a home.`, c, c.x, c.z); this.woke = c; }
     if (id === 'settle') { if (this.people.length > this.crowd[0] - 8) return 'The world is full'; for (let k = 0; k < 8; k++) this.lives.soul(this.addPerson(near, near.x + R() * 4 - 2, near.z + R() * 4 - 2, 16 + R() * 18)); near.food += 16; this.note(`Eight newcomers join the ${near.name}.`, near, near.x, near.z); }
     if (id === 'bounty') near.food = Math.min(400, near.food + 30 + (near.pop || 8) * 2);
     if (id === 'heal') for (const p of this.people) if (Math.hypot(p.x - x, p.z - z) < rad) { p.hp = 1; p.sick = 0; p.how = null; }
@@ -375,4 +383,4 @@ export class Sim {
     s.people = d.people.map(p => new Person({ id: p[0], civ: p[1], name: p[2], x: p[3], z: p[4], age: p[5], life: p[6], hp: p[7], sick: p[8], faith: p[9], guard: !!p[10], me: p[11], job: 'idle', timer: Math.random() * 2, path: null, carry: null, goal: null })); for (const p of s.people) s.byId.set(p.id, p); for (const c of s.civs) { if (c.walls === undefined) { c.walls = [0, 0]; c.turn = c.turn || 0; } if (!c.culture.plan) c.culture.plan = 'ring'; } for (const p of s.people) if (!p.me) s.lives.soul(p); if (d.terr) unsparse2(d.terr, s.terr); else for (const c of s.civs) if (!c.gone) s.terr[(c.z / G | 0) * TN + (c.x / G | 0)] = c.id; s.ruins = d.ruins || []; s.war.load(d.war); if (!d.tidy) { s.tidy(); s.footing(1); } for (const b of s.builds) s.shade(b, 1); s.blockWalls(); return s;
   }
 }
-grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO);
+grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO); timber(Sim, Society, DO); elections(Realm, Society, Sim, EVENTS, DO); births(Sim, Lives, Society, DO); treks(Sim, Society, DO);

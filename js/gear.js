@@ -3,7 +3,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { merge, cone, cyl, box, ball, smoothBall, block } from './shapes.js';
 import { statue } from './grand.js';
 import { FIRES } from './health.js';
+import { along } from './birth.js';
+import { attire } from './looks.js';
 const W = '#ffffff', GOLD = '#e8bd52@metal', IRON = '#4a4e54@metal', WOOD = '#7a5233@bark', DARK = '#17171a', N0 = 180;
+const TREK = ['pack', 'bindle', 'headpot', 'pack', 'drag', 'sack'];
 const HEAD = .405, TOP = .474;
 const G = {
   cape: ['chest', () => { const g = block(.17, .25, .016, .006, .78, 1); g.rotateX(.13); return [[g, W + '@weave', 0, .19, -.078], [block(.16, .026, .1, .01), W + '@weave', 0, .322, -.012], [block(.02, .02, .012, .004), GOLD, 0, .318, .046]]; }],
@@ -25,6 +28,19 @@ const G = {
   cup: ['right', () => [[cyl(.02, .017, .038, 8), W, -.1, .225, .034], [cyl(.021, .021, .008, 8), '#fff6e0', -.1, .246, .034]]],
   baton: ['right', () => [[cyl(.007, .009, .15, 6), '#3a2a1c@plank', -.1, .23, .03]]],
   lantern: ['left', () => [[box(.026, .036, .026), '#ffd980', .1, .16, .03], [box(.032, .008, .032), IRON, .1, .182, .03], [box(.004, .03, .004), IRON, .1, .2, .03]]],
+  belly1: ['chest', () => [[smoothBall(.052), W + '@weave', 0, .235, .03, 0, 1.15, 1, .8]]],
+  belly2: ['chest', () => [[smoothBall(.06), W + '@weave', 0, .228, .036, 0, 1.1, 1.05, .85]]],
+  belly3: ['chest', () => [[smoothBall(.068), W + '@weave', 0, .222, .042, 0, 1.08, 1.08, .92], [ball(.005, 1), W + '@weave', 0, .22, .104]]],
+  babe: ['chest', () => [[smoothBall(.036), W + '@weave', .012, .262, .098, 0, 2, .95, .95], [smoothBall(.025), '#ffffff', .078, .278, .1]].slice(0, 1)],
+  babehead: ['chest', () => [[smoothBall(.026), W, .076, .278, .102]]],
+  babeback: ['chest', () => [[smoothBall(.044), W + '@weave', 0, .26, -.086, 0, 1.1, 1.35, .8], [block(.135, .02, .112, .006), W + '@weave', 0, .29, 0]]],
+  babebackhead: ['chest', () => [[smoothBall(.028), W, 0, .335, -.092]]],
+  pack: ['chest', () => [[block(.13, .15, .085, .022), W + '@hide', 0, .255, -.1], [block(.135, .04, .09, .014), '#5b432e@hide', 0, .322, -.1], [cyl(.03, .03, .17, 8).rotateZ(1.5708), '#b7a27c@weave', 0, .362, -.095], ...[-1, 1].flatMap(s => [[box(.016, .13, .006), '#4a3524@hide', s * .05, .27, .055], [box(.016, .006, .11), '#4a3524@hide', s * .05, .334, 0], [cyl(.014, .018, .05, 7), s > 0 ? '#8a5a34' : '#c9b48a@reed', s * .078, .21, -.1]])]],
+  bindle: ['chest', () => { const g = cyl(.006, .007, .46, 6); g.rotateX(-1.27); return [[g, WOOD, -.075, .375, -.08], [smoothBall(.056), W + '@weave', -.075, .385, -.285], [cone(.022, .04, 6), W + '@weave', -.075, .435, -.285]]; }],
+  headpot: ['head', () => [[cyl(.05, .05, .016, 10), '#c9b48a@weave', 0, TOP + .012, 0], [cyl(.085, .055, .09, 12), W + '@reed', 0, TOP + .06, 0], [smoothBall(.05), '#d8c49a@weave', .02, TOP + .1, 0], [smoothBall(.036), '#8c5a3a', -.035, TOP + .105, .02]]],
+  sack: ['chest', () => [[smoothBall(.07), W + '@weave', -.04, .3, -.105, 0, 1, 1.25, .85], [cone(.026, .05, 6), W + '@weave', -.07, .39, -.05]]],
+  drag: ['body', () => { const L = [-1, 1].map(s => { const g = cyl(.007, .009, .75, 6); g.rotateX(1.12); return [g, WOOD, s * .085, .13, -.3]; }); return [...L, [block(.2, .07, .2, .03), W + '@hide', 0, .1, -.4], [block(.17, .06, .13, .02), '#c9b48a@weave', .01, .155, -.38], [cyl(.05, .035, .07, 9), '#9a5a38', -.05, .19, -.33], [box(.19, .01, .02), WOOD, 0, .08, -.5]]; }],
+  log: ['chest', () => { const g = cyl(.034, .042, .62, 9); g.rotateX(1.5); return [[g, '#7d5a3c@bark', -.085, .385, -.03], [cyl(.033, .033, .005, 9).rotateX(1.5), '#e2bd86', -.085, .407, .279]]; }],
   crutch: ['left', () => [[cyl(.0075, .0075, .3, 5), WOOD, .118, .15, .01], [cyl(.008, .008, .06, 5).rotateX(1.5708), WOOD, .118, .3, .01]]],
   pegR: ['body', () => peg(-1, 0)], pegL: ['body', () => peg(1, 0)], legR: ['body', () => peg(-1, 1)], legL: ['body', () => peg(1, 1)], hookR: ['body', () => hook(-1, 0)], hookL: ['body', () => hook(1, 0)], handR: ['body', () => hook(-1, 1)], handL: ['body', () => hook(1, 1)],
 };
@@ -37,11 +53,15 @@ export function soldiery(View) {
     wearInit() { this.gear = {}; for (const k in G) { const m = this.crowdOf(merge(G[k][1](), .1), N0, G[k][0]); m.castShadow = ['cape', 'crutch', 'blanket'].includes(k); this.gear[k] = { m, n: 0 }; } this.stat = {}; const mat = this.siteMat || (this.siteMat = this.smoothMat()); for (const t of [0, 1, 2, 3, 4, 9]) this.stat[t] = this.inst(statue(t), 40, mat); this.banners = SIGN.map(S => this.inst(merge([[cyl(.012, .016, 1.25, 6), '#6b5038@bark', 0, .62, 0], [block(.012, .34, .42, .004), W, 0, 1.03, .22], [smoothBall(.03), GOLD, 0, 1.27, 0], ...S.flatMap(([a, b, w, h, r = 0, dark]) => [-1, 1].map(s => { const g = box(.004, h, w); g.rotateX(r); return [g, dark ? '#1b1a1c' : '#f6f0dc', s * .008, 1.03 + b, .22 + a]; }))], .1), 40, mat)); const sg = this.beastSets[0][3].geometry.clone(); sg.setAttribute('aMove', new THREE.InstancedBufferAttribute(new Float32Array(90), 1)); this.steed = this.inst(sg, 90, this.alive); this.K9 = new THREE.Color(); },
     wearStart() { if (!this.gear) this.wearInit(); for (const k in this.gear) this.gear[k].n = 0; this.steedN = 0; },
     don(k, p, y, turn, wide, size, col, O, lost) { const g = this.gear[k]; if (g.n >= N0) return; this.put(g.m, g.n, p.rx, y, p.rz, turn, wide, size, col ? this.K9.set(col) : this.K9.setRGB(1, 1, 1)); const A = g.m.geometry.attributes.aPose.array, i = g.n * 4; A[i] = O[0]; A[i + 1] = O[1]; A[i + 2] = O[2]; A[i + 3] = lost ? O[3] & lost : 0; g.n++; },
+    shoulder(p, y, turn, size, O) { this.don('log', p, y, turn, size, size, 0, O); },
     // dress one person in everything their life has given them
     wear(p, c, y, turn, wide, size, O, armed, first) {
       const s = this.sim, m = p.me, sol = m.sol, age = c.age, on = (k, col, lost) => this.don(k, p, y, turn, wide, size, col, O, lost), q = p.plot, L = m.lost & 15, far = this.far;
       if (L) for (const [b, a, z] of [[4, 'pegR', 'legR'], [8, 'pegL', 'legL'], [1, 'hookR', 'handR'], [2, 'hookL', 'handL']]) { if (!(L & b) || p.down) continue; if ((m.pros || 0) & b) on(m.pk > 1 ? z : a, m.pk > 2 ? '#aeb6bc' : m.pk > 1 ? '#c49a4a' : b > 2 ? '#a5774a' : '#c9ced2'); else if (b > 2 && !armed) on('crutch', 0, 2); }
       if (far && this.look.d > 60) return; if (p.guise) return; if (q && !first) { if (q.k === 'headsman' && age < 5) on('hood', '#1d1a1e'); if (q.k === 'cell' || q.k === 'captive' || q.k === 'pow' || q.k === 'lined' || q.k === 'led' || q.k === 'condemned' || q.k === 'accused' && m.jail) on('cuffs'); if (q.k === 'judge') on('cape', age > 3 ? '#1b1a22' : c.cloth); if (q.k === 'high' && q.at) on('cup', '#d9c89a'); if (q.k === 'street' && (q.m !== 'drift' || p.job)) on('blanket', ['#7a6f5c', '#6b5c4a', '#5f6a60'][p.id % 3]); }
+      if (m.due && !p.army) { const u = along(p, s.t), f = attire(p, c); p.big = u > .4; if (u > .22) on(u < .48 ? 'belly1' : u < .74 ? 'belly2' : 'belly3', f.dye[0]); }
+      if (p.babe && !p.army) { const b = s.byId.get(p.babe); if (b && b.arms === p.id) { const back = q && q.k !== 'labour' && !['chatter', 'elect', 'fun', 'trek'].includes(q.k) || p.job === 'work' || p.carry && !first, wrap = ['#efe6d2', '#d9b98a', '#c98f7a', '#a9bcae', '#c9c0d6'][b.id % 5]; on(back ? 'babeback' : 'babe', wrap); on(back ? 'babebackhead' : 'babehead', b.me.skin); } }
+      if (q?.k === 'trek') { const k = p.babe ? 0 : TREK[q.g || 0]; const st = c.trek?.s; if (k && (st === 'walk' || k === 'pack')) on(k, ['#8a6238', '#a4764a', '#7a6a52', '#b08a5a', '#94643f'][p.id % 5]); }
       if (m.street && !q) on('blanket', ['#7a6f5c', '#6b5c4a', '#5f6a60'][p.id % 3]); if (p.cup > s.t) on('cup', age > 4 ? '#e9c65a' : '#a8743f');
       if (m.craft === 'healer' && !first) { if ((age === 3 || age === 4) && c.bug) on('beak'); else if (age > 4) { on('crossband', '#ffffff', 2); if (q?.k === 'cure' || c.bug) on('mask', '#dfeef0'); } } else if (c.bug?.told && age > 5 && p.id % 3 && !first) on('mask', '#eef2f2'); if (p.hp < .62 && p.gore > .15 && !p.army && !first) on('bandage'); if (m.scars > 5 && p.id % 2 && !armed && !first) on('patch');
       if (m.cop && !p.army) { if (!first) { if (age > 4) on(age > 5 ? 'peaked' : 'tallhat', age > 5 ? '#1f2c4a' : '#20222c'); on('sash', age > 4 ? '#22305a' : c.color); } if (this.night > .5 && age < 7) on('lantern'); if (q?.k === 'chase' && !armed) on('baton'); }

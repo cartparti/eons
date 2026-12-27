@@ -30,6 +30,18 @@ export const FUN = {
   kite: ['Flying a kite', 'young letters day', null, ['It pulled so hard I thought I would go up with it']],
   play: ['Playing a tune', 'music', [['lute', 14]], ['I nearly have that song right']],
   juggle: ['Practising juggling', 'music', [['juggle', 9], ['laugh', 2], ['juggle', 5]], ['Four at once!']],
+  drum: ['Beating a drum', 'music', [['drum', 14], ['clap', 3]], ['Three of them started tapping their feet']],
+  flute: ['Playing the flute', 'music', [['flute', 15]], ['The birds answered me']],
+  jig: ['Dancing a jig', 'any', [['jig', 8], ['twirl', 5], ['laugh', 2]], ['I still have it in my knees']],
+  whittle: ['Carving a piece of wood', 'fit', [['carve', 16], ['lookout', 3]], ['It was meant to be a horse']],
+  wash: ['Washing in the river', 'bank', [['wash', 12], ['stretch', 3]], ['Clean, and wide awake']],
+  spin: ['Weaving by hand', 'home', [['weave', 15], ['stretch', 3]], ['The pattern came out just as I saw it']],
+  scrub: ['Scrubbing the washing', 'home day', [['scrub', 12], ['brow', 3], ['wash', 5]], ['Everything smells of the sun']],
+  hop: ['Hopping about', 'young', [['hop', 8], ['twirl', 4], ['clap', 2]], ['Nineteen hops without falling']],
+  watch: ['Squatting by the path', 'day', [['squat', 12], ['lookout', 4]], ['You learn a lot by sitting still']],
+  water: ['Watering the flowers', 'home day', [['pour', 10], ['hips', 4]], ['Two new buds today']],
+  think: ['Lost in thought', 'any', [['folded', 6], ['scratch', 3], ['wring', 4]], ['I nearly had it, and then someone sneezed']],
+  siesta: ['Fast asleep outside', 'warm day', [['yawn', 4], ['asleep', 16], ['stretch', 4]], ['I meant to close my eyes for a moment']],
   write: ['Writing something down', 'letters', [['write', 12]], ['I wrote it all down before I forgot']],
 };
 export function leisure(Sim, Society, DO) {

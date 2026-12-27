@@ -22,7 +22,7 @@ export class Fauna {
     for (const a of this.list) {
       if (a.prey) { const q = a.prey; if (!this.alive(q) || Math.hypot(q.x - a.x, q.z - a.z) > 18) a.prey = null; else { a.tx = q.x; a.tz = q.z; a.run = 1; a.wait = 0; if (Math.hypot(q.x - a.x, q.z - a.z) < .7) { this.remove(q); a.food = 1; a.prey = null; a.run = 0; a.wait = 6; this.sim.fx.push({ kind: 'dust', x: q.x, z: q.z }); } } }
       if (a.wait > 0) { a.wait -= dt; a.moving = false; continue; } a.run = Math.max(0, a.run - dt);
-      const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), s = ANIMALS[a.sp].speed * (a.run ? 1 : .32) * dt;
+      const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), s = ANIMALS[a.sp].speed * (a.run ? .62 : .17) * dt;
       if (d < .15 || d <= s) { a.moving = false; const h = this.hmap?.get(a.h), r = R() < .3 ? 1 : 3.2; if (h) { a.tx = h.x + (R() - .5) * 2 * r; a.tz = h.z + (R() - .5) * 2 * r; } a.wait = 1 + R() * 6; continue; }
       const nx = a.x + dx / d * s, nz = a.z + dz / d * s; if (!this.ok(nx, nz) && this.ok(a.x, a.z)) { const q = R() * 6.28; a.tx = a.x + Math.sin(q) * 3; a.tz = a.z + Math.cos(q) * 3; a.wait = .2; a.prey = null; continue; }
       a.x = nx; a.z = nz; a.dir = Math.atan2(dx, dz); a.moving = true;
