@@ -2,7 +2,7 @@
 import { N } from './config.js';
 import { boxOf } from './ground.js';
 import { outline } from './land.js';
-const hyp = Math.hypot, OPEN = new Set(['farm', 'center', 'park', 'playground', 'camp', 'post', 'stadium', 'orchard', 'w:arch', 'w:circle']), INNER = new Set(['bed', 'cell', 'led', 'held', 'hide', 'snatch', 'chained']);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), OPEN = new Set(['farm', 'center', 'park', 'playground', 'camp', 'post', 'stadium', 'orchard', 'w:arch', 'w:circle']), INNER = new Set(['bed', 'cell', 'led', 'held', 'hide', 'snatch', 'chained']);
 export function bodies(Sim, Society) {
   const S0 = Sim.prototype, P = Society.prototype, live = S0.live, go = S0.go, walk = P.walk, end = P.end;
   S0.go = function (p, x, z, ...r) { [x, z] = this.beside(x, z, p); const ok = go.call(this, p, x, z, ...r); if (ok) { p.ax = x; p.az = z; } return ok; };

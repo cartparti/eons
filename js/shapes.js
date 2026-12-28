@@ -1,6 +1,7 @@
 // Little helpers for building one shape out of many coloured parts.
 import * as THREE from '../vendor/three.module.min.js';
 import { surfaceId } from './textures.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const UP = new THREE.Vector3(0, 1, 0);
 // blend two colours, keeping the first one's surface: mixc('#aa8855@plank', '#000000', .2)
 export const mixc = (a, b, t) => { const [h, s] = a.split('@'); return '#' + new THREE.Color(h).lerp(new THREE.Color(b.split('@')[0]), t).getHexString() + (s ? '@' + s : ''); };
@@ -33,7 +34,7 @@ export function block(w, h, d, r = Math.min(w, h, d) * .22, tx = 1, tz = 1) {
 export function loft(rings, sides, paint) {
   if (detail.lite) sides = Math.max(4, Math.ceil(sides * .5));
   const p = [], col = [], idx = [], n = rings.length, c = new THREE.Color();
-  rings.forEach(([y, z, rx, ry], k) => { const a = rings[Math.max(0, k - 1)], b = rings[Math.min(n - 1, k + 1)]; let ty = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(ty, tz) || 1; ty /= l; tz /= l; for (let i = 0; i < sides; i++) { const t = i / sides * 6.28318, s = Math.sin(t), x = Math.cos(t) * rx, Y = y + s * ry * tz, Z = z - s * ry * ty; p.push(x, Y, Z); c.set(paint(x / (rx || 1), Y, Z, s * tz, k)); col.push(c.r, c.g, c.b); if (k < n - 1) { const q = k * sides + i, w = k * sides + (i + 1) % sides; idx.push(q, w, q + sides, w, w + sides, q + sides); } } });
+  rings.forEach(([y, z, rx, ry], k) => { const a = rings[Math.max(0, k - 1)], b = rings[Math.min(n - 1, k + 1)]; let ty = b[0] - a[0], tz = b[1] - a[1]; const l = hyp(ty, tz) || 1; ty /= l; tz /= l; for (let i = 0; i < sides; i++) { const t = i / sides * 6.28318, s = Math.sin(t), x = Math.cos(t) * rx, Y = y + s * ry * tz, Z = z - s * ry * ty; p.push(x, Y, Z); c.set(paint(x / (rx || 1), Y, Z, s * tz, k)); col.push(c.r, c.g, c.b); if (k < n - 1) { const q = k * sides + i, w = k * sides + (i + 1) % sides; idx.push(q, w, q + sides, w, w + sides, q + sides); } } });
   for (const [k, f] of [[0, 1], [n - 1, 0]]) { const m = p.length / 3, [y, z] = rings[k]; p.push(0, y, z); c.set(paint(0, y, z, 0, k)); col.push(c.r, c.g, c.b); for (let i = 0; i < sides; i++) { const a = k * sides + i, b = k * sides + (i + 1) % sides; f ? idx.push(m, b, a) : idx.push(m, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }

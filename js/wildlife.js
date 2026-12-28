@@ -1,7 +1,7 @@
 // A land full of animals: how many each stretch of country can feed, herds that shy away from people, and hunters on four legs that do not.
 import { N, ANIMALS, BIOMES, MAX_ANIMALS } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], ID = Object.fromEntries(ANIMALS.map((a, i) => [a.id, i]));
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], ID = Object.fromEntries(ANIMALS.map((a, i) => [a.id, i]));
 // open ground one animal needs. Good country is crowded, rock and ice are not
 const ROOM = { snow: 120, rock: 95, desert: 90, tundra: 62, beach: 300 }, BOLD = new Set(['bison', 'elephant', 'boar', 'moose', 'horse', 'giraffe', 'camel']), CHARGE = { bison: .05, elephant: .05, boar: .07, moose: .06 }, FIERCE = new Set(['wolf', 'bear', 'lion', 'tiger', 'croc']);
 const SAY = { charge: ['Look out! It is coming!', 'Why did you go so close?', 'Climb something!'], maul: ['Get it off me!', 'HELP!', 'Back! Back, you devil!'], beat: ['And stay away!', 'It is dead. It is really dead.', 'Did you see that? DID YOU SEE THAT?'], flee: ['Look at them go.', 'We scared them.'] };
@@ -36,7 +36,7 @@ export function wildlife(Sim, Fauna) {
       a.hurt = (a.hurt || 0) + hit; if (hit) S.fx.push({ kind: 'blood', x: a.x, z: a.z, n: 8, dir: a.dir }); const tough = { wolf: 2, croc: 3, bear: 4, lion: 3, tiger: 3 }[A.id] * (a.rogue ? 2.2 : 1); if (a.hurt >= tough) { this.slain(a, all[R() * all.length | 0]); return true; } if (a.hurt && R() < (a.rogue ? .1 : .4)) { a.man = 0; a.shy = S.t + 60; this.flee(a, p.x, p.z); S.lives.feel(p, `I fought off a ${A.name.toLowerCase()}`, .1); S.lives.log(p, `Fought off a ${A.name.toLowerCase()} in the wild`); } return true;
     },
     slain(a, p) { const S = this.sim, A = ANIMALS[a.sp], c = S.civ(p.civ); this.remove(a); S.war.spill(a.x, a.z, .25); S.fx.push({ kind: 'dust', x: a.x, z: a.z, n: 6 }); S.lives.say(p, pickOf(SAY.beat, S.rand), 4); p.act = { k: 'cheer', t: S.t }; S.lives.log(p, `Killed a ${A.name.toLowerCase()} by hand`); S.lives.feel(p, 'I am still shaking', .15); c.food += A.meat; if (a.rogue) S.beastDown?.(a, p, c); else S.jot?.(`${p.name} of ${c.name} kills an attacking ${A.name.toLowerCase()}.`, c.id, p); },
-    second() { if (!this.caps) this.measure(); old.second.call(this); this.wary(); if (this.clock % 240 === 0) this.measure(); if (this.clock % 6 === 0) { const R = this.sim.rand, L = ANIMALS.map((a, i) => i).filter(i => (this.counts?.[i] || 0) < this.caps[i] * .62), sp = L.length ? pickOf(L, R) : -1, s = sp >= 0 && this.spot(sp), f = this.sim.focus; if (s && !(f && f.d < 70 && hyp(s[0] - f.x, s[1] - f.z) < f.r * .7)) this.herd(sp, s[0], s[1], this.band(sp)); } },
+    second() { if (!this.caps) this.measure(); old.second.call(this); this.sim.later(() => this.wary()); if (this.clock % 240 === 0) this.measure(); if (this.clock % 6 === 0) { const R = this.sim.rand, L = ANIMALS.map((a, i) => i).filter(i => (this.counts?.[i] || 0) < this.caps[i] * .62), sp = L.length ? pickOf(L, R) : -1, s = sp >= 0 && this.spot(sp), f = this.sim.focus; if (s && !(f && f.d < 70 && hyp(s[0] - f.x, s[1] - f.z) < f.r * .7)) this.herd(sp, s[0], s[1], this.band(sp)); } },
   });
   const save = F.save; F.save = function () { return { ...save.call(this), dense: 1 }; };
 }

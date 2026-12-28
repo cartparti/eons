@@ -2,7 +2,7 @@
 import { N, YEAR } from './config.js';
 import { V } from './world.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, near8 = [1, -1, V, -V, V + 1, V - 1, 1 - V, -1 - V];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), near8 = [1, -1, V, -V, V + 1, V - 1, 1 - V, -1 - V];
 export const WORKS = { site: ['Levelling ground', 'levelling ground to build on'], ditch: ['Digging a channel', 'digging a channel to bring water to the fields'], moat: ['Digging a defensive ditch', 'digging a ditch and bank outside the wall'], road: ['Levelling a road', 'smoothing the streets'], mound: ['Raising a burial mound', 'raising a burial mound'], reclaim: ['Filling in the shallows', 'winning land from the sea'] };
 export function earthworks(Sim, Society) {
   Object.assign(Sim.prototype, {

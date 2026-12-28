@@ -5,7 +5,7 @@ import { TRAITS, is } from './lives.js';
 import { WHY } from './society.js';
 import { COLORS } from './culture.js';
 import { hairNow } from './genes.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], MAX = 1500;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], MAX = 1500;
 const kin3 = p => p.me.sex ? 'sister' : 'brother';
 const MOTTO = { ambitious: ['Higher', 'Never enough'], brave: ['We stand', 'First over the wall'], cruel: ['Fear keeps', 'Teeth in the dark'], kind: ['A door for everyone', 'Give first'], devout: ['By no hand but the gods\'', 'Kneel to one'], greedy: ['Count it twice', 'All roads pay'], proud: ['Look up', 'Our name is enough'], calm: ['Still water', 'Wait'], 'hot-tempered': ['Strike first', 'Fire remembers'], loyal: ['We keep our word', 'To the last'], stubborn: ['Not one step', 'Oak does not bend'], curious: ['What lies beyond', 'Ask again'], humble: ['Bread before gold', 'Among you'], timid: ['Live to see spring', 'Softly'], funny: ['Laugh last', 'And yet we dance'], lazy: ['All in good time', 'Sleep well'], jealous: ['Ours', 'We saw it first'] };
 const FIELD = ['#8e2f2b', '#1f3f6e', '#2d5a3d', '#2a2a30', '#b98a2c', '#5b3a72', '#e8e2d2', '#1d6a72', '#a4582a', '#6b7280'], CHARGE = {
@@ -97,7 +97,7 @@ export function dynasties(Sim, War, Society, Lives, DO) {
   };
   const reason = W.reason; W.reason = function (a, b) { const r = this.between(a, b); return r.crown ? `two of one house claim one crown` : reason.call(this, a, b); };
   S0.die = function (p, how, by, ...r) { const here = this.byId.has(p.id); if (here) { p.how1 = how || ''; this.enroll(p); } return old.die.call(this, p, how, by, ...r); };
-  S0.second = function () { old.second.call(this); for (const c of this.civs) if (!c.gone && !c.trek) this.courtly(c); };
+  S0.second = function () { old.second.call(this); for (const c of this.civs) if (!c.gone && !c.trek) this.later(() => { if (!c.gone) this.courtly(c); }); };
   // on paper each of the dead is one short row
   const ROW = ['id', 'n', 'c', 's', 'b', 'd', 'a', 'mo', 'da', 'ma', 'h', 'f', 't', 'w', 'x', 'l']; S0.save = function () { const d = old.save.call(this); d.kin = [...(this.kin?.values() || [])].map(r => ROW.map(k => r[k] ?? 0)); d.houses = this.houses || {}; return d; };
   Sim.load = d => { const s = old.load.call(Sim, d); s.kin = new Map((d.kin || []).map(r => { const o = {}; ROW.forEach((k, i) => { if (r[i] || k !== 'l') o[k] = r[i]; }); return [o.id, o]; })); s.houses = JSON.parse(JSON.stringify(d.houses || {})); return s; };

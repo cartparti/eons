@@ -1,7 +1,7 @@
 // What an army lives on. Every war party leaves home with food, medicine, weapons and armour, and uses them up: it eats every day,
 // every blow and arrow wears the weapons, every wound needs a bandage. Running low, a commander sends for more or turns for home.
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 export const EACH = { food: 2.3, med: .6, arms: 24 }; // per fighter
 export function supplies(War) {
   const W = War.prototype, old = { raise: W.raise, command: W.command, act: W.act, strike: W.strike, shoot: W.shoot, wound: W.wound, tend: W.tend, save: W.save, load: W.load, step: W.step, disband: W.disband };

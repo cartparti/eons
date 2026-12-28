@@ -2,7 +2,7 @@
 // sell what is left over to other towns, and once in a while make something good enough to deserve a name.
 import { YEAR } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], low = s => s.toLowerCase(), an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + low(s), r1 = v => Math.round(v * 10) / 10;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], low = s => s.toLowerCase(), an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + low(s), r1 = v => Math.round(v * 10) / 10;
 export const ARMS = [['Flint knife', 'Stone axe', 'Bone spear'], ['Copper axe', 'Bronze dagger', 'Bronze spear'], ['Bronze sword', 'War club', 'Long spear'], ['Iron sword', 'War axe', 'Hunting bow'], ['Steel longsword', 'Halberd', 'Crossbow'], ['Cavalry saber', 'Rifle', 'Dueling pistol'], ['Bolt rifle', 'Revolver', 'Trench knife'], ['Combat rifle', 'Service pistol', 'Combat knife']];
 export const GRADE = ['', 'Plain', 'Good', 'Fine', 'Masterwork'];
 const FIRST = ['Storm', 'Night', 'Wolf', 'Raven', 'Iron', 'Widow', 'Frost', 'Ember', 'Oath', 'Thorn', 'Grave', 'Sun', 'Bitter', 'Silent', 'King', 'Red'], LAST = ['bite', 'song', 'fang', 'breaker', 'maker', 'keeper', 'whisper', 'fall', 'edge', 'bane', 'light', 'wake'];

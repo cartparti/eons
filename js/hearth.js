@@ -2,7 +2,7 @@
 // The rooms are real places: people inside stand in them, and anyone looking in sees what they see.
 import { N, YEAR } from './config.js';
 import { rise, boxOf } from './ground.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], DEN = 1e7;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], DEN = 1e7;
 const SAY = { in: ['Home at last.', 'Something smells good.', 'My feet. My poor feet.', 'Close the door, it is cold!', 'Anybody home?', 'I am back!'], up: ['Morning already?', 'I slept like a stone.', 'Who took the blanket?', 'The bread is gone. Who ate the bread?', 'Up, up, the day is waiting.'], bed: ['Good night.', 'Sleep well.', 'Blow out the light, will you?', 'Tomorrow. Everything tomorrow.'], meal: ['Sit down, it is getting cold.', 'Who wants the last piece?', 'And? How was your day?', 'Elbows off the table.', 'You will never guess who I saw today.'], fire: ['The stars are bright tonight.', 'Move over a little.', 'One day we will have walls.'] };
 export const inHome = p => p.deep >= DEN;
 export function hearth(Sim, Lives, Society, DO) {

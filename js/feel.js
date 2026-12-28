@@ -1,5 +1,6 @@
 // What people feel, and how it shows: on the face, in how they stand, and to those around them.
 import { is } from './lives.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // key: name, brow (-1 fierce, 1 sorrowful), smile, how far the mouth is open, eyelids (below 0 is wide), tears, stance, shown above the head
 export const EMO = {
@@ -25,10 +26,11 @@ export function feelings(Lives) {
       if (m.grief > t) return (t / 6 + p.id | 0) % 3 ? 'sad' : 'grief'; if (p.sick) return 'sick'; if (c?.food < 1) return 'hungry'; if (m.mood < -.45) return is(p, 'hot-tempered') ? 'angry' : 'sad'; if (m.mood < -.2) return is(p, 'jealous') || is(p, 'hot-tempered') ? 'angry' : is(p, 'romantic') && !m.mate ? 'lonely' : 'sad';
       if (m.mood > .55) return 'happy'; if (p.age < 14) return (p.id + (t / 9 | 0)) % 3 ? 'happy' : 'curious'; if (p.age > 66 && p.id % 2) return 'tired'; if (m.mood > .28) return is(p, 'proud') ? 'proud' : 'content'; if (is(p, 'curious') || is(p, 'dreamy')) return 'curious'; if (is(p, 'gloomy') && !m.mate) return 'lonely'; return p.job === 'build' || p.job === 'guard' ? 'focus' : 'calm';
     },
-    second() {
-      second.call(this); const P = this.sim.people, R = this.sim.rand; for (const p of P) p.fe = this.read(p);
+    second() { second.call(this); this.sim.later(() => this.feelings()); },
+    feelings() {
+      const P = this.sim.people, R = this.sim.rand; for (const p of P) p.fe = this.read(p);
       // feelings spread between people who care for each other
-      const at = this.touchN = ((this.touchN || 0) + 1) % 5; for (let n = at; n < P.length; n += 5) { const p = P[n], up = p.fe === 'joyful' || p.fe === 'love', low = p.fe === 'grief'; if (!up && !low) continue; for (const id in p.me.ties) { if (p.me.ties[id] < .3) continue; const q = this.sim.byId.get(+id); if (!q || Math.hypot(q.x - p.x, q.z - p.z) > 2.5) continue; q.me.mood = clamp(q.me.mood + (up ? .04 : -.03), -1, 1); if (!(q.emoT > this.sim.t) && R() < .3) this.show(q, up ? 'happy' : 'sad', 6); } }
+      const at = this.touchN = ((this.touchN || 0) + 1) % 5; for (let n = at; n < P.length; n += 5) { const p = P[n], up = p.fe === 'joyful' || p.fe === 'love', low = p.fe === 'grief'; if (!up && !low) continue; for (const id in p.me.ties) { if (p.me.ties[id] < .3) continue; const q = this.sim.byId.get(+id); if (!q || hyp(q.x - p.x, q.z - p.z) > 2.5) continue; q.me.mood = clamp(q.me.mood + (up ? .04 : -.03), -1, 1); if (!(q.emoT > this.sim.t) && R() < .3) this.show(q, up ? 'happy' : 'sad', 6); } }
     },
   });
 }

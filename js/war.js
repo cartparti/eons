@@ -4,7 +4,7 @@ import { is } from './lives.js';
 import { RULE } from './realm.js';
 import { arm, PLANS, ENGINES } from './siege.js';
 import { drill } from './fight.js';
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], TAU = 6.28318;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], TAU = 6.28318;
 const GOALS = { raid: 'to raid their stores', conquer: 'to take their land', raze: 'to wipe them out', aid: 'to stand with an ally', defend: 'to defend their home' };
 export const TACTICS = { envelop: 'Pin the front and swing around both sides', wedge: 'One hard spearhead at their commander', feint: 'Pretend to break, then turn on the chase', shield: 'Hold a tight wall and let the archers work', hill: 'Take the high ground and make them climb', gate: 'Man the wall and hold the gates', ...PLANS, loose: 'Spread out, use cover, keep shooting' };
 

@@ -1,7 +1,7 @@
 // One fighter at a time: swings that take a moment to land, shields that catch them, wounds that maim, and people who
 // bleed on the ground until a friend, or an enemy, reaches them.
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = 6.28318, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = 6.28318, pickOf = (l, r) => l[r() * l.length | 0];
 export const REACH = [4.2, 5, 5.4, 6, 6.6, 7, 9, 9.5], RATE = [2.6, 2.4, 2.3, 2.2, 2.1, 3, 1.7, .8], BITE = [.2, .24, .27, .3, .34, .5, .42, .32], CLOSE = .36;
 const LANDS = { slash: .3, chop: .38, thrust: .3, back: .28, kick: .3, shove: .27 }, LONG = { slash: .8, chop: .95, thrust: .75, back: .75, kick: .8, shove: .65 }, STYLE = { spear: ['thrust', 'thrust', 'thrust', 'slash'], axe: ['chop', 'chop', 'slash', 'back'], glaive: ['slash', 'back', 'thrust', 'chop'], hammer: ['chop', 'chop', 'slash'], club: ['chop', 'slash', 'back'] }, PART = { 1: 'right arm', 2: 'left arm', 4: 'right leg', 8: 'left leg' };
 export function drill(War) {

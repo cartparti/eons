@@ -2,7 +2,7 @@
 // keep their distance, stay together and run for the houses when it goes wrong.
 import { N, ANIMALS } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], cap = t => t[0].toUpperCase() + t.slice(1);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], cap = t => t[0].toUpperCase() + t.slice(1);
 // how far they see, how much of a fight one of them is, how they go about it, and how much of a show they make before they mean it
 const KIND = { wolf: { see: 9, pow: 1.3, way: 'pack', bluff: .2 }, lion: { see: 9, pow: 2.6, way: 'pack', bluff: .35 }, tiger: { see: 8, pow: 3.4, way: 'creep', bluff: .1 }, bear: { see: 6.5, pow: 3.6, way: 'warn', bluff: .5 }, croc: { see: 3.6, pow: 2.6, way: 'creep', bluff: 0 } }, IDX = ANIMALS.map(a => KIND[a.id]);
 const SAY = {
@@ -15,7 +15,7 @@ export function prowling(Sim, Fauna, World) {
     // where the danger is: the country round every hunter, and places where someone was caught not long ago
     dread(sp, x, z, r, v) { const w = this.sim.world, f = w.fear; w.each(x, z, r, (i, j, k, d) => { const q = v * (1 - d / (r + .5)); if (q > f[k]) f[k] = q; }); },
     second() {
-      const w = this.sim.world; if (!w.fear) w.fear = new Float32Array(N * N); const f = w.fear, o = this.fq = ((this.fq || 0) + 1) % 8; for (let k = o; k < N * N; k += 8) if (f[k] > .02) f[k] *= .72; else f[k] = 0; old.second.call(this); this.prowl();
+      const w = this.sim.world; if (!w.fear) w.fear = new Float32Array(N * N); const f = w.fear, o = this.fq = ((this.fq || 0) + 1) % 8; for (let k = o; k < N * N; k += 8) if (f[k] > .02) f[k] *= .72; else f[k] = 0; old.second.call(this); this.sim.later(() => this.prowl());
     },
     // one look round for every hunter in the land
     prowl() {

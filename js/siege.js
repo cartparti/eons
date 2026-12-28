@@ -1,7 +1,7 @@
 // Taking a town, and holding one. Attackers scout for the weak spot, build their engines in camp and pick a plan;
 // defenders climb the wall, shoot, drop rocks, push ladders away, plug holes and sometimes ride out at the engines.
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = 6.28318, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = 6.28318, pickOf = (l, r) => l[r() * l.length | 0];
 // crew, speed, range, reload, harm to walls, splash. Every age brings its own way to crack a town
 export const ENGINES = {
   log: { name: 'Battering log', crew: 4, v: .42, wall: .13, every: 1.5 }, ladder: { name: 'Ladder', crew: 2, v: .5 },

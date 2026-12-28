@@ -2,7 +2,7 @@
 // and before a bad climb they ask whether the thing on the other side is worth it.
 import { N } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 // what the thing at the far end is worth, in sweat. Whatever is not here is never weighed: going home, for one
 const WORTH = { hunt: 34, fish: 22, dream: 26, lode: 70, travel: 80, pilgrim: 230, honor: 60, gawk: 40, fell: 24, crew: 24, date: 6, visitplace: 6, posse: 170, seek: 400 };
 const WHY = { trade: 75, bard: 60, love: 170, match: 260, pilgrim: 200, visit: 60 }, JOBS = { wood: 16, stone: 22, gather: 16, food: 16, hunt: 26 };

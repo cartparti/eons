@@ -1,6 +1,6 @@
 // Bridges. Where water cuts a people off, or makes them walk the long way round, they look for a good crossing and build out from the bank.
 import { N } from './config.js';
-const hyp = Math.hypot, r1 = v => Math.round(v * 100) / 100, REACH = [0, 4.5, 6.5, 8.5, 10.5, 13.5, 16, 19];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), r1 = v => Math.round(v * 100) / 100, REACH = [0, 4.5, 6.5, 8.5, 10.5, 13.5, 16, 19];
 export const BRIDGE = ['', 'a log bridge', 'a timber bridge', 'a stone bridge', 'a great stone bridge', 'an iron bridge', 'a steel bridge', 'a concrete bridge'];
 // where a road meets water it becomes a bridge: the stretch over the water, a step of bank at each end, and how high the deck stands
 const arch = (w, pts, l, rise) => { const m = pts.length - 1, e0 = w.y(pts[0][0], pts[0][1]) + .02, e1 = w.y(pts[m][0], pts[m][1]) + .02; pts.forEach((p, i) => { const t = i / m, k = w.tile(p[0], p[1]), g = w.y(p[0], p[1]); let y = e0 + (e1 - e0) * t + Math.sin(t * 3.1416) * (rise + l * .035); if (i && i < m && w.wd[k] > .05) y = Math.max(y, w.th[k] + w.wd[k] + (w.wd[k] > .4 && m > 3 ? .5 : .18)); p[2] = Math.max(y, g + .02); }); for (let q = 0; q < 6; q++) for (let i = 1; i < m; i++) pts[i][2] = Math.max(pts[i][2], (pts[i - 1][2] + pts[i + 1][2]) / 2); return pts.map(p => p.map(r1)); };

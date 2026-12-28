@@ -2,7 +2,7 @@
 // lights on the headland, giants at the harbour mouth, tombs on open ground, statues where people gather and roads meet.
 import { N, YEAR } from './config.js';
 import { box, boxOf, SIZE } from './ground.js';
-const hyp = Math.hypot, r2 = v => Math.round(v * 100) / 100;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), r2 = v => Math.round(v * 100) / 100;
 // where each great work belongs
 export const ADDRESS = { colossus: 'shore', liberty: 'shore', circle: 'wild', idol: 'hill', ziggurat: 'wild', pyramid: 'wild', pagoda: 'hill', needle: 'hill', arena: 'edge', stadium: 'edge', arch: 'gate', cathedral: 'heart', library: 'heart', domes: 'heart', clock: 'heart', opera: 'heart', glass: 'park', spire: 'heart' };
 // how large a statue stands: kind 1 a ruler, 2 a hero, 3 a god, 4 old carved stones, 9 a fountain

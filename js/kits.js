@@ -1,6 +1,7 @@
 // Turns a culture into shapes: homes for each age, temple, village heart, clothing and armour.
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, cone, cyl, box, ball, smoothBall, clump, block, mixc, on } from './shapes.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const W = '#ffffff';
 export function gable(w, h, d) { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; }
 function vault(w, h, d) { const g = new THREE.CylinderGeometry(.5, .5, d, 14, 1, false, -Math.PI / 2, Math.PI); g.rotateX(-Math.PI / 2); g.rotateZ(0); g.scale(w, h * 2, 1); return g; }
@@ -11,7 +12,7 @@ export const half = (r, sq = 1, n = 14) => { const g = new THREE.SphereGeometry(
 const WALLS = { snow: 'ice', pine: 'plank', mountain: 'stone', desert: 'adobe', savanna: 'adobe', plains: 'reed', forest: 'plank', jungle: 'reed', marsh: 'reed', coast: 'plank' };
 export function dressed(c) { const E = c.extras, tent = c.base === 'tent' || /tent|hide|bone|wagon|skin/.test(c.home), w = tent ? 'hide' : /stone|crag|slab/.test(c.home) ? 'stone' : E.includes('logs') ? 'bark' : /turf|mud|clay|dug/.test(c.home) ? 'adobe' : WALLS[c.region] || 'plank'; const straw = { savanna: 1, jungle: 1, marsh: 1, plains: 1 }[c.region]; return { ...c, wall: on(c.wall, w), wall2: on(c.wall2, tent ? 'hide' : 'plank'), roofC: on(c.roofC, tent ? 'hide' : straw ? 'thatch' : c.roof === 'dome' ? 'scale' : c.roof === 'pagoda' || c.region === 'coast' ? 'tile' : 'shingle') }; }
 // roofs are laid in overlapping rows so they read as shingle, tile or thatch
-function rows(w, h, d, color) { const n = Math.max(4, Math.round(h * 11)), out = [], run = w / 2, len = Math.hypot(run, h) / n * 1.35, ang = Math.atan2(h, run); for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const f = (k + .5) / n, g = box(len, .035, d * (1 - (k % 2) * .012)); g.rotateZ(-s * ang + s * .09); out.push([g, k % 2 ? color : mixc(color, '#1d1712', .14), s * run * (1 - f), h * f + .03, 0]); } return out; }
+function rows(w, h, d, color) { const n = Math.max(4, Math.round(h * 11)), out = [], run = w / 2, len = hyp(run, h) / n * 1.35, ang = Math.atan2(h, run); for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const f = (k + .5) / n, g = box(len, .035, d * (1 - (k % 2) * .012)); g.rotateZ(-s * ang + s * .09); out.push([g, k % 2 ? color : mixc(color, '#1d1712', .14), s * run * (1 - f), h * f + .03, 0]); } return out; }
 function thatch(r, h, color, n = 4) { const out = []; for (let k = 0; k < n; k++) { const f = k / n, g = cone(r * (1 - f) * 1.04, h * (1 - f) * .96, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const j = (i * 7 % 5) * .012; p.setY(i, p.getY(i) - j); } out.push([g, k % 2 ? mixc(color, '#fff1c8', .12) : mixc(color, '#1d1712', .1), 0, h * f + h * (1 - f) * .48, 0]); } return out; }
 // the first age: shelters of whatever lay at hand
 function shelter(c, flag) {

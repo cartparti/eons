@@ -4,7 +4,7 @@ import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { ILL } from './health.js';
 import { ANIMALS } from './config.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = t => t[0].toUpperCase() + t.slice(1);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = t => t[0].toUpperCase() + t.slice(1);
 ILL.grey = ['The grey sleep', 58, .0085, 0, 0, 1];
 const PLACE = { obelisk: 'The leaning obelisk', vault: 'The sealed vault', idol: 'The stone face', tower: 'The broken tower', gate: 'The gate to nowhere', slab: 'The carved slab', heart: 'The buried temple' }, ORDER = ['obelisk', 'vault', 'idol', 'tower', 'gate', 'slab'];
 // how they ended: what people call the theory, what each trace says, and the truth at the end
@@ -75,8 +75,9 @@ export function mysteries(Sim, Society, EVENTS, DO) {
       B.next = this.t + 12; const t = this.nearest(a.x, a.z, 200), h = F.hmap?.get(a.h); if (t && h && !this.isles0) { const d = hyp(t.x - a.x, t.z - a.z); if (d > 18) { const s = Math.min(9, d - 15) / d, x = a.x + (t.x - a.x) * s, z = a.z + (t.z - a.z) * s; if (F.ok(x, z)) { h.x = x; h.z = z; a.tx = x; a.tz = z; a.wait = 0; } } }
     },
     beastDown(a, p, c) { old.down.call(this, a, p, c); if (!a.myth || !this.myst) return; this.myst.beast.dead = { p: p.name, c: c.name, y: this.year }; p.me.deeds = (p.me.deeds || 0) + 4; c.know += 6; this.jot?.(`${p.name} of ${c.name} kills ${a.name}, a beast of legend`, c.id, p); this.note(`Children will sing of this. ${cap(a.name)} is dead, and its skull hangs over the hall of ${c.name}.`, c, a.x, a.z, 'peace'); },
-    second() {
-      old.second.call(this); if (!this.myst) { if (!this.towns().length || this.t < 20) return; this.conjure(); } if ((this.myT = (this.myT || 0) + 1) % 4) return; const M = this.myst, R = this.rand, w = this.world; this.pall(M); this.prowler(M);
+    second() { old.second.call(this); this.later(() => this.mystCare()); },
+    mystCare() {
+      if (!this.myst) { if (!this.towns().length || this.t < 20) return; this.conjure(); } if ((this.myT = (this.myT || 0) + 1) % 4) return; const M = this.myst, R = this.rand, w = this.world; this.pall(M); this.prowler(M);
       for (const q of this.sites || []) { if (!q.clue && !q.ill && !q.heart || q.heart && M.solved) continue; for (const p of this.people) if (Math.abs(p.x - q.x) < 3 && Math.abs(p.z - q.z) < 3 && p.age > 8 && !p.sea && !p.deep && !p.army && !p.down && p.id !== this.me && p.plot?.k !== 'quest' && !q.heart && q.known && !q.known.includes(p.civ) && !(p.scared > this.t)) { if (R() < .3) { p.gaze = [q.x, q.z, this.t + 6, 'point']; this.study(p, q); } break; } }
       if (M.solved) return; for (const c of this.towns()) { if (c.pop < 12 || R() > .02 || this.society.danger(c) || c.food < c.pop * .6) continue; const L = this.loreOf(c), reg = w.region[w.tile(c.x, c.z)], far = 40 + L.c.length * 30, h = L.c.length > 4 && this.sites.find(q => q.heart), T = h ? [h] : this.sites.filter(q => q.clue && !q.known.includes(c.id)), q = T.filter(q => !(q.sent > this.t) && w.region[w.tile(q.x, q.z)] === reg && hyp(q.x - c.x, q.z - c.z) < (h ? 400 : far)).sort((a, b) => hyp(a.x - c.x, a.z - c.z) - hyp(b.x - c.x, b.z - c.z))[0]; if (!q) continue; const G = this.expedition(c, q, h ? 9 : 5); if (G.length) this.note(h ? `${G.length} people of ${c.name} set out for the buried temple. Half the town walks with them to the last house.` : L.c.length ? `An expedition from ${c.name} goes looking for more traces of the ${M.nm}.` : `A herder tells ${c.name} of strange stones in the wild. ${G[0].name} wants to see them.`, c, c.x, c.z); }
     },

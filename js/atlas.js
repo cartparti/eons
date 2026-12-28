@@ -7,7 +7,7 @@ import { GOODS } from './bazaar.js';
 const VOICE = ['#5fb3d9', '#c4604a', '#d9b04c', '#7a5bd0', '#4fae6a', '#a8743c', '#e06aa0', '#3fc0b0', '#c9ccd6', '#6d7f3a', '#8fd06a', '#d98a3a', '#5a6fe0', '#9a4a6a'];
 import { SCREEN } from './perf.js';
 import { fieldTexture, fieldData, U } from './shade.js';
-const TN = 40, G = N / TN, hyp = Math.hypot, C = new THREE.Color(), NS = 'http://www.w3.org/2000/svg';
+const TN = 40, G = N / TN, hyp = (a, b) => Math.sqrt(a * a + b * b), C = new THREE.Color(), NS = 'http://www.w3.org/2000/svg';
 export const LAYERS = [
   ['lands', 'Kingdoms', 'Every color is one people. A star marks its capital.'], ['ties', 'Diplomacy', ''], ['might', 'Strength', 'Soldiers under arms. Redder is stronger.'], ['rich', 'Wealth', 'What each town owns. Brighter gold is richer.'],
   ['gods', 'Religion', 'Lands that pray to the same god share a color.'], ['folk', 'People', 'Townspeople. Brighter blue is larger.'], ['trade', 'Trade', 'Gold lines are trade routes, red ones are closed. Brighter towns have more goods.'], ['ways', 'Culture', 'Lands that speak the same language share a color. Mixed peoples have their own.'], ['era', 'Era', 'How far each people has come.'], ['food', 'Food', 'Food in store. Red goes hungry, green is well fed.'], ['none', 'Plain land', 'Just the world.'],

@@ -3,7 +3,7 @@
 // {a|b} is a choice, [x] is a fact from their lives. A line whose fact is missing is never used.
 import { is, GOALS } from './lives.js';
 import { YEAR } from './config.js';
-const pickOf = (l, r) => l[r() * l.length | 0], cap = s => s[0].toUpperCase() + s.slice(1), hyp = Math.hypot;
+const pickOf = (l, r) => l[r() * l.length | 0], cap = s => s[0].toUpperCase() + s.slice(1), hyp = (a, b) => Math.sqrt(a * a + b * b);
 export function fill(t, X, R) {
   for (let n = 0; n < 60 && t.includes('{'); n++) t = t.replace(/\{([^{}]*)\}/, (_, a) => pickOf(a.split('|'), R));
   let bad = false; t = t.replace(/\[(\w+)\]/g, (_, k) => { const v = typeof X[k] === 'function' ? X[k](R) : X[k]; if (v === undefined || v === null || v === '') { bad = true; return ''; } return v; });

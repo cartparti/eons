@@ -2,7 +2,7 @@
 import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { SHIP } from './travel.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], r2 = v => Math.round(v * 100) / 100;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], r2 = v => Math.round(v * 100) / 100;
 const HULL = { raft: .5, canoe: .6, skiff: .6, longship: 1.3, barge: 1, cog: 1.8, galleon: 2.8, paddler: 2.6, liner: 4, ferry: 2.4, trawler: 1.2 }, WARSHIP = ['raft', 'canoe', 'longship', 'longship', 'galleon', 'paddler', 'liner', 'liner'], ROVER = ['raft', 'canoe', 'longship', 'cog', 'galleon', 'galleon', 'trawler', 'trawler'], SCOUT = ['raft', 'canoe', 'longship', 'cog', 'galleon', 'paddler', 'liner', 'ferry'];
 const SAY = { pirate: ['Black sails up!', 'Everything they have is ours.', 'No quarter! Well. A little quarter.', 'Fat ship. Slow ship. Our ship.'], patrol: ['Eyes on the horizon.', 'Load! Load, damn you!', 'Nothing gets past us.'], hit: ['We are holed!', 'Man down!', 'Get below!', 'The mast! Look out!'], board: ['Over the side! Take her!', 'Hooks away!', 'To me! To me!'], dive: ['I can see her! Right below us!', 'One more breath. One more.', 'There is a chest down there.'], explore: ['There! Land! LAND!', 'It is on no map of ours.', 'Nobody has ever stood here.', 'What do we call it?'], home: ['I can see the smoke of home.', 'Wait until I tell them.'] };
 export function seafaring(Sim, Society, DO) {
@@ -18,8 +18,9 @@ export function seafaring(Sim, Society, DO) {
       for (const [r, q] of m) { let x = q[1] / q[0], z = q[2] / q[0], b = null, d = 99; w.each(x, z, 14, (i, j, k, e) => { if (w.region[k] === r && w.dry(i, j) && e < d) { d = e; b = [i + .5, j + .5]; } }); if (!b) continue; const o = had.find(o => hyp(o.x - b[0], o.z - b[1]) < 12); if (!o && this.civs.some(c => w.region[w.tile(c.x, c.z)] === r)) continue; L.push(o ? { ...o, r } : { r, x: b[0], z: b[1], n: w.sizes[r], name: '', by: 0 }); } return this.isles = L;
     },
     muster(c, nv, n, want, more = {}) { const h = this.harbour(c); if (!h || h.p < 1) return null; const L = this.call(c, n, { k: 'sailor', nv, s: 'go' }, want); if (L.length < 2) { for (const p of L) this.society.end(p); return null; } Object.assign(L[0].plot, more); if (SAY[nv]) this.lives.say(L[0], pickOf(SAY[nv], this.rand), 5); return L; },
-    second() {
-      old.second.call(this); if (!this.boats || (this.nvT = (this.nvT || 0) + 1) % 6) return; const R = this.rand, brave = p => is(p, 'brave') * 1.5 + (p.me.craft === 'fisher') + !!p.guard;
+    second() { old.second.call(this); this.later(() => this.seaCare()); },
+    seaCare() {
+      if (!this.boats || (this.nvT = (this.nvT || 0) + 1) % 6) return; const R = this.rand, brave = p => is(p, 'brave') * 1.5 + (p.me.craft === 'fisher') + !!p.guard;
       for (const c of this.towns()) {
         if (c.age < 1 || c.pop < 12 || (c.navT || 0) > this.t || this.society.danger(c)) continue; const h = this.harbour(c); if (!h || h.p < 1) continue; const mine = this.boats.filter(b => b.nv && b.civ === c.id && b.s !== 'done'), busy = this.people.some(p => p.civ === c.id && p.plot?.k === 'sailor'); if (busy || mine.length > 1) continue; const foes = this.war.foes(c).some(o => this.harbour(o)?.w === h.w), rovers = this.boats.some(b => b.nv === 'pirate' && b.civ !== c.id && b.s !== 'done' && hyp(b.x - c.x, b.z - c.z) < 90), hulk = (this.sites || []).find(q => q.k === 'hulk' && !q.empty && !(q.sent > this.t) && hyp(q.x - c.x, q.z - c.z) < 90 && this.sea(...q.at) === h.w);
         let L = null; if (foes && R() < .3 || rovers && R() < .4 || R() < .008) L = this.muster(c, 'patrol', c.age > 3 ? 8 : 6, p => !!p.guard * 3 + brave(p)); else if (hulk && R() < .1) { L = this.muster(c, 'salvage', 4, p => brave(p) + is(p, 'curious') + (p.me.craft === 'fisher') * 2, { q: hulk.id }); if (L) hulk.sent = this.t + 150; } else if (R() < .014) { const I = this.charts().filter(i => !i.by && hyp(i.x - c.x, i.z - c.z) < 60 + c.age * 45), i = I.length && pickOf(I, R); if (i) L = this.muster(c, 'explore', 5, p => is(p, 'curious') * 3 + brave(p), { isle: i.r }); }

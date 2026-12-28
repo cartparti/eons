@@ -1,7 +1,7 @@
 // Money, luck and escape: wages and rent, brewers and taverns, drink and drugs and what they do to people, life on the street, and learning to walk again.
 import { YEAR } from './config.js';
 import { is, him } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const PAY = { banker: 3.2, trader: 2.7, smith: 2, weaponsmith: 2.4, healer: 2.2, priest: 1.4, envoy: 2.4, teacher: 1.6, butcher: 1.7, baker: 1.7, cook: 1.6, rancher: 1.5, builder: 1.4, mason: 1.5, warrior: 1.5, archer: 1.4, farmer: 1.15, fisher: 1.15, weaver: 1.2, worker: 1.05, hunter: 1.15, cutter: 1, forager: .85, teller: .9 };
 const BREW = ['fermented berries', 'honey mead', 'barley beer', 'dark ale', 'wine and ale', 'gin', 'whiskey', 'beer'], DRUG = ['dream root', 'dream root', 'poppy milk', 'poppy milk', 'poppy smoke', 'laudanum', 'morphine', 'hard drugs'];
 export const brewName = c => BREW[c.age], drugName = c => DRUG[c.age];

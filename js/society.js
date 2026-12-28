@@ -5,7 +5,7 @@ import { YEAR } from './config.js';
 import { toil, TASKS } from './work.js';
 import { SHARED } from './together.js';
 import { WORKS } from './earth.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 export const EVENTS = { harvest: ['Harvest feast', ['dance', 'cheer', 'talk', 'dance', 'sit']], market: ['Market day', ['talk', 'listen', 'talk', 'gather']], wedding: ['Wedding', ['cheer', 'dance', 'cheer', 'listen']], funeral: ['Funeral', ['weep', 'listen', 'pray', 'weep']], sermon: ['Sermon', ['pray', 'listen', 'sit']], show: ['Performance', ['cheer', 'listen', 'sit', 'dance', 'listen']], trial: ['Trial', ['listen', 'talk', 'listen']], speech: ['Speech', ['listen', 'cheer', 'listen']], games: ['Games', ['cheer', 'cheer', 'talk']], vigil: ['Vigil', ['weep', 'pray', 'hug']] };
 const PLOTS = { travel: 'On the road', stalk: 'Out for a walk, alone', snatch: 'Out for a walk, alone', hide: 'Keeping out of sight', held: 'Held captive', search: 'Searching for the missing', mourn: 'Grieving', comfort: 'Comforting a friend', aid: 'Helping someone in need', accused: 'On trial', guardman: 'Escorting the accused', steal: 'Up to something', perform: 'Performing', game: 'Competing in the games', avenge: 'Looking for revenge', home: 'Walking home' };
 export const WHY = { trade: 'to trade', visit: 'to visit', pilgrim: 'on a pilgrimage', bard: 'to perform', wander: 'to see the world', love: 'to see someone dear' };
@@ -31,7 +31,7 @@ export class Society {
   // ------------------------------------------------ every second
   second() {
     const S = this.sim, R = this.R, P = S.people; this.turn++; for (let n = this.turn % 4; n < P.length; n += 4) { const p = P[n]; if (p.age > 17 && p.me.role === undefined) this.character(p); }
-    for (const c of S.civs) { if (c.gone || c.trek) continue; const F = S.folk(c); if (F.length < 4) continue; const trouble = this.danger(c); if (c.event && (S.t > c.event.end || trouble)) { this.over(c, F); } if (trouble) continue; this.town(c, F); }
+    for (const c of S.civs) if (!c.gone && !c.trek) S.later(() => { if (c.gone || c.trek) return; const F = S.folk(c); if (F.length < 4) return; const trouble = this.danger(c); if (c.event && (S.t > c.event.end || trouble)) { this.over(c, F); } if (trouble) return; this.town(c, F); });
   }
   town(c, F) {
     const S = this.sim, R = this.R, E = c.event, near = p => hyp(p.x - c.x, p.z - c.z) < 15, idle = F.filter(p => p.age > 17 && this.free(p) && near(p)); if (!idle.length) return;

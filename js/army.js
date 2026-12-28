@@ -1,7 +1,7 @@
 // Standing armies: ranks, divisions and squads, training camps, outposts, spies, bravery, cowardice, medals and parades.
 import { N, YEAR } from './config.js';
 import { is, him } from './lives.js';
-const S1 = (s, x, z) => s.open(x, z, .42, 1), hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], band = c => c.age < 2 ? 0 : c.age < 5 ? 1 : 2;
+const S1 = (s, x, z) => s.open(x, z, .42, 1), hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], band = c => c.age < 2 ? 0 : c.age < 5 ? 1 : 2;
 const RANKS = [['Young spear', 'Spear', 'Spear leader', 'Pack leader', 'War leader', 'War chief'], ['Recruit', 'Soldier', 'Sergeant', 'Captain', 'Commander', 'General'], ['Recruit', 'Private', 'Sergeant', 'Lieutenant', 'Colonel', 'General']];
 const MEDAL = { valor: ['Bear claw', 'Star of Valour', 'Star of Valour'], shield: ['Red feather', 'Shield of Honour', 'Cross of Honour'], stand: ['Wolf tooth', 'Order of the Last Stand', 'Order of the Last Stand'], slayer: ['Necklace of teeth', 'Iron Blade', 'Iron Blade'], wound: ['Painted scar', 'Wound ribbon', 'Wound ribbon'], shadow: ['Owl feather', 'Shadow Cross', 'Shadow Cross'], long: ['White feather', 'Long Service ribbon', 'Long Service medal'] };
 export const KIND = { foot: ['Spears', 'Shields', 'Rifles'], bow: ['Slings', 'Bows', 'Marksmen'], horse: ['Riders', 'Cavalry', 'Cavalry'] };

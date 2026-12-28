@@ -33,7 +33,7 @@ export function annals(Sim, Lives) {
     realmOf(c) { return this.civs.filter(q => !q.gone && q.color === c.color).sort((a, b) => a.id - b.id); },
   });
   S0.addCiv = function (i, j, n, from, ...r) { const d = old.addCiv.call(this, i, j, n, from, ...r); if (d) { d.born = this.year; if (from) d.from = [from.id, from.name]; } return d; };
-  S0.second = function () { old.second.call(this); this.watchFavs(); for (const c of this.civs) if (!c.gone && c.gov) this.line(c); };
+  S0.second = function () { old.second.call(this); this.later(() => { this.watchFavs(); for (const c of this.civs) if (!c.gone && c.gov) this.line(c); }); };
   const tally = (c, k) => { if (c) { c.tally = c.tally || { b: 0, d: 0, w: 0 }; c.tally[k]++; } };
   L0.log = function (p, text) {
     old.log.call(this, p, text); const S = this.sim, c = S.civ(p.civ); if (text.startsWith('Born to')) { tally(c, 'b'); S.jot(`${p.name} is born in ${c?.name}, to ${text.slice(8)}.`, p.civ, p); } else if (text.startsWith('Married ')) { const l = S.small?.[S.small.length - 1]; if (!(l?.pair && l.pair === p.me.mate?.[0])) S.jot(`${p.name} and ${text.slice(8)} marry in ${c?.name}.`, p.civ, p, { pair: p.id }); } if (S.favs?.length) S.tell(p, text);

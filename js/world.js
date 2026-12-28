@@ -158,10 +158,15 @@ export class World {
   pour(a, l, way = 0) { for (const s of [0, 1, -1, V, -V, V + 1, V - 1, 1 - V, -1 - V]) { const q = a + s; if (s === 0 || this.wl[q] < -50 && this.h[q] > l - .5) { this.wl[q] = l; if (way) { this.flow[q * 2] = Math.abs(way) === 1 ? way : 0; this.flow[q * 2 + 1] = Math.abs(way) === V ? Math.sign(way) : 0; } } } const i = a % V, j = a / V | 0; this.refresh(i - 2, j - 2, i + 1, j + 1); this.wlV++; this.moisten(i, j); this.dug.add(a); }
   moisten(i, j) { this.each(i, j, 4, (x, z, k, d) => { if (this.damp[k] || this.th[k] < .05) return; this.damp[k] = 1; this.base[k] = Math.min(1, this.base[k] + .34 * (1 - d / 6)); }); }
   setTree(k, v) { this.tree[k] = v; this.dirty.add(((k / N | 0) / CH | 0) * (N / CH) + ((k % N) / CH | 0)); }
+  // which places can be walked between. Most digging changes nothing about that, so the ground is looked over first and the slow part only done when it did
   findRegions() {
-    const r = this.region, q = this.queue, T = N * N; r.fill(0); this.sizes = [0]; let id = 0;
-    for (let s = 0; s < T; s++) { if (r[s] || !this.okTile(s)) continue; let a = 0, b = 0; id++; q[b++] = s; r[s] = id;
-      while (a < b) { const k = q[a++], i = k % N; if (i && !r[k - 1] && this.okTile(k - 1)) { r[k - 1] = id; q[b++] = k - 1; } if (i < N - 1 && !r[k + 1] && this.okTile(k + 1)) { r[k + 1] = id; q[b++] = k + 1; } if (k >= N && !r[k - N] && this.okTile(k - N)) { r[k - N] = id; q[b++] = k - N; } if (k < T - N && !r[k + N] && this.okTile(k + N)) { r[k + N] = id; q[b++] = k + N; } } this.sizes[id] = b; }
+    const T = N * N, m = this.mask2 || (this.mask2 = new Uint8Array(T)), o = this.mask || (this.mask = new Uint8Array(T).fill(255)), wd = this.wd, th = this.th, ts = this.ts, sp = this.span; let same = this.maskW === this.wlV, wet = !same;
+    for (let k = 0; k < T; k++) { const d = wd[k]; m[k] = (d < .8 && th[k] > -.6 && ts[k] < 3.6 ? 1 : 0) | (d > .3 ? 2 : 0) | (d > .42 ? 4 : 0) | (d >= 1 ? 8 : 0); } if (sp) for (const k of sp.keys()) m[k] |= 1;
+    for (let k = 0; k < T; k++) if (m[k] !== o[k]) { same = false; if ((m[k] ^ o[k]) & 6) { wet = true; break; } } if (same) return false; this.mask = m; this.mask2 = o; this.maskW = this.wlV; if (wet) this.wetV = (this.wetV || 0) + 1;
+    const r = this.region, q = this.queue; r.fill(0); this.sizes = [0]; let id = 0;
+    for (let s = 0; s < T; s++) { if (r[s] || !(m[s] & 1)) continue; let a = 0, b = 0; id++; q[b++] = s; r[s] = id;
+      while (a < b) { const k = q[a++], i = k % N; if (i && !r[k - 1] && m[k - 1] & 1) { r[k - 1] = id; q[b++] = k - 1; } if (i < N - 1 && !r[k + 1] && m[k + 1] & 1) { r[k + 1] = id; q[b++] = k + 1; } if (k >= N && !r[k - N] && m[k - N] & 1) { r[k - N] = id; q[b++] = k - N; } if (k < T - N && !r[k + N] && m[k + N] & 1) { r[k + N] = id; q[b++] = k + N; } } this.sizes[id] = b; }
+    return true;
   }
   shape(x, z, r, amount, replay) {
     for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i - x, j - z) / r; if (d < 1) { const f = 1 - d * d; this.h[j * V + i] = clamp(this.h[j * V + i] + amount * f * f, -7, MAXH); } }
@@ -180,8 +185,8 @@ export class World {
   loadLand([h, p, wl]) { const W = []; if (wl) { let a = 0; for (const q of wl.split(',')) { const [g, d] = q.split('.'); a += parseInt(g, 36); this.wl[a] = parseInt(d, 36) / 50; W.push(a); } } let a = 0; if (h) for (const q of h.split(',')) { const [g, d] = q.split('.'); a += parseInt(g, 36); this.h[a] = this.h0[a] + parseInt(d, 36) / 50; } this.refresh(0, 0, N - 1, N - 1); let k = 0; for (const q of p.split(',')) { const [v, n] = q.split('.'), e = k + parseInt(n, 36); if (+v) for (let m = k; m < e; m++) this.dye(m, v - 1); k = e; } for (const a of W) this.moisten(a % V, a / V | 0); }
   // cut a shelf into a steep place so a village can stand on it
   level(x, z, r, to, replay) { for (let j = Math.max(1, Math.ceil(z - r * 1.6)); j <= Math.min(N - 1, z + r * 1.6); j++) for (let i = Math.max(1, Math.ceil(x - r * 1.6)); i <= Math.min(N - 1, x + r * 1.6); i++) { const d = Math.hypot(i - x, j - z) / r, a = j * V + i, f = 1 - ss(.75, 1.6, d); this.h[a] += (to + (this.h[a] - to) * .25 - this.h[a]) * f; } this.refresh(x - r * 1.6 - 1 | 0, z - r * 1.6 - 1 | 0, x + r * 1.6 + 1 | 0, z + r * 1.6 + 1 | 0); if (!replay) this.findRegions(); }
-  each(x, z, r, fn) { for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i + .5 - x, j + .5 - z); if (d <= r) fn(i, j, j * N + i, d); } }
-  clear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d * 2); for (let s = 1; s <= n; s++) { const i = Math.floor(x0 + (x1 - x0) * s / n), j = Math.floor(z0 + (z1 - z0) * s / n); if (!this.dry(i, j) || this.block[j * N + i]) return false; } return true; }
+  each(x, z, r, fn) { const J = Math.min(N - 1, z + r), I = Math.min(N - 1, x + r), i0 = Math.max(0, Math.floor(x - r)); for (let j = Math.max(0, Math.floor(z - r)); j <= J; j++) for (let i = i0; i <= I; i++) { const u = i + .5 - x, v = j + .5 - z, d = Math.sqrt(u * u + v * v); if (d <= r) fn(i, j, j * N + i, d); } }
+  clear(x0, z0, x1, z1) { const d = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2), n = Math.ceil(d * 2); for (let s = 1; s <= n; s++) { const i = Math.floor(x0 + (x1 - x0) * s / n), j = Math.floor(z0 + (z1 - z0) * s / n); if (!this.dry(i, j) || this.block[j * N + i]) return false; } return true; }
   // straight line when possible, otherwise A* over tiles (people wade shallow rivers but would rather not)
   path(x0, z0, x1, z1, max = 14000) {
     if (this.clear(x0, z0, x1, z1)) return [[x1, z1]];

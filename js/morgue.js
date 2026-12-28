@@ -2,6 +2,7 @@
 import { finding, hourText, SEASON } from './autopsy.js';
 import { END, PLACE, ORDER } from './mystery.js';
 import { illName } from './health.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '', NS = 'http://www.w3.org/2000/svg';
 const LIMB = { 'right arm': 1, 'left arm': 2, 'right leg': 4, 'left leg': 8, head: 16 };
 // seen from the front, so their right hand is on the left of the picture: x, y, w, h
@@ -20,7 +21,7 @@ export function reports(X, U) {
   // the page of one death
   function death(d) {
     X.play.tap(); X.page('death' + d.id, () => death(d)); const c = S().civ(d.c), top = el('div', 'who'), pic = el('div'), t = el('div'); pic.innerHTML = X.portrait({ me: d.f, age: d.age, fe: 'calm' }); t.append(el('b', '', `${d.age}, ${d.job.toLowerCase()} of ${d.cn}`), el('span', '', `Died in year ${d.y}`)); top.append(pic, t);
-    const W = d.w, worst = W.length ? W.reduce((a, b) => b[2] >= a[2] ? b : a) : null, o = [top, fact('Cause of death', cap(d.how)), fact('Time of death', when(d))]; const near = S().civs.filter(q => !q.gone).map(q => [Math.hypot(q.x - d.x, q.z - d.z), q]).sort((a, b) => a[0] - b[0])[0]; if (near) o.push(fact('Place', near[0] < 9 ? `In ${near[1].name}` : `${near[0] < 28 ? 'Near' : 'Far from'} ${near[1].name}`));
+    const W = d.w, worst = W.length ? W.reduce((a, b) => b[2] >= a[2] ? b : a) : null, o = [top, fact('Cause of death', cap(d.how)), fact('Time of death', when(d))]; const near = S().civs.filter(q => !q.gone).map(q => [hyp(q.x - d.x, q.z - d.z), q]).sort((a, b) => a[0] - b[0])[0]; if (near) o.push(fact('Place', near[0] < 9 ? `In ${near[1].name}` : `${near[0] < 28 ? 'Near' : 'Far from'} ${near[1].name}`));
     if (d.kb) o.push(X.people('Killed by', [link({ id: d.kb[0], name: d.kb[1] })])); else if (d.by && d.by !== d.cn && !d.how.includes(d.by)) o.push(fact('At the hands of', d.by)); if (d.ill) o.push(fact('Ill with', illName({ me: { ill: d.ill } })));
     if (W.length) {
       const fig = el('div', 'autopsy'); fig.innerHTML = figure(d, false) + figure(d, true); const L = el('ol', 'findings'); for (const w of W) { const i = el('li', w === worst ? 'worst' : ''), b = el('b', '', finding(w)), s = [w[3] && cap(w[3]), w[4] && w[4] !== w[3] && `by ${w[4]}`].filter(Boolean).join(', '), ago = d.t - w[6]; i.append(b, el('span', '', [s, w === worst ? 'the worst of them' : '', ago > 15 ? `${span(ago).replace('About', '').trim()} earlier` : ''].filter(Boolean).join(', '))); L.append(i); }

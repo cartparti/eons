@@ -2,7 +2,7 @@
 import { enc, express, groom, CUTS, BEARDS, EYES, hairNow } from './genes.js';
 import { TRAITS, CRAFTS, DREAMS, CLASH } from './lives.js';
 import { faceSvg } from './feel.js';
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = s => s[0].toUpperCase() + s.slice(1), pick = L => L[Math.random() * L.length | 0], hyp = Math.hypot;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = s => s[0].toUpperCase() + s.slice(1), pick = L => L[Math.random() * L.length | 0], hyp = (a, b) => Math.sqrt(a * a + b * b);
 const FOE = i => CLASH.flatMap(([a, b]) => a === TRAITS[i] ? [b] : b === TRAITS[i] ? [a] : []).map(t => TRAITS.indexOf(t));
 export const LOOKS = [['Ugly', .08, 'Ugly'], ['Homely', .23, 'Homely'], ['Plain', .41, 'Plain'], ['Handsome', .61, 'Pretty'], ['Very handsome', .78, 'Beautiful'], ['Gorgeous', .95, 'Gorgeous']];
 const HAIR = [['Black', .97, 0], ['Dark brown', .74, 0], ['Brown', .56, 0], ['Light brown', .4, 0], ['Blond', .2, 0], ['Pale blond', .04, 0], ['Red', .3, .92], ['Auburn', .62, .95]], EYE = [.86, .54, .42, .24, .06, .66];

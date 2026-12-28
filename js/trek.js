@@ -2,7 +2,7 @@
 import { N, BIOMES } from './config.js';
 import { is } from './lives.js';
 import { REGION_NAME } from './culture.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], G = 8;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], G = 8;
 const SAY = {
   walk: ['Is it far now?', 'My feet have opinions.', 'There is water past that rise. I can smell it.', 'We carried too many pots.', 'Whoever packed this bag owes me an apology.', 'One foot. Then the other.', 'I will not miss that old valley.', 'Look at all this sky.', 'Keep close. Keep together.', 'Somewhere out here is our front door.', 'Shall I take that for a while?', 'Did we bring the flint?'],
   rest: ['Sit. Just for a moment.', 'Share the water round.', 'I dreamed of the place. There were trees.', 'Half the dried meat is left.', 'Rub my feet and I will love you forever.', 'What will we call it?'],

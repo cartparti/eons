@@ -4,7 +4,7 @@ import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { merge, box, cyl, cone, ball, block } from './shapes.js';
 import { temple, house } from './kits.js';
-const hyp = Math.hypot, TAU = Math.PI * 2, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, cap = s => s[0].toUpperCase() + s.slice(1);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), TAU = Math.PI * 2, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, cap = s => s[0].toUpperCase() + s.slice(1);
 const ADJ = ['Weeping', 'Silent', 'First', 'Burning', 'Singing', 'White', 'Sleeping', 'Broken', 'Shining', 'Last', 'Hidden', 'Patient', 'Listening', 'Red', 'Kneeling', 'Golden', 'Open', 'Nameless'];
 const KIND = {
   peak: { nouns: ['Peak', 'Summit', 'Crown', 'Stair'], why: ['where @ first spoke to the living', 'as near to @ as a person can stand', 'where the clouds knelt down'] }, spring: { nouns: ['Spring', 'Waters', 'Pool'], why: ['where @ drank and the water stayed holy', 'whose water woke a dying child', 'where @ washed the world clean'] },

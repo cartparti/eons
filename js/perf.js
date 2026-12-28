@@ -18,7 +18,13 @@ export function cull(view) {
     else if (m._late && f - m._f > 10) { m._late = false; m.frustumCulled = m.count < WHOLE && enclose(m); }
   }
   L.length = w;
-  if (f % 90 === 5) sort(view.insts);
+  if (f % 90 === 5 || f === 1) { sort(view.insts); part2(view); }
+}
+// shadows are cast with a plain material of three.js, shared by everything. Copies, tinted copies and single things each want their own version, so each gets one
+const DARK = [0, 1].map(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), TWIN = new WeakMap();
+function part2(view) {
+  const many = new Set(); for (const m of view.insts) { many.add(m.material); if (m.castShadow && (!m.customDepthMaterial || DARK.includes(m.customDepthMaterial))) m.customDepthMaterial = DARK[m.instanceColor ? 1 : 0]; }
+  view.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !many.has(o.material)) return; const a = o.material; let b = TWIN.get(a); if (!b) { b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; if (Object.hasOwn(a, 'customProgramCacheKey')) b.customProgramCacheKey = a.customProgramCacheKey; TWIN.set(a, b); } o.material = b; });
 }
 // tinted and plain copies that share one material make the renderer choose its program again for every draw: tint them all
 function sort(L) { const by = new Map(); for (const m of L) if (m.count) { const q = by.get(m.material) || by.set(m.material, [0, []]).get(m.material); if (m.instanceColor) q[0]++; else q[1].push(m); } for (const [, [n, P]] of by) if (n) for (const m of P) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); }
@@ -32,16 +38,44 @@ export class Chores {
   step(ms) { if (!this.job) return; const end = performance.now() + ms; do { if (this.job.next().done) { this.job = this.again ? this.again() : null; this.again = null; return; } } while (performance.now() < end); }
 }
 
+// The world moves in steps of a tenth of a second and the screen shows six pictures in that time. Everything that walks, rolls or sails is drawn at an even
+// speed between where it was and where the last step left it, in step with the world's own clock.
+const TRACK = new WeakMap();
+export function glide(o, x, z, clock, dir) {
+  let g = TRACK.get(o); if (!g) TRACK.set(o, g = { x, z, fx: x, fz: z, rx: x, rz: z, t: clock, d: .1, rd: dir || 0, seen: clock });
+  if (Math.abs(g.rx - x) + Math.abs(g.rz - z) > 6 || clock < g.t - .2 || clock - g.seen > 1) { g.x = g.fx = g.rx = x; g.z = g.fz = g.rz = z; g.t = clock; g.d = .1; if (dir !== undefined) g.rd = dir; }
+  else if (x !== g.x || z !== g.z) { const gap = clock - g.t; g.fx = g.rx; g.fz = g.rz; g.x = x; g.z = z; g.t = g.seen; g.d = gap > .55 ? .115 : Math.max(.1, gap) * 1.08; }
+  const u = Math.min(1, Math.max(0, (clock - g.t) / g.d)); g.rx = g.fx + (g.x - g.fx) * u; g.rz = g.fz + (g.z - g.fz) * u;
+  if (dir !== undefined && clock > g.seen) { let a = (dir - g.rd) % 6.28319; if (a > 3.14159) a -= 6.28319; if (a < -3.14159) a += 6.28319; g.rd += a * (1 - Math.exp(-(clock - g.seen) * 11)); } g.seen = clock; return g;
+}
+
+// Pictures are shown on the beat of the screen, but the browser reports the time of each with a little noise. Moving by the beat instead of the noise is what makes a pan look smooth.
+export class Beat {
+  constructor() { this.p = 1 / 60; this.owe = 0; }
+  tick(raw) {
+    if (raw <= 0) return 0; if (raw > .1) { this.owe = 0; return .1; }
+    if (raw < this.p * 1.4 && raw > this.p * .6) this.p += (raw - this.p) * .04; else if (raw < this.p * .6) this.p += (raw - this.p) * .1; const k = Math.max(1, Math.round(raw / this.p)); let dt = k < 5 && Math.abs(raw - k * this.p) < this.p * .4 ? k * this.p : raw;
+    this.owe += raw - dt; const pay = Math.max(-.0012, Math.min(.0012, this.owe * .12)); this.owe -= pay; if (Math.abs(this.owe) > .05) this.owe = 0; return Math.max(0, dt + pay);
+  }
+}
+
 // Sharpness. A phone saving power shows exactly 30 frames a second however little there is to draw, so a steady 30 is not a reason to blur the picture.
 export class Pacer {
-  constructor() { this.scale = 1; this.clear(); this.top = 1; this.wait = 0; }
-  clear() { this.n = 0; this.sum = 0; this.late = 0; }
+  constructor() { this.scale = 1; this.clear(); this.top = 1; this.wait = 0; this.half = false; this.rest = 0; this.nap = 40; this.deaf = false; this.was = 0; }
+  clear() { this.n = 0; this.sum = 0; this.late = 0; this.skip = 0; }
   // returns true when the picture should be made again at a new size
   add(dt, max = 1) {
-    if (dt <= 0 || dt >= .1) return false; this.n++; this.sum += dt; if (dt > .039) this.late++; if (this.wait > 0) this.wait -= dt; if (this.sum < 2.5) return false;
-    const avg = this.sum / this.n, late = this.late / this.n, was = this.scale; this.clear();
+    if (dt <= 0 || dt >= .1) return false; this.n++; this.sum += dt; if (dt > .039) this.late++; if (dt > .0245) this.skip++; if (this.rest > 0 && (this.rest -= dt) <= 0) { this.half = false; this.wait = 3; this.clear(); return false; } if (this.wait > 0) this.wait -= dt; if (this.sum < 2.5) return false;
+    const avg = this.sum / this.n, late = this.late / this.n, skip = this.skip / this.n, was = this.scale; this.clear();
     if (avg > .0385 || late > .3) { if (this.scale > .7) { this.top = Math.max(.7, this.scale * .93); this.scale = Math.max(.7, this.scale * .86); this.wait = 40; } }
-    else if (this.wait <= 0 && late < .06 && (avg < .0185 || Math.abs(avg - .0333) < .0012)) { if (this.scale >= this.top) { this.top = Math.min(max, this.top * 1.08); this.wait = 20; } this.scale = Math.min(max, this.top, this.scale * 1.12); }
+    // between thirty and sixty: some pictures stay twice as long as others, which looks worse than either. First try to make sixty by drawing a touch fewer dots;
+    // if dots were not the trouble give them back, and show an even thirty for a while
+    else if (!this.half && skip > .12 && skip < .9) {
+      if (this.was && skip > this.was * .8) { this.deaf = true; this.scale = Math.min(1, this.scale / .9); } this.was = 0;
+      if (!this.deaf && this.scale > .85) { this.was = skip; this.scale = Math.max(.82, this.scale * .9); this.top = this.scale; this.wait = 45; }
+      else if (skip > .34) { this.half = true; this.rest = this.nap; this.nap = Math.min(240, this.nap * 1.7); this.deaf = false; }
+    }
+    else if (!this.half && (this.was = 0, skip < .05) && this.wait <= 0 && late < .06 && (avg < .0185 || Math.abs(avg - .0333) < .0012)) { if (this.scale >= this.top) { this.top = Math.min(max, this.top * 1.08); this.wait = 20; } this.scale = Math.min(max, this.top, this.scale * 1.12); }
     return Math.abs(was - this.scale) > .01;
   }
 }

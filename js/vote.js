@@ -3,7 +3,7 @@ import { boxOf } from './ground.js';
 import { YEAR } from './config.js';
 import { is, him } from './lives.js';
 import { RULE } from './realm.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 // what a person can promise: who likes to hear it, when it matters, and whether it was kept
 export const PLEDGE = {
   bread: { n: 'Full stores', like: ['hard-working', 'kind'], need: c => c.food < c.pop ? 1 : .1, kept: c => c.food > c.pop * .9, say: ['Nobody in this town goes to bed hungry. Nobody!', 'I have counted the stores. We can do better, and I know how.', 'More fields. More boats. More bread!', 'My own children were hungry last winter. Never again.', 'Full bellies first. Then we can talk about greatness.'] },

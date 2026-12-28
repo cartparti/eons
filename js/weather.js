@@ -1,7 +1,7 @@
 // Weather drifts with the wind and belongs to its place: blizzards in the cold, sandstorms in the desert, monsoons in
 // the jungle, hurricanes born on warm seas. Every system has a power p from 0, barely there, to 1, the worst of a lifetime.
 import { N, YEAR, BIOMES } from './config.js';
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 export const WET = new Set(['drizzle', 'rain', 'storm', 'monsoon', 'hurricane', 'hail']);
 // what falls where. sum: extra in summer, win: extra in winter
 const SKY = {

@@ -1,6 +1,7 @@
 // Small things people play with: balls, kites on their strings, snowmen.
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, ball, box, cyl, cone, smoothBall } from './shapes.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(), K = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), INK = ['#d8402f', '#2f7fd0', '#f0b52e', '#3fa65a', '#c14fa8'];
 export class Props {
   constructor(view, smooth) {
@@ -15,7 +16,7 @@ export class Props {
     D.set(x - p.rx, Y - y - .32, z - p.rz); const l = D.length(); Q.setFromUnitVectors(UP, D.normalize()); this.line.setMatrixAt(i, M.compose(P.set(p.rx, y + .32, p.rz), Q, S.set(1, l, 1)));
   }
   frame(s, w, l, reach) {
-    let b = 0, t = 0; const far = o => Math.abs(o.x - l.x) > reach || Math.abs(o.z - l.z) > reach; for (const o of s.balls || []) { if (b >= 24 || far(o)) continue; const a = Math.atan2(o.vx, o.vz); if (Math.hypot(o.vx, o.vz) > .05) o.ry = a; Q.setFromEuler(E.set(o.a, o.ry || 0, 0, 'YXZ')); this.ball.setMatrixAt(b, M.compose(P.set(o.x, w.y(o.x, o.z) + o.h + .03, o.z), Q, S.setScalar(1))); b++; }
+    let b = 0, t = 0; const far = o => Math.abs(o.x - l.x) > reach || Math.abs(o.z - l.z) > reach; for (const o of s.balls || []) { if (b >= 24 || far(o)) continue; const a = Math.atan2(o.vx, o.vz); if (hyp(o.vx, o.vz) > .05) o.ry = a; Q.setFromEuler(E.set(o.a, o.ry || 0, 0, 'YXZ')); this.ball.setMatrixAt(b, M.compose(P.set(o.x, w.y(o.x, o.z) + o.h + .03, o.z), Q, S.setScalar(1))); b++; }
     for (const o of s.toys || []) { if (t >= 30 || far(o)) continue; const k = o.s * Math.min(1, (90 - (s.t - o.t)) / 20); if (k <= .05) continue; Q.setFromAxisAngle(UP, o.a); this.man.setMatrixAt(t++, M.compose(P.set(o.x, w.y(o.x, o.z) - .01, o.z), Q, S.setScalar(k))); }
     const f = (m, n) => { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }; f(this.ball, b); f(this.man, t); f(this.sail, this.k); f(this.line, this.k); this.k = 0;
   }

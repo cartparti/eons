@@ -1,7 +1,7 @@
 // What people do with each other: real conversations, dates, bargains, arguments and parties.
 import { is } from './lives.js';
 import { YEAR } from './config.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SHARED = { chatter: 'Deep in conversation', quarrel: 'Having an argument', deal: 'Making a trade', date: 'On a date' };
 const MAKES = { forager: ['a basket of berries', 'a bundle of herbs'], hunter: ['a deer hide', 'a string of teeth'], cutter: ['a carved spoon', 'a stack of firewood'], mason: ['a sharp blade', 'a polished stone'], builder: ['a wooden stool', 'a carved door peg'], farmer: ['a sack of grain', 'a round of cheese'], priest: ['a lucky charm', 'a painted bead'], healer: ['a pot of salve', 'a bitter tea'], warrior: ['a leather belt', 'a bone knife'], archer: ['a fine bowstring', 'a feathered cap'], teller: ['a painted shell', 'a small drum'], weaver: ['a red scarf', 'a woven blanket'], smith: ['an iron pan', 'a set of nails'], fisher: ['smoked fish', 'a pearl'], butcher: ['a string of sausages', 'a ham'], teacher: ['a slate and chalk', 'a map'], banker: ['a silver coin', 'a brass scale'], worker: ['a tin cup', 'a box of matches'], envoy: ['a foreign ring', 'a wax seal'], trader: ['a glass bottle', 'a bag of salt'] };
 const own = p => (p.me.have = p.me.have || []);

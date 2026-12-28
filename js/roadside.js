@@ -2,7 +2,7 @@
 // notice each other from afar, stop, and deal with each other the way their peoples and their tempers would have it.
 import { is } from './lives.js';
 import { ANIMALS } from './config.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const fill = (t, X, R) => { for (let n = 0; n < 5 && t.includes('{'); n++) t = t.replace(/\{([^{}]*)\}/g, (_, s) => pickOf(s.split('|'), R)); return t.replace(/\[(\w+)\]/g, (_, k) => X[k] ?? ''); };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 // lines go back and forth, the first side first. A small word before the bar is how the speaker moves
@@ -183,7 +183,7 @@ export function roadside(Sim, War, Society) {
     return old.live.call(this, p, dt);
   };
   const step = S0.step; S0.step = function (dt) { step.call(this, dt); if (this.meets?.length) for (const E of [...this.meets]) { if (E.ending) { E.t += dt; if (E.t > E.bye) this.endMeet(E); } else this.scene(E, dt); } };
-  S0.second = function () { old.second.call(this); this.crossings(); };
+  S0.second = function () { old.second.call(this); this.later(() => this.crossings()); };
   const held = (S, o) => o.meet && S.meets?.some(e => e.id === o.meet);
   W.along = function (o, v, dt) { if (held(this.sim, o)) return false; return old.along.call(this, o, v, dt); };
   if (old.convoy) W.convoy = function (v, dt) { if (held(this.sim, v)) return; return old.convoy.call(this, v, dt); };

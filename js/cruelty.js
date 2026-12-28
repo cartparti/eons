@@ -2,7 +2,7 @@
 import { YEAR } from './config.js';
 import { is, him } from './lives.js';
 import { inside, boxOf } from './ground.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const spot = (b, x, z) => { const f = b.face || 0, s = Math.sin(f), c = Math.cos(f); return [b.x + c * x + s * z, b.z - s * x + c * z]; };
 export const powText = (p, S) => p.me.pow ? `Prisoner of the ${S.civ(p.me.pow.by)?.name || 'enemy'}` : p.me.was ? `Once a prisoner of ${p.me.was}` : '';
 export function cruelties(Sim, War, Society, EVENTS, DO) {
@@ -86,5 +86,5 @@ export function cruelties(Sim, War, Society, EVENTS, DO) {
     on_freed(p, q, c, dt) { const S = this.sim; if (!c || c.gone) return this.end(p); p.held = 0; if (this.walk(p, c.x + Math.sin(p.id) * 1.4, c.z + Math.cos(p.id) * 1.4, S.gait(p), dt) || hyp(p.x - c.x, p.z - c.z) < 3.5 || q.lost || q.t > 260) { this.end(p); if (hyp(p.x - c.x, p.z - c.z) > 12) return; S.note(`${p.name} is home. ${c.name} had already mourned ${him(p, 'him', 'her')}.`, c, p.x, p.z, 'peace'); S.lives.feel(p, 'Everything is where I left it. I am not', .3); for (const w of S.folk(c)) if (S.lives.kin(p, w) || (w.me.ties[p.id] || 0) > .4) { S.lives.feel(w, `${p.name} came back to us`, .6); S.lives.show?.(w, 'joy', 20); } } },
   });
   // those who gave the orders can be called to account by their own people
-  const second = Sim.prototype.second; Sim.prototype.second = function () { second.call(this); if (this.t % 7 < 1) for (const c of this.civs) { if (c.gone || c.age < 4 || !c.crimes?.length || this.war.foes(c).length) continue; const lead = this.realm.ruler(c), v = this.people.find(p => p.civ === c.id && p.me.dark && !p.me.judged && p.id !== lead?.id && !p.me.jail && !p.army && !p.plot); if (v && lead && (lead.me.mo ?? .5) > .45 && this.rand() < .03) { v.me.judged = 1; v.me.did = 'war crimes'; v.me.crimes = Math.max(2, v.me.crimes || 0); v.wanted = this.t + 90; this.note(`${c.name} wants ${v.name} to answer for ${v.me.deed}.`, c, v.x, v.z); this.moment('reckoning', v.x, v.z, 8, `${v.name} is accused of war crimes`, v.id); } } };
+  const second = Sim.prototype.second; Sim.prototype.second = function () { second.call(this); if (this.t % 7 < 1) this.later(() => { for (const c of this.civs) { if (c.gone || c.age < 4 || !c.crimes?.length || this.war.foes(c).length) continue; const lead = this.realm.ruler(c), v = this.people.find(p => p.civ === c.id && p.me.dark && !p.me.judged && p.id !== lead?.id && !p.me.jail && !p.army && !p.plot); if (v && lead && (lead.me.mo ?? .5) > .45 && this.rand() < .03) { v.me.judged = 1; v.me.did = 'war crimes'; v.me.crimes = Math.max(2, v.me.crimes || 0); v.wanted = this.t + 90; this.note(`${c.name} wants ${v.name} to answer for ${v.me.deed}.`, c, v.x, v.z); this.moment('reckoning', v.x, v.z, 8, `${v.name} is accused of war crimes`, v.id); } } }); };
 }

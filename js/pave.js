@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { boxOf } from './ground.js';
 import { veil } from './shade.js';
-const hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t, C = h => new THREE.Color(h);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), lerp = (a, b, t) => a + (b - a) * t, C = h => new THREE.Color(h);
 const DIRT = 0, GRAVEL = 1, COBBLE = 2, FLAG = 3, BRICK = 4, SLAB = 5, TAR = 6, PLANK = 7, TONE = ['#97764c', '#a99a80', '#948c82', '#b0a797', '#a27058', '#b3b2ab', '#56585b', '#86644a'].map(C);
 const YARD = [DIRT, DIRT, GRAVEL, COBBLE, FLAG, BRICK, SLAB, SLAB], ROAD = [DIRT, DIRT, GRAVEL, COBBLE, BRICK, TAR];
 export function ground(o) {

@@ -4,7 +4,7 @@ import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { LAND } from './land.js';
 export { LAND };
-const max0 = y => y.T.length * (y.h === 'hen' ? 2.6 : .62) + 2, hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const max0 = y => y.T.length * (y.h === 'hen' ? 2.6 : .62) + 2, hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // era it can first be built, people needed, how far out it likes to stand, names early and late: the same shape as the civic places
 export const FOODS = {
   cookhouse: [1, 9, 2, 9, 'Cookhouse', 'Canteen'], field: [1, 10, 6, 22, 'Field', 'Great field'], ranch: [1, 12, 6, 22, 'Animal pen', 'Ranch'], coop: [1, 14, 3, 14, 'Hen house', 'Poultry yard'], granary: [1, 18, 2, 12, 'Granary', 'Grain silos'], smokehouse: [1, 20, 3, 13, 'Smokehouse', 'Cold store'],

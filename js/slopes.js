@@ -2,7 +2,7 @@
 // a floor can be laid on, walls stop where the cliff does their work for them, and feet cross a steep face at an angle.
 import { N } from './config.js';
 import { rise, box } from './ground.js';
-const V = N + 1, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const V = N + 1, hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const HIGH = new Set(['lighthouse', 'observatory', 'post', 'camp', 'mine', 'lumber', 'center', 'farm', 'outpost']);
 export const CLIFF = 1.35, GRADE = .56; // a wall is useless above the first, no road is steeper than the second (rise per step)
 export function grade(w, P, a = 0, b = P.length) { let m = 0; for (let i = Math.max(1, a); i < b; i++) { const d = hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d > .2) m = Math.max(m, Math.abs(w.y(P[i][0], P[i][1]) - w.y(P[i - 1][0], P[i - 1][1])) / d); } return m; }

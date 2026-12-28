@@ -1,7 +1,7 @@
 // What a people builds simply because it can: statues, monuments and the great works that outlive everyone who raised them.
 import { N, YEAR } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 // kind: from era, to era, tilt towards a trait of mind, names
 export const WONDER = {
   circle: [1, 2, 'holy', ['the Standing Stones', 'the Moon Ring', 'the Old Giants']], idol: [1, 2, 'holy', ['the Great Idol', 'the Watching Face', 'the First Father']], ziggurat: [2, 3, 'holy', ['the Hill of Steps', 'the Stairway to Heaven']], pyramid: [2, 3, 'war', ['the Great Pyramid', 'the Tomb of Kings']], colossus: [2, 4, 'war', ['the Colossus', 'the Stone Giant']], arena: [2, 4, 'war', ['the Great Arena', 'the Ring of Champions']], pagoda: [3, 4, 'holy', ['the Tower of Winds', 'the Nine Roofs']], library: [3, 5, 'free', ['the Great Library', 'the House of All Books']], cathedral: [3, 5, 'holy', ['the Cathedral', 'the House of Light']], arch: [3, 6, 'war', ['the Triumphal Arch', 'the Victory Gate']], domes: [4, 5, 'gold', ['the Golden Domes', 'the Summer Palace']], clock: [5, 6, 'gold', ['the Clock Tower', 'the Great Bell']], glass: [5, 6, 'free', ['the Glass Palace', 'the Crystal Hall']], opera: [5, 7, 'gold', ['the Grand Opera', 'the Royal Theatre']], liberty: [5, 7, 'free', ['the Lady of the Torch', 'the Beacon of Freedom']], spire: [6, 7, 'gold', ['the Empire Spire', 'the Steel Crown']], needle: [6, 7, 'free', ['the Sky Needle', 'the Radio Tower']], stadium: [7, 7, 'war', ['the Grand Stadium', 'the Bowl']],

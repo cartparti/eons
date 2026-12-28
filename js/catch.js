@@ -1,7 +1,7 @@
 // Living off the land where you can see it: hunting parties with a handcart, the kill dragged, slung over a shoulder or wheeled home,
 // boats out fishing most days, rods along the bank, and swimmers when it is warm.
 import { ANIMALS } from './config.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], LARGE = 5;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], LARGE = 5;
 const low = s => s.toLowerCase();
 export function outdoors(Sim, Society, DO) {
   const P = Society.prototype, old = { toil: P.toil, haulHome: P.haulHome, town: P.town, end: P.end, goHunt: P.goHunt, launch: Sim.prototype.launch, pastime: P.pastime };

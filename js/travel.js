@@ -3,7 +3,7 @@ import { N, YEAR, MAX_VILLAGES } from './config.js';
 const V = N + 1;
 import { is } from './lives.js';
 import { WHY } from './society.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], H = N / 2;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], H = N / 2;
 export const RIDE = { // v: speed. seats: x, z, height, out of sight. cost: how rich the owner has to be
   wagon: { v: 1.5, seats: [[0, .16, .3], [-.09, -.12, .22], [.09, -.12, .22], [-.09, -.32, .22], [.09, -.32, .22]], name: 'an ox wagon' }, horse: { v: 2.1, seats: [[0, 0, 0]], name: 'a horse' },
   buggy: { v: 2.3, seats: [[-.07, -.02, .3], [.07, -.02, .3]], name: 'a buggy' }, carriage: { v: 2.2, seats: [[0, .3, .4], 1, 1, 1, 1], name: 'a carriage' }, bike: { v: 1.9, seats: [[0, -.04, .17]], name: 'a bicycle' },
@@ -19,15 +19,15 @@ export const seatOf = (S, i) => S.seats ? S.seats[i % S.seats.length] : [((i * 7
 export function travels(Sim, War, World, Society, EVENTS, DO) {
   const P = Society.prototype, W = War.prototype, S0 = Sim.prototype, old = { journey: P.journey, end: P.end, town: P.town, doing: P.doing, step: S0.step, gait: S0.gait, go: S0.go, save: S0.save, command: W.command, home: W.home, act: W.act, find: World.prototype.findRegions, wload: W.load };
   Object.assign(DO, { crew: (p, q) => q.leg === 'out' ? 'Out at sea, fishing' : q.leg === 'home' ? 'Carrying the catch home' : 'Off to the boats', jetty: () => 'Building the landing stage', voyage: (p, q, S) => q.found ? 'Sailing to find a new home' : 'Waiting for a ship home' });
-  World.prototype.findRegions = function () { old.find.call(this); this.regV = (this.regV || 0) + 1; };
+  World.prototype.findRegions = function () { if (old.find.call(this)) this.regV = (this.regV || 0) + 1; };
   P.doing = function (p) { const q = p.plot; if (p.sea && q?.k !== 'crew') return `Aboard a ${SHIP[this.sim.boat(p.sea)?.k]?.name || 'ship'}`; const t = old.doing.call(this, p); return p.ride && RIDE[p.ride] ? `${t}, ${{ horse: 'on horseback', bike: 'by bicycle', moto: 'by motorbike' }[p.ride] || 'driving ' + RIDE[p.ride].name}` : t; };
   Object.assign(S0, {
     boat(id) { return this.boats?.find(b => b.id === id); },
     // open water on a coarse grid: which of it joins up, and how close each part is to the shore
     waters() {
-      const w = this.world; if (this.nav && this.nav.v === w.regV) return this.nav; const id = new Int16Array(H * H), near = new Uint8Array(H * H), ok = new Uint8Array(H * H), size = [0], q = [], lv = new Float32Array(H * H); for (let j = 1; j < H - 1; j++) for (let i = 1; i < H - 1; i++) { const k = j * 2 * N + i * 2; if (Math.min(w.wd[k], w.wd[k + 1], w.wd[k + N], w.wd[k + N + 1]) > .42) ok[j * H + i] = 1; else { const v = (j * 2 + 1) * V + i * 2 + 1; if ((w.wl[v] > -50 ? w.wl[v] : 0) - w.h[v] > .4 && (w.wd[k] > .3) + (w.wd[k + 1] > .3) + (w.wd[k + N] > .3) + (w.wd[k + N + 1] > .3) > 2) ok[j * H + i] = 1; } lv[j * H + i] = Math.max(0, w.wl[(j * 2 + 1) * V + i * 2 + 1]); }
-      for (let s = 0; s < H * H; s++) { if (!ok[s] || id[s]) continue; const n = size.length; let c = 0; id[s] = n; q.length = 0; q.push(s); while (q.length) { const k = q.pop(); c++; for (const d of [1, -1, H, -H]) if (ok[k + d] && !id[k + d] && Math.abs(lv[k + d] - lv[k]) < .3) { id[k + d] = n; q.push(k + d); } } size.push(c); }
-      for (let k = H; k < H * H - H; k++) if (ok[k]) for (const d of [1, -1, H, -H, H + 1, H - 1, 1 - H, -1 - H]) if (!ok[k + d]) { near[k] = 1; break; } return this.nav = { v: w.regV, id, size, near, lv, routes: new Map() };
+      const w = this.world; if (this.nav && this.nav.v === w.wetV) return this.nav; const id = new Int16Array(H * H), near = new Uint8Array(H * H), ok = new Uint8Array(H * H), size = [0], q = [], lv = new Float32Array(H * H); for (let j = 1; j < H - 1; j++) for (let i = 1; i < H - 1; i++) { const k = j * 2 * N + i * 2; if (Math.min(w.wd[k], w.wd[k + 1], w.wd[k + N], w.wd[k + N + 1]) > .42) ok[j * H + i] = 1; else { const v = (j * 2 + 1) * V + i * 2 + 1; if ((w.wl[v] > -50 ? w.wl[v] : 0) - w.h[v] > .4 && (w.wd[k] > .3) + (w.wd[k + 1] > .3) + (w.wd[k + N] > .3) + (w.wd[k + N + 1] > .3) > 2) ok[j * H + i] = 1; } lv[j * H + i] = Math.max(0, w.wl[(j * 2 + 1) * V + i * 2 + 1]); }
+      for (let s = 0; s < H * H; s++) { if (!ok[s] || id[s]) continue; const n = size.length; let c = 0; id[s] = n; q.length = 0; q.push(s); while (q.length) { const k = q.pop(), l = lv[k]; c++; for (let a = 0; a < 4; a++) { const e = k + (a ? a > 1 ? a > 2 ? -H : H : -1 : 1); if (ok[e] && !id[e] && Math.abs(lv[e] - l) < .3) { id[e] = n; q.push(e); } } } size.push(c); }
+      for (let k = H; k < H * H - H; k++) if (ok[k] && !(ok[k + 1] && ok[k - 1] && ok[k + H] && ok[k - H] && ok[k + H + 1] && ok[k + H - 1] && ok[k + 1 - H] && ok[k - 1 - H])) near[k] = 1; return this.nav = { v: w.wetV, id, size, near, lv, routes: new Map() };
     },
     sea(x, z) { const n = this.waters(), i = x / 2 | 0, j = z / 2 | 0; return i > 0 && j > 0 && i < H - 1 && j < H - 1 ? n.id[j * H + i] : 0; },
     // the best place near here to step from land into a boat: [shore, berth, heading, water it opens on]

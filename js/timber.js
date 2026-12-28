@@ -2,7 +2,7 @@
 import { N, YEAR, BIOMES } from './config.js';
 import { is } from './lives.js';
 import { hash } from './world.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the exact spot a tree grows on inside its tile, as it is drawn
 export const trunk = k => [k % N + .15 + hash(k, 5) * .7, (k / N | 0) + .15 + hash(k, 6) * .7];
 export const TALL = 1.55, FALL = 1.7;

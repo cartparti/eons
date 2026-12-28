@@ -1,7 +1,7 @@
 // Law and order: the watch, robbers and gangs, cells, trials with judges and witnesses, and what follows a verdict.
 import { is, him } from './lives.js';
 import { YEAR } from './config.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const COP = ['Night guard', 'Village guard', 'Town watch', 'Town watch', 'Bailiff', 'Constable', 'Police officer', 'Police officer'];
 export const copName = c => COP[c.age];
 const spot = (b, x, z) => { const f = b.face || 0, s = Math.sin(f), c = Math.cos(f); return [b.x + c * x + s * z, b.z - s * x + c * z]; };

@@ -2,7 +2,7 @@
 // strangers walk from town to town with stories, songs or a new faith, and great herds cross the land.
 import { N, YEAR, ANIMALS } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], TN = 40;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], TN = 40;
 const SAY = {
   shake: ['The ground! The GROUND!', 'Get out from under the roof!', 'Hold on to something!', 'Is it over? Is it over?'], dark: ['Who put out the sun?', 'It is the end. It is the end!', 'Do not look straight at it.', 'Shh. It will come back. It always comes back.', '[god], we are sorry!'], light: ['Look up! Green fire!', 'The dead are dancing.', 'I will never forget this.', 'Wake the children!'], stars: ['Did you see it? There! Another one!', 'Make a wish. Quickly.', 'The sky is falling to pieces.', 'So many...'],
   star: ['It is still warm.', 'Do not touch it. All right, touch it.', 'Heavier than any stone I know.', 'It came from up there. From UP THERE.'], whale: ['Is it breathing?', 'Poor giant.', 'That is a winter of meat, right there.', 'It is bigger than our house!'], gold: ['It shines! It SHINES!', 'Dig here!', 'We are rich! Nobody tell anyone.', 'Mine! That one is mine!'], relic: ['Who made this?', 'Older than my grandfather\'s grandfather.', 'There are words on it.', 'We were not the first ones here.'], spring: ['Oh, that is good.', 'My knees thank you.', 'I am never leaving.', 'It smells of eggs. Lovely eggs.'],
@@ -79,7 +79,7 @@ export function happenings(Sim, Society, DO) {
     },
   });
   const BI = (w, k) => BIO[w.biome[k]];
-  S0.second = function () { old.second.call(this); this.ongoing(); this.fateful(); };
+  S0.second = function () { old.second.call(this); this.later(() => this.ongoing()); this.later(() => this.fateful()); };
   S0.save = function () { const d = old.save.call(this); d.sites = (this.sites || []).filter(q => q.keep).map(q => ({ ...q })); d.last = this.last; return d; };
   Sim.load = d => { const s = old.load.call(Sim, d); s.sites = (d.sites || []).map(q => ({ ...q })); s.last = { ...(d.last || {}) }; return s; };
   // ---- how each part is played

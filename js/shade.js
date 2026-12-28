@@ -13,6 +13,7 @@ function noiseTexture() {
 }
 const hData = new Uint16Array(V * V), hTex = new THREE.DataTexture(hData, V, V, THREE.RedFormat, THREE.HalfFloatType); hTex.magFilter = hTex.minFilter = THREE.LinearFilter;
 export function groundPoint(a, v) { hData[a] = THREE.DataUtils.toHalfFloat(v); hTex.needsUpdate = true; }
+export function groundPatch(h, x, z, r) { const W = Math.round(Math.sqrt(hData.length)), i1 = Math.min(W - 1, Math.ceil(x + r)); for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(W - 1, Math.ceil(z + r)); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= i1; i++) hData[j * W + i] = THREE.DataUtils.toHalfFloat(h[j * W + i]); hTex.needsUpdate = true; }
 export function groundTexture(h) { for (let k = 0; k < hData.length; k++) hData[k] = THREE.DataUtils.toHalfFloat(h[k]); hTex.needsUpdate = true; }
 
 // lying snow and wet ground, one texel to five tiles

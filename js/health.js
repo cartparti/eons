@@ -1,7 +1,7 @@
 // Sickness and healing: where illnesses come from, how they pass from one to the next, who treats them, and the rituals people hold on to.
 import { BIOMES, N, YEAR } from './config.js';
 import { is, him } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 // name, seconds it lasts, harm each second, how easily it spreads, ever again?, worst for
 export const ILL = {
   cold: ['A cold', 26, .001, .05, 0], flu: ['Influenza', 36, .006, .07, 1], fever: ['Marsh fever', 50, .0095, 0, 0], pox: ['Smallpox', 55, .0125, .075, 1], plague: ['The plague', 46, .0185, .085, 1], flux: ['Cholera', 34, .0165, .03, 0], lung: ['Lung sickness', 95, .0068, .025, 0], rash: ['Measles', 34, .0065, .1, 1], wound: ['An infected wound', 44, .0115, 0, 0], rabies: ['Rabies', 30, .028, 0, 0], frost: ['Frostbite', 30, .008, 0, 0], heat: ['Heatstroke', 16, .012, 0, 0], poison: ['Bad food', 18, .008, 0, 0],

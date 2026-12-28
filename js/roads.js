@@ -2,7 +2,7 @@
 import { N, YEAR } from './config.js';
 import { inside, boxOf } from './ground.js';
 import { grade, GRADE } from './slopes.js';
-const hyp = Math.hypot, r1 = v => Math.round(v * 100) / 100, D8 = [1, N + 1, N, N - 1, -1, -N - 1, -N, 1 - N];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), r1 = v => Math.round(v * 100) / 100, D8 = [1, N + 1, N, N - 1, -1, -N - 1, -N, 1 - N];
 export const SURFACE = ['a trail', 'a beaten road', 'a gravel road', 'a cobbled road', 'a paved road', 'an asphalt road'], MAKE = [0, 1, 2, 3, 3, 4, 5, 5];
 const heap = { k: new Float32Array(400000), v: new Int32Array(400000), n: 0, push(k, v) { let i = this.n++; const K = this.k, V = this.v; while (i) { const p = (i - 1) >> 1; if (K[p] <= k) break; K[i] = K[p]; V[i] = V[p]; i = p; } K[i] = k; V[i] = v; }, pop() { const K = this.k, V = this.v, top = V[0], n = --this.n, k = K[n], v = V[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= k) break; K[i] = K[c]; V[i] = V[c]; i = c; } K[i] = k; V[i] = v; return top; } };
 const G = new Float32Array(N * N), seen = new Int32Array(N * N), shut = new Int32Array(N * N), from = new Int32Array(N * N); let run = 0;
@@ -40,8 +40,9 @@ export function roads(Sim, World, Society, DO) {
     lay(r) { const w = this.world, n = Math.round(r.done); r.pts.forEach(([x, z], i) => { const k = w.tile(x, z), v = i < n ? r.to : r.lv; if (!v) return; w.road[k] = Math.max(1, v); if (w.tree[k]) w.setTree(k, 0); if (w.wd[k] > .05) w.deck.set(k, w.th[k] + w.wd[k] + .1); }); },
     relay() { const w = this.world; w.road.fill(0); w.deck.clear(); for (const r of this.roads) this.lay(r); this.roadV = (this.roadV || 0) + 1; },
     busy(r) { const w = this.world; let s = 0; for (const [x, z] of r.pts) s += w.use[w.tile(x, z)]; return s / r.pts.length; },
-    second() {
-      old.second.call(this); const w = this.world, q = this.useT = ((this.useT || 0) + 1) % 8; for (let k = q; k < N * N; k += 8) if (w.use[k] > .01) w.use[k] *= .976; if (this.roadCheck !== w.regV) { this.roadCheck = w.regV; let bad = false; this.roads = this.roads.filter(r => { const ok = r.br || r.pts.every(([x, z]) => { const k = w.tile(x, z); return w.region[k] && w.wd[k] < 1; }); if (!ok) bad = true; return ok; }); this.relay(); }
+    second() { old.second.call(this); this.later(() => this.roadCare()); },
+    roadCare() {
+      const w = this.world, q = this.useT = ((this.useT || 0) + 1) % 8; for (let k = q; k < N * N; k += 8) if (w.use[k] > .01) w.use[k] *= .976; if (this.roadCheck !== w.regV) { this.roadCheck = w.regV; let bad = false; this.roads = this.roads.filter(r => { const ok = r.br || r.pts.every(([x, z]) => { const k = w.tile(x, z); return w.region[k] && w.wd[k] < 1; }); if (!ok) bad = true; return ok; }); this.relay(); }
       if (q === 3) { const n = this.roads.length; this.roads = this.roads.filter(r => { const b = this.busy(r); r.busy = r1(b); if (!r.br && b < 1.4 && this.t - r.t > YEAR * 4) r.idle = (r.idle || 0) + 1; else r.idle = 0; return r.idle < 45; }); if (this.roads.length < n) this.relay(); }
     },
     clear(c, kind, x, z, face, o = {}) { if (!old.clear.call(this, c, kind, x, z, face, o)) return false; if (kind === 'center' || o.me || !this.roads.length) return true; const w = this.world, B = boxOf({ kind, x, z, face }), R = Math.ceil(B.w + B.d) + 1; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (w.road[w.tile(x + i, z + j)]) { for (const r of this.roads) for (const p of r.pts) if (Math.abs(p[0] - x) < R && Math.abs(p[1] - z) < R && inside(B, p[0], p[1], .34)) return false; return true; } return true; },

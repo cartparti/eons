@@ -1,7 +1,7 @@
 // A home belongs to someone. They paint it, add to it and fuss over it for the rest of their lives, each to their own taste.
 import { YEAR } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 // where it goes, eras, how well off, who likes it, what it is
 export const EXTRA = {
   chimney: ['back', 1, 6, 2, [], 'a chimney'], porch: ['door', 1, 6, 8, ['cheerful', 'generous', 'kind'], 'a porch'], awning: ['door', 2, 7, 4, ['proud', 'greedy'], 'a striped awning'], arbour: ['door', 1, 7, 3, ['romantic', 'dreamy'], 'an arch of roses'], horns: ['door', 0, 4, 0, ['cruel', 'brave'], 'a pair of horns over the door'],

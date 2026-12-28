@@ -2,7 +2,7 @@
 // want what they lack, and send traders after the difference. Prices move, crossroads grow fat, a closed road hurts, and a mine is worth a war.
 import { N, YEAR, BIOMES } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], TN = 40, G = N / TN, up = s => s[0].toUpperCase() + s.slice(1);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], TN = 40, G = N / TN, up = s => s[0].toUpperCase() + s.slice(1);
 // name, worth, first and last era that wants it, how much a person uses, where it lies, how many places, whether an army or a mill cannot do without it
 export const GOODS = {
   salt: { n: 'Salt', v: 3, a: [0, 7], u: 1, at: ['beach', 'desert', 'rock', 'plains', 'savanna'], q: 6, must: 1, c: '#f2f4f5', say: 'the salt pans' }, furs: { n: 'Furs', v: 4, a: [0, 6], u: .6, at: ['taiga', 'tundra', 'snow'], q: 4, c: '#a9805a', say: 'the trapping grounds' },
@@ -72,7 +72,7 @@ export function bazaars(Sim, War, Society, DO) {
     // what a town is known for on the roads
     fameOf(c) { const m = c.mk; if (!m?.made) return null; const V = (this.veins || []).filter(v => v.own === c.id).sort((a, b) => GOODS[b.g].v * b.r - GOODS[a.g].v * a.r); return V[0]?.g || m.made[0] || null; },
   });
-  S0.second = function () { old.second.call(this); if (!this.veins) this.seedVeins(); const t = this.t | 0; if (t % 6 === 0 || !this.owned) { this.owned = 1; this.owning(); } for (const c of this.towns()) if (t % 4 === c.id % 4 || !c.mk) this.trading(c); if (t % 12 === 5 || !this.links) this.network(); if (t % 5 === 2) this.dispatch(); };
+  S0.second = function () { old.second.call(this); if (!this.veins) this.seedVeins(); const t = this.t | 0; if (t % 6 === 0 || !this.owned) { if (this.owned) this.later(() => this.owning()); else { this.owned = 1; this.owning(); } } for (const c of this.towns()) if (!c.mk) this.trading(c); else if (t % 4 === c.id % 4) this.later(() => { if (!c.gone) this.trading(c); }); if (t % 12 === 5 || !this.links) this.later(() => this.network()); if (t % 5 === 2) this.later(() => this.dispatch()); };
   P.arrive = function (p, q, c, to) { const o = old.arrive.call(this, p, q, c, to); if (q.why === 'trade') this.sim.bargainAt(p, q, c, to); return o; };
   P.journey = function (p, q, dt) { const back = q.got && q.s === 'back'; old.journey.call(this, p, q, dt); if (back && p.plot !== q) { const S = this.sim, c = S.civ(p.civ); if (c && hyp(p.x - c.x, p.z - c.z) < 7) { const m = S.shelf(c), [g, n] = q.got; m.s[g] = (m.s[g] || 0) + n; if (!m.met[g]) { m.met[g] = S.year; S.lives.log(p, `Brought the first ${GOODS[g].n.toLowerCase()} home to ${c.name}`); } } q.got = 0; } };
   P.doing = function (p) { const q = p.plot; return q?.k === 'travel' && q.why === 'trade' && q.g && q.s === 'out' && !p.sea ? `Taking ${GOODS[q.g].n.toLowerCase()} to ${this.sim.civ(q.to)?.name || 'market'}` : q?.k === 'travel' && q.got && q.s === 'back' && !p.sea ? `Bringing ${GOODS[q.got[0]].n.toLowerCase()} home from ${this.sim.civ(q.to)?.name || 'market'}` : old.doing.call(this, p); };

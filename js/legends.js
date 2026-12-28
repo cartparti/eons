@@ -2,7 +2,7 @@
 // dead towns stay as ruins that strangers come to search, and a picture of the borders is kept for every year.
 import { N, YEAR, BIOMES } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], r1 = v => Math.round(v * 10) / 10, names = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], r1 = v => Math.round(v * 10) / 10, names = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
 const KEEP = 150, STONES = 26, SONGS = 44;
 // ---- a map of who owns what, squeezed into a short text
 export const squeeze = t => { let s = '', p = t[0], n = 0; const put = () => { s += (s ? ',' : '') + p.toString(36) + (n > 1 ? '*' + n.toString(36) : ''); }; for (const v of t) { if (v === p) n++; else { put(); p = v; n = 1; } } put(); return s; };
@@ -87,7 +87,7 @@ export function legends(Sim, War, Society, EVENTS, DO) {
     open(x, z, r, ...a) { return !this.memory(x, z, r + .9) && old.open.call(this, x, z, r, ...a); },
     memory(x, z, r) { for (const f of this.fields || []) if (hyp(f.x - x, f.z - z) < r) return true; for (const v of this.veins || []) if (v.own !== undefined && hyp(v.x - x, v.z - z) < r + .5) return true; return false; },
   });
-  S0.second = function () { old.second.call(this); this.snapshot(); this.remember(); };
+  S0.second = function () { old.second.call(this); this.later(() => this.snapshot()); this.later(() => this.remember()); };
   S0.die = function (p, how, by, ...r) {
     const c = this.civ(p.civ), m = p.me, here = this.byId.has(p.id), fight = !!p.army || /battle|the wall/.test(how || ''), res = old.die.call(this, p, how, by, ...r); if (!here || !c || p.age < 16) return res; if (fight) this.toll(p, by, c);
     const L = c.rulers || [], ruled = L.filter(q => q[0] === p.id).reduce((n, q) => n + ((q[4] || this.year) - q[3]), 0), foe = typeof by === 'string' && by ? `The ${by}` : '', S = this.society; let kind = null, o = { who: p.name };

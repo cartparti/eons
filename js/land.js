@@ -2,7 +2,8 @@
 // it can find: round hills, along streams, never through houses or streets. It grows with the town and falls back to grass when nobody needs it.
 import { N } from './config.js';
 import { boxOf, hit } from './ground.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const SPARE = new WeakMap(); // which tiles around a town its plan leaves free, worked out once
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const LAND = new Set(['field', 'ranch', 'orchard', 'coop']);
 const STEEP = { field: 1.15, orchard: 1.8, ranch: 2.1, coop: 1.3 };
 // membership as a smooth hill: above .5 is inside. A little unevenness keeps every edge hand made
@@ -29,7 +30,7 @@ export function lands(Sim) {
     // may this tile be farmed
     arable(c, b, k, kind = b.kind) {
       const w = this.world, i = k % N, j = k / N | 0, x = i + .5, z = j + .5; if (i < 3 || j < 3 || i > N - 4 || j > N - 4 || w.at[k] || w.cover[k] && !(b && w.cover[k] === 1 && hit(boxOf(b, .3), { x, z, s: 0, c: 1, w: .5, d: .5 })) || w.block[k] || w.rim[k] || w.road?.[k] || w.wd[k] > .04 || w.th[k] < .1 || w.ts[k] > STEEP[kind] || w.region[k] !== w.region[w.tile(c.x, c.z)] || hyp(x - c.x, z - c.z) < 4.6) return false;
-      const P = this.plan(c), h = P.where(x - c.x, z - c.z); if (h.wall < .95) return false; for (const s of P.street) if (hyp(c.x + s[0] - x, c.z + s[1] - z) < .85) return false; for (const g of P.slots) for (const s of g) if (hyp(c.x + s[0] - x, c.z + s[1] - z) < 1.35) return false; if (c.yard && hyp(c.yard[0] - x, c.yard[1] - z) < 3.4) return false; if (c.statues) for (const s of c.statues) if (hyp(s[0] - x, s[1] - z) < .9) return false; return true;
+      const P = this.plan(c); let G = SPARE.get(c); if (!G || G.P !== P || G.x !== c.x || G.z !== c.z) SPARE.set(c, G = { P, x: c.x, z: c.z, m: new Map() }); let v = G.m.get(k); if (v === undefined) { v = P.where(x - c.x, z - c.z).wall >= .95 && !P.street.some(s => hyp(c.x + s[0] - x, c.z + s[1] - z) < .85) && !P.slots.some(g => g.some(s => hyp(c.x + s[0] - x, c.z + s[1] - z) < 1.35)); G.m.set(k, v); } if (!v) return false; if (c.yard && hyp(c.yard[0] - x, c.yard[1] - z) < 3.4) return false; if (c.statues) for (const s of c.statues) if (hyp(s[0] - x, s[1] - z) < .9) return false; return true;
     },
     // add the best piece of ground next to it
     spread(c, b) {

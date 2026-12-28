@@ -1,7 +1,7 @@
 // One life of your own. The person you play is a person like any other, except that nobody decides for them but you.
 import { N, YEAR } from './config.js';
 import { is, CRAFTS } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const LOCK = new Set(['held', 'accused', 'cell', 'buried', 'labour', 'chained', 'led', 'strikeback']);
 const NAME = { tavern: 'Have a drink', shrine: 'Pray', store: 'Buy a gift', healer: 'See the healer', clinic: 'See a doctor', restaurant: 'Eat', cookhouse: 'Eat', bakery: 'Eat', school: 'Study', library: 'Read' };
 export function embodying(Sim, War, Lives, Society, DO) {

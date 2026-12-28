@@ -1,7 +1,7 @@
 // What people are to one another. Feelings are numbers; this gives them names, beginnings and reasons: friends, comrades, sweethearts,
 // secret loves, rivals for the same heart or the same chair, enemies, and those who once meant something.
 import { is, TRAITS } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], r2 = v => Math.round(v * 100) / 100;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], r2 = v => Math.round(v * 100) / 100;
 const SAY = { crush: ['Do not look now. Did they look?', 'I had a whole sentence ready.', 'They smiled at me. At me!', 'I will tell them tomorrow. Definitely tomorrow.'], jealous: ['What does [n] have that I do not?', 'Look at them. Laughing.', 'I saw them first.'], secret: ['Nobody can know.', 'Same place. After dark.', 'Say my name again, but quietly.'], found: ['How long? HOW LONG?', 'With [n]. Of all people.', 'I kept your supper warm.'], best: ['I would trust you with my life.', 'You are family, you know that.', 'Remember when we were nobody?'] };
 export function bonding(Sim, Lives, Society) {
   const L0 = Lives.prototype, old = { tie: L0.tie, second: L0.second, died: L0.died, wed: L0.wed, load: Sim.load };
@@ -35,7 +35,8 @@ export function bonding(Sim, Lives, Society) {
     rivalry(p) {
       const S = this.sim, R = this.R, m = p.me, c = S.civ(p.civ); if (!c || R() > .012 || !(is(p, 'ambitious') || is(p, 'proud') || is(p, 'jealous'))) return; const run = c.race?.runs?.find(r => r.id !== p.id && c.race.runs.some(e => e.id === p.id)), o = run ? S.byId.get(run.id) : S.people.find(o => o !== p && adult(o) && o.civ === p.civ && o.me.craft === m.craft && Math.abs(o.age - p.age) < 12 && !this.kin(p, o) && o.id !== m.mate?.[0] && (m.ties[o.id] || 0) < .3 && R() < .3); if (!o || m.b?.[o.id]?.[3]) return; const w = this.craft(p, c).toLowerCase(), t = run ? `Both want to lead ${c.name}` : `Both want to be the best ${w} in ${c.name}`; this.tie(p, o, -.4); this.tie(o, p, -.25); note(this, p, o, t, 'rival'); note(this, o, p, t, 'rival'); this.feel(p, `${o.name} thinks they are better than me`, -.05);
     },
-    second(...a) { old.second.apply(this, a); const P = this.sim.people, n = this.bn = ((this.bn || 0) + 1) % 9; for (let i = n; i < P.length; i += 9) { const p = P[i]; if (p.age < 16) continue; if (p.me.mate) { const w = this.sim.byId.get(p.me.mate[0]); if (w && w.civ === p.civ && this.R() < .05 && !p.army && !w.army) this.tie(p, w, (this.suits(p, w) - .02) * .16); this.straying(p); } else this.longing(p); this.rivalry(p); if (this.R() < .4) this.warmth(p); } },
+    second(...a) { old.second.apply(this, a); this.sim.later(() => this.closeness()); },
+    closeness() { const P = this.sim.people, n = this.bn = ((this.bn || 0) + 1) % 9; for (let i = n; i < P.length; i += 9) { const p = P[i]; if (p.age < 16) continue; if (p.me.mate) { const w = this.sim.byId.get(p.me.mate[0]); if (w && w.civ === p.civ && this.R() < .05 && !p.army && !w.army) this.tie(p, w, (this.suits(p, w) - .02) * .16); this.straying(p); } else this.longing(p); this.rivalry(p); if (this.R() < .4) this.warmth(p); } },
     wed(p, q) { for (const [a, b] of [[p, q], [q, p]]) { note(this, a, b, `Married in year ${this.sim.year}`, 'mate'); a.me.crush = null; } return old.wed.call(this, p, q); },
     // everyone who matters to them, by what they are to them
     web(p) {

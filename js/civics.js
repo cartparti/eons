@@ -2,7 +2,7 @@
 import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { FOODS, LAND } from './larder.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 // era it can first be built, people needed, how far out it likes to stand, names early and late
 export const CIVIC = {
   ...FOODS,

@@ -1,7 +1,7 @@
 // What people do with an hour to themselves: swim, run, climb, nap, read, fool about. Each pastime is a place to go and a string of things to do there.
 import { N } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0], AR = (a, d) => [Math.sin(a) * d, Math.cos(a) * d];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], AR = (a, d) => [Math.sin(a) * d, Math.cos(a) * d];
 // name: [what it looks like from outside, who and when, movements with their lengths, how it felt]
 export const FUN = {
   dip: ['Having a swim', 'water warm', null, ['The water is perfect', 'I floated and thought of nothing']],

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, cone, cyl, smoothBall, block } from './shapes.js';
 import { whaleShape } from './beasts.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const rnd = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
 const rocks = (P, n, r, s, c, seed = 0) => { for (let k = 0; k < n; k++) { const a = k / n * 6.283 + rnd(k + seed) * .5, d = r * (.8 + rnd(k + 9 + seed) * .4), g = smoothBall(s * (.6 + rnd(k + 20 + seed) * .8)); P.push([g, c + '@rock', Math.sin(a) * d, s * .15, Math.cos(a) * d, rnd(k) * 6, 1, .75, 1.1]); } };
 const fire = (P, x = 0, z = 0) => { for (let k = 0; k < 5; k++) { const g = cyl(.018, .022, .26, 5); g.rotateZ(1.2); g.rotateY(k * 1.257); P.push([g, '#4a3222@bark', x, .05, z]); } for (let k = 0; k < 7; k++) P.push([smoothBall(.04), '#77726a@rock', x + Math.sin(k * .9) * .17, .02, z + Math.cos(k * .9) * .17]); };
@@ -28,6 +29,8 @@ const SHAPE = {
 export class Omens {
   constructor(v, smooth) { this.v = v; this.smooth = smooth; this.m = new Map(); this.geo = {}; this.mat = smooth({ roughness: .85 }, 'thing'); this.streaks = []; }
   geometry(k) { return this.geo[k] || (this.geo[k] = k === 'whale' ? whaleShape() : (P => { SHAPE[k](P); return merge(P); })([])); }
+  // shapes made ready before anybody comes across them
+  *warm() { for (const k of [...Object.keys(SHAPE), 'whale']) if (!this.geo[k]) { this.geometry(k); yield; } }
   clear() { for (const m of this.m.values()) this.v.scene.remove(m); this.m.clear(); if (this.light) this.light.visible = false; }
   frame(s, w, l, T, dt) {
     if (this.s !== s) { this.s = s; this.clear(); } const v = this.v, seen = new Set(), show = (id, k, x, z, a = 0, sc = 1, dy = 0) => { seen.add(id); let m = this.m.get(id); if (!m) { m = new THREE.Mesh(this.geometry(k), this.mat); m.castShadow = m.receiveShadow = true; v.scene.add(m); this.m.set(id, m); } m.visible = l.d < 130; m.position.set(x, w.y(x, z) + dy, z); m.rotation.y = a; m.scale.setScalar(sc); }, near = (x, z, r) => l.d < r && Math.abs(x - l.x) < 45 && Math.abs(z - l.z) < 45, R = Math.random, flame = (x, z, f = 1) => { if (!near(x, z, 45)) return; const y = w.y(x, z); if (R() < dt * 26 * f) v.spark(x + (R() - .5) * .12, y + .08, z + (R() - .5) * .12, { vy: .5 + R() * .5, life: .3 + R() * .35, color: R() < .5 ? '#ffb347' : '#ff7a2a', size: .5 }); if (R() < dt * 4) v.spark(x, y + .4, z, { vy: .45, vx: .08, life: 1.6, color: '#6b655f', size: .6 }); }, puff = (x, z, rate, c, up, life, size, spread = .4, y0 = .1) => { if (R() < dt * rate) v.spark(x + (R() - .5) * spread * 2, w.y(x, z) + y0, z + (R() - .5) * spread * 2, { vy: up * (.7 + R() * .6), vx: (R() - .3) * .3, life: life * (.7 + R() * .6), color: c, size }); };
@@ -46,8 +49,8 @@ export class Omens {
   }
   // sudden things
   strike(e, burst) {
-    const v = this.v; if (e.id === 'tremor') { const d = Math.hypot(e.x - v.look.x, e.z - v.look.z); if (d < 45) v.shake = Math.max(v.shake, (.15 + e.v) * (1 - d / 60)); if (d < 60) burst(26, '#a8977a', { r: 9, up: .7, out: .3, life: 1.6 }); }
-    if (e.id === 'star') v.fallingStar(e.x, e.z, () => { const y = v.sim.world.y(e.x, e.z), R = Math.random, d = Math.hypot(e.x - v.look.x, e.z - v.look.z); if (d < 40) v.shake = Math.max(v.shake, .5); for (let k = 0; k < 60; k++) { const a = R() * 6.28, o = R() * 2.4; v.spark(e.x, y + .2, e.z, { vx: Math.sin(a) * o, vz: Math.cos(a) * o, vy: 1.5 + R() * 3, g: -5, life: .8 + R(), color: k % 3 ? '#8a7866' : '#ffb35c', size: .8 }); } });
-    if (e.id === 'shower') this.rain = 16; if (e.id === 'slide') { for (const r of [1, 2.6, 4]) burst(30, r > 2 ? '#a39179' : '#857662', { r, up: 1.3, out: 1.1, life: 2.4 }); if (Math.hypot(e.x - v.look.x, e.z - v.look.z) < 30) v.shake = Math.max(v.shake, .35); }
+    const v = this.v; if (e.id === 'tremor') { const d = hyp(e.x - v.look.x, e.z - v.look.z); if (d < 45) v.shake = Math.max(v.shake, (.15 + e.v) * (1 - d / 60)); if (d < 60) burst(26, '#a8977a', { r: 9, up: .7, out: .3, life: 1.6 }); }
+    if (e.id === 'star') v.fallingStar(e.x, e.z, () => { const y = v.sim.world.y(e.x, e.z), R = Math.random, d = hyp(e.x - v.look.x, e.z - v.look.z); if (d < 40) v.shake = Math.max(v.shake, .5); for (let k = 0; k < 60; k++) { const a = R() * 6.28, o = R() * 2.4; v.spark(e.x, y + .2, e.z, { vx: Math.sin(a) * o, vz: Math.cos(a) * o, vy: 1.5 + R() * 3, g: -5, life: .8 + R(), color: k % 3 ? '#8a7866' : '#ffb35c', size: .8 }); } });
+    if (e.id === 'shower') this.rain = 16; if (e.id === 'slide') { for (const r of [1, 2.6, 4]) burst(30, r > 2 ? '#a39179' : '#857662', { r, up: 1.3, out: 1.1, life: 2.4 }); if (hyp(e.x - v.look.x, e.z - v.look.z) < 30) v.shake = Math.max(v.shake, .35); }
   }
 }

@@ -2,7 +2,7 @@
 // and is carried in arms or on a back until it can sit up and crawl.
 import { YEAR } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 export const TERM = YEAR * .75, BABE = 1.15;
 // how far along: 0 at the start, 1 on the day
 export const along = (p, t) => p.me.due ? Math.max(0, Math.min(1, 1 - (p.me.due - t) / TERM)) : 0;
@@ -43,8 +43,9 @@ export function births(Sim, Lives, Society, DO) {
       for (const b of [heal, own, near]) if (b && hyp(b.x - m.x, b.z - m.z) < 26) for (const u of [-.55, .55, 0]) for (const v of b === heal ? [1.25, 1.5] : [1.12, 1.3]) { const q = spot(b, u, v); if (free(q.x, q.z)) return q; }
       const X = c.trek ? m.x : c.x, Z = c.trek ? m.z : c.z; for (let n = 0; n < 40; n++) { const a = this.R() * 6.28, r = 1.7 + n * .09, x = X + Math.sin(a) * r, z = Z + Math.cos(a) * r; if (w.dry(x | 0, z | 0) && !w.at[w.tile(x, z)] && w.ts[w.tile(x, z)] < 1 && free(x, z)) return { x, z, d: a + 3.1416 }; } return { x: m.x, z: m.z, d: m.dir || 0 };
     },
-    second() {
-      old.second.call(this); const S = this.sim, R = this.R; for (const m of S.people) { if (!m.me.due) continue; const c = S.civ(m.civ); if (!c) continue; const u = along(m, S.t); if (u > .35 && !m.army && R() < .02) S.lives.say(m, pickOf(SAY.carry, R), 5); if (u > .7 && m.guard) m.guard = false;
+    second() { old.second.call(this); this.sim.later(() => this.expecting()); },
+    expecting() {
+      const S = this.sim, R = this.R; for (const m of S.people) { if (!m.me.due) continue; const c = S.civ(m.civ); if (!c) continue; const u = along(m, S.t); if (u > .35 && !m.army && R() < .02) S.lives.say(m, pickOf(SAY.carry, R), 5); if (u > .7 && m.guard) m.guard = false;
         if (S.t < m.me.due || m.army || m.mission || m.sea || m.down || m.haul || m.plot && ['labour', 'held', 'captive', 'cell'].includes(m.plot.k) || c.trek && c.trek.s === 'walk' && !(c.trek.s = 'rest', c.trek.w = S.t + 45)) continue; if (this.danger(c) && S.t < m.me.due + 60) continue; this.confine(m, c); }
     },
     confine(m, c) {

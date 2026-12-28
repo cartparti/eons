@@ -2,7 +2,7 @@
 import { YEAR } from './config.js';
 import { SCREEN } from './perf.js';
 import { EVENTS } from './society.js';
-const hyp = Math.hypot;
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 // how long a subject holds the eye, how close the camera stands, and how it moves
 const SHOT = { battle: [16, 10, 'circle'], duel: [11, 4.2, 'circle'], person: [11, 3.8, 'drift'], birth: [12, 3.1, 'push'], event: [13, 7.5, 'circle'], wedding: [13, 6, 'push'], meet: [12, 6, 'drift'], site: [12, 11, 'circle'], march: [12, 9, 'follow'], place: [11, 13, 'pull'], hunt: [12, 6, 'follow'], town: [12, 24, 'circle'], old: [11, 9, 'pull'] };
 const BIG = { couple: 6.5, proposal: 9, heartbreak: 7.5, date: 7, murder: 9, crown: 8, envy: 9, match: 8, wedding: 9, sect: 8, riot: 9, execution: 9, siege: 10, breach: 10, battle: 9, sack: 9, birth: 8, funeral: 6, hero: 8, volcano: 10, quake: 9, whale: 7, star: 9, saint: 7, vote: 7, race: 7, verdict: 7, rescue: 8, lost: 7, beast: 8, ruin: 7, stone: 7, posse: 8, founding: 8, folk: 8, stake: 6, travel: 4, contact: 8, missing: 7, ambush: 9, raid: 9, escape: 8, reckoning: 9, parade: 6, colony: 7, plague: 7, wreck: 8, torture: 6, protest: 7, brave: 8, stand: 9, sally: 9 };

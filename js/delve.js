@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { merge, cone, cyl, smoothBall, block, box } from './shapes.js';
 import { ANIMALS } from './config.js';
 import { furnish } from './den.js';
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, rnd = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); }, lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b), rnd = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); }, lerp = (a, b, t) => a + (b - a) * t;
 const noise = (x, z) => Math.sin(x * 2.3 + z * 1.1) * .5 + Math.sin(z * 3.1 - x * 1.7) * .35 + Math.sin(x * 7.1 + z * 5.3) * .15;
 const mouth = () => { const P = [[smoothBall(.4), '#050506', 0, .16, -.06, 0, .85, .95, .5]]; for (let k = 0; k < 9; k++) { const a = -.25 + k / 8 * 3.64, g = smoothBall(.2 + rnd(k) * .1); P.push([g, ['#7f7a70', '#6d685f', '#8d877b'][k % 3] + '@rock', Math.cos(a) * .48, Math.sin(a) * .5 + .08, .02 + rnd(k + 4) * .1, rnd(k) * 6, 1.05, .9, 1]); } for (let k = 0; k < 7; k++) P.push([smoothBall(.05 + rnd(k + 9) * .09), '#857f73@rock', (rnd(k + 20) - .5) * 1.3, .02, .28 + rnd(k + 30) * .4]); P.push([smoothBall(.55), '#6f6a60@rock', 0, .28, -.42, 0, 1.25, .85, .8]); return merge(P); };
 const BEAST = {

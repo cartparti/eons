@@ -2,7 +2,7 @@
 // refugees starting again in the wild, and empty towns that crumble back into the ground.
 import { YEAR } from './config.js';
 import { WHY } from './society.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const HARD = { gentle: .35, natural: 1, harsh: 2 };
 export const FORTUNE = { gold: 'A golden age', rise: 'Growing rich', calm: 'Steady', lean: 'Hard times', bust: 'Ruin' };
 const CRASH = [

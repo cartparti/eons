@@ -1,6 +1,6 @@
 // Footprints: how much ground everything takes up, so nothing is built through anything else and every floor sits flush on level earth.
 import { N } from './config.js';
-const V = N + 1, clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
+const V = N + 1, clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b);
 // half width, how far it reaches behind, how far in front (steps and awnings included)
 const FOOT = { 'w:colossus': [1, 1, 1], 'w:liberty': [1, 1, 1], 'w:arch': [1.05, .52, .52], 'w:clock': [.56, .56, .56], 'w:spire': [.9, .9, .9], 'w:needle': [.55, .55, .55], 'w:pagoda': [1.18, 1.18, 1.18], house: [.9, .72, .94], hall: [1.65, 1.5, 1.72], shrine: [1.18, 1.05, 1.18], center: [1, 1, 1], farm: [.49, .49, .49], camp: [1.72, 1.6, 1.55], post: [1.26, 1, 1.32], jail: [.67, .55, .57], healer: [.54, .6, .64], brewery: [.72, .48, .52], bank: [.66, .54, .82], smith: [.76, .6, .78], armory: [.86, .6, .9], butcher: [.7, .62, .88], works: [.73, .57, .94], tavern: [.78, .64, .95], fishery: [.7, .55, .72], mill: [.8, .46, .65], waterworks: [.45, .45, .5], lumber: [.95, .6, .75], mine: [.8, .62, .95], park: [1.28, 1.28, 1.28], bath: [.92, .62, .92], lighthouse: [.44, .44, .5], library: [.95, .6, .98], court: [.98, .62, .98], observatory: [.62, .62, .85], playground: [.92, .85, .75], lab: [.92, .62, .75], mail: [.75, .52, .75], firehouse: [.82, .55, .75], museum: [1.05, .65, 1], greenhouse: [.92, .66, .78], stadium: [1.62, 1.42, 1.5], power: [1.1, .6, .75], field: [.52, .42, .5], ranch: [.72, .52, .62], orchard: [.42, .34, .4], coop: [.44, .34, .4], cookhouse: [.82, .52, 1.22], granary: [.78, .6, .7], smokehouse: [.62, .5, .66], bakery: [.78, .54, .98], restaurant: [.86, .56, 1.24], dairy: [.78, .56, .72], cannery: [1, .6, .74] }, SHOP = [.9, .72, .92], BIG = [1.42, 1.42, 1.62];
 export const footOf = k => FOOT[k] || (k.startsWith('w:') ? BIG : SHOP);
@@ -19,12 +19,14 @@ const STEEP = .55;
 export const stepRun = dy => Math.min(.6, .1 + dy * .85);
 const LEVEL = new Set(['mine', 'stadium', 'park', 'camp', 'post', 'power', 'greenhouse', 'fishery', 'jetty', 'outpost', 'cemetery', 'plaza']);
 export function rise(w, q) { let a = 1e9, b = -1e9; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const p = at(q, u / 2, v / 2), y = w.y(p[0], p[1]); if (y < a) a = y; if (y > b) b = y; } return [a, b]; }
+// the outline of a standing building, worked out once
+const BOXES = new WeakMap(), kept = b => { let e = BOXES.get(b); if (!e || e.x !== b.x || e.z !== b.z || e.f !== b.face || e.s !== b.sz || e.k !== b.kind) BOXES.set(b, e = { x: b.x, z: b.z, f: b.face, s: b.sz, k: b.kind, q: boxOf(b) }); return e.q; };
 export function grounding(Sim) {
   Object.assign(Sim.prototype, {
     // may this stand here without touching a building, a wall, a street, a statue or a grave
     clear(c, kind, x, z, face = 0, o = {}) {
       const w = this.world, B = box(kind, x, z, face, .07), farm = kind === 'farm';
-      for (const b of this.builds) if (b !== o.me && Math.abs(b.x - x) < 11 && Math.abs(b.z - z) < 11 && !(farm && b.kind === 'farm') && !o.over?.(b) && hit(B, boxOf(b))) return false;
+      const far = B.w + B.d; for (const b of this.builds) if (b !== o.me && Math.abs(b.x - x) < 11 && Math.abs(b.z - z) < 11 && !(farm && b.kind === 'farm')) { const q = kept(b), u = q.x - B.x, v = q.z - B.z, r = far + q.w + q.d; if (u * u + v * v < r * r && !o.over?.(b) && hit(B, q)) return false; }
       if (!o.me && !o.steep && !farm && kind !== 'mine') { const [lo, hi] = rise(w, B); if (hi - lo > (kind.startsWith('w:') ? 2.2 : 1)) return false; }
       const G = B.w + B.d > 3.2 ? GRID : RIM; if (!o.dry) for (const [u, v] of G) { if (kind === 'fishery' && v > 0) continue; const [a, b] = at(B, u, v); if (!w.dry(a | 0, b | 0) || w.th[w.tile(a, b)] < .12) return false; }
       for (const q of this.civs) { if (q.gone || hyp(q.x - x, q.z - z) > 26) continue; const P = this.plan(q), h = P.where(x - q.x, z - q.z); for (const [u, v] of G) { const [a, b] = at(B, u, v), e = P.where(a - q.x, b - q.z); if (e.ring !== h.ring || e.wall < .46) return false; }

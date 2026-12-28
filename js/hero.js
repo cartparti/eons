@@ -10,7 +10,7 @@ const COURT = {
   sorry: (n, s) => [`${n} says sorry`, `They hate it when the two of you fight. ${s}`, 'Make up', 'Stay angry'],
 };
 const QUIET = { gift: n => `${n} brought you something, for no reason at all.`, cold: n => `${n} feels you growing apart. Spend some time together.`, end: n => `${n} has left you.` };
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 const ICON = { act: '<path class="s" d="M7 12V6.500a1.700 1.700 0 0 1 3.400 0V11V4.700a1.700 1.700 0 0 1 3.400 0V11V6a1.700 1.700 0 0 1 3.400 0v8c0 4-2.200 6.500-5.700 6.500-3 0-4.300-1.200-5.900-4l-1.900-3.300c-.8-1.500 1-2.700 2.100-1.500z"/>', hit: '<path class="s" d="M4 4l12 12M4 4v4M4 4h4M20 4L8 16M20 4v4M20 4h-4M14 18l4-4M6 14l4 4M17 17l3 3M7 17l-3 3"/>', more: '<circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/>', eye: '<path fill-rule="evenodd" d="M12 5C6 5 2.500 9.500 1 12c1.500 2.500 5 7 11 7s9.500-4.500 11-7c-1.500-2.500-5-7-11-7zm0 11.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z"/>' };
 const svg = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 export class Hero {

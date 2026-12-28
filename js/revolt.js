@@ -2,7 +2,7 @@
 import { N, YEAR } from './config.js';
 import { is, him } from './lives.js';
 import { RULE } from './realm.js';
-const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const CHANT = ['Bread! Bread! Bread!', 'We built this town, not you!', 'Come out and face us!', 'No more!', 'Shame! Shame!', 'Whose town? OUR town!', 'My children are hungry!'];
 export function uprising(Realm, Society, Sim, EVENTS, DO) {
   Object.assign(EVENTS, { protest: ['Protest', ['rage', 'rage', 'cheer', 'talk']], vote: ['Vote', ['listen', 'talk', 'listen', 'rage']], fall: ['Judgement', ['rage', 'listen', 'rage', 'cheer']], praise: ['Day of thanks', ['cheer', 'dance', 'cheer', 'listen']] });

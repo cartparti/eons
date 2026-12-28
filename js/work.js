@@ -1,7 +1,7 @@
 // Work with a life of its own: tracking and killing game, fishing from the bank, and going after a dream.
 import { ANIMALS } from './config.js';
 import { is } from './lives.js';
-const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
+const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 export const TASKS = { hunt: 'Hunting', fish: 'Fishing', dream: 'Following a dream' };
 export function toil(Society) {
   Object.assign(Society.prototype, {
