@@ -15,6 +15,8 @@ export function hit(a, b) { // do two turned boxes overlap
 }
 const at = (q, u, v) => [q.x + u * q.w * q.c + v * q.d * q.s, q.z - u * q.w * q.s + v * q.d * q.c], RIM = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
 const GRID = []; for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) GRID.push([u / 3, v / 3]);
+const STEEP = .8;
+export const stepRun = dy => Math.min(.6, .1 + dy * .85);
 const LEVEL = new Set(['mine', 'stadium', 'park', 'camp', 'post', 'power', 'greenhouse', 'fishery', 'jetty', 'outpost', 'cemetery', 'plaza']);
 export function rise(w, q) { let a = 1e9, b = -1e9; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const p = at(q, u / 2, v / 2), y = w.y(p[0], p[1]); if (y < a) a = y; if (y > b) b = y; } return [a, b]; }
 export function grounding(Sim) {
@@ -41,10 +43,19 @@ export function grounding(Sim) {
       for (let j = Math.ceil(q.z - R); j <= q.z + R; j++) for (let i = Math.ceil(q.x - R); i <= q.x + R; i++) { if (i < 2 || j < 2 || i > N - 2 || j > N - 2) continue; const a = j * V + i; if (w.wl[a] > w.h[a] || d0(i, j) > -.7 && O.some(o => inside(o, i, j, .1)) || soft && O.some(o => inside(o, i, j, .6))) continue; const u = i - q.x, v = j - q.z, d = Math.max(Math.abs(u * q.c - v * q.s) - q.w, Math.abs(u * q.s + v * q.c) - q.d) - .72, f = d <= 0 ? 1 : 1 - d / spill; if (f <= 0) continue; const near = O.length && d > -.7 && O.some(o => inside(o, i, j, .72)); L.push([a, w.h[a] + (to - w.h[a]) * (near ? f * .55 : f)]); }
       return L;
     },
-    // nobody flattens a hillside for a house: it stands on posts or on a stone base. Only a very steep plot is eased a little, and wide open places are laid flat
+    // on flat or gently sloping land a building simply stands on the ground, which is smoothed under it. Only where the hill is truly steep does it get posts or a stone base
     levelSite() { },
-    slope(b) { return b.kind === 'hall' || b.kind === 'shrine' ? .3 : b.kind.startsWith('w:') || b.kind === 'farm' || b.kind === 'center' || LEVEL.has(b.kind) ? .05 : .46; },
-    settle(b) { const w = this.world, q = boxOf(b), [lo, hi] = rise(w, q), can = this.slope(b), ease = can > .1 ? 1 - can * .8 / (hi - lo) : 1; if (hi - lo <= Math.max(can, (b.flat || 0) + .08)) return false; let a = N, d = N, e = 0, f = 0; for (const [k, y] of this.bed(b, can > .1 ? .6 : 1.1, can > .1)) { const i = k % V, j = k / V | 0; w.h[k] += (y - w.h[k]) * ease; w.dug.add(k); a = Math.min(a, i); d = Math.min(d, j); e = Math.max(e, i); f = Math.max(f, j); } if (e) w.refresh(a - 1, d - 1, e + 1, f + 1); const r = rise(w, q); b.flat = Math.round((r[1] - r[0]) * 100) / 100; this.touch(b.x, b.z, 5.5); this.buildV++; return true; },
+    lifts(b) { return b.kind === 'house' || b.kind === 'hall' || b.kind === 'shrine' || !!b.trade && !LEVEL.has(b.kind) && !b.kind.startsWith('w:'); },
+    settle(b) {
+      const w = this.world, q = boxOf(b), [lo, hi] = rise(w, q), gap = hi - lo; if (gap <= Math.max(.05, (b.flat || 0) + .08)) return false; const up = gap > STEEP && this.lifts(b), ease = up ? 1 - .44 / gap : 1; let a = N, d = N, e = 0, f = 0;
+      for (const [k, y] of this.bed(b, up ? .6 : 1.1, up)) { const i = k % V, j = k / V | 0; w.h[k] += (y - w.h[k]) * ease; w.dug.add(k); a = Math.min(a, i); d = Math.min(d, j); e = Math.max(e, i); f = Math.max(f, j); } if (e) w.refresh(a - 1, d - 1, e + 1, f + 1); const r = rise(w, q); b.flat = Math.round((r[1] - r[0]) * 100) / 100; b.lift = up && b.flat > .2 ? 1 : 0; this.touch(b.x, b.z, 5.5); this.buildV++; return true;
+    },
+    // the floors that stand above the ground, tile by tile, with the steps that lead up to them
+    decks() {
+      if (this.dk0 && this.t - this.dkT < 1.5 && this.dkV === this.buildV) return this.dk0; this.dkT = this.t; this.dkV = this.buildV; const M = this.dk0 = new Map(), w = this.world; for (const b of this.builds) { if (!b.lift || b.done < .17) continue; const q = boxOf(b, -.05), y = rise(w, boxOf(b))[1], g = w.y(q.x + q.s * (q.d + .16), q.z + q.c * (q.d + .16)); q.y = y; q.run = y - g < .045 ? 0 : stepRun(y - g); const r = q.w + q.d + .7; for (let j = Math.floor(q.z - r); j <= q.z + r; j++) for (let i = Math.floor(q.x - r); i <= q.x + r; i++) if (w.inside(i, j)) { const k = j * N + i; (M.get(k) || M.set(k, []).get(k)).push(q); } } return M;
+    },
+    // how far above the soil somebody stands at this spot: on a deck, on its steps, or not at all
+    aloft(x, z) { const L = this.decks().get(this.world.tile(x, z)); if (!L) return 0; const g = this.world.y(x, z); let t = 0; for (const q of L) { const X = x - q.x, Z = z - q.z, u = Math.abs(X * q.c - Z * q.s), v = X * q.s + Z * q.c; if (u < q.w && Math.abs(v) < q.d) t = Math.max(t, q.y - g); else if (q.run && u < .2 && v >= q.d && v < q.d + q.run) t = Math.max(t, (q.y - g) * (1 - (v - q.d) / q.run)); } return t; },
     // a few finished buildings are checked each second; if the earth under one has moved, it is made level again
     footing(all) { let n = 0; const B = this.builds, m = all ? B.length : Math.min(B.length, 12); for (let k = 0; k < m; k++) { const b = B[(this.fi = ((this.fi || 0) + 1) % B.length)]; if (b.done > .03 && b.kind !== 'farm' && this.settle(b)) n++; if (!all && n > 1) break; } if (n) this.world.findRegions(); },
     // older worlds: move apart whatever was built into something else

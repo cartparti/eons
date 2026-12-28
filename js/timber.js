@@ -10,7 +10,7 @@ const R0 = so => so.R();
 const SAY = { fell: ['This one. Straight as an arrow.', 'Mind where it falls.', 'Older than my grandfather, this tree.', 'Listen. You can hear it creak.', 'My arms are made of wood too, by now.', 'Two more like this and we have a roof.'], down: ['Timber!', 'Stand clear!', 'There she goes!', 'Watch out below!'], plant: ['Grow tall, little one.', 'I will never sit in its shade. Someone will.', 'One cut, two planted.', 'Not too deep.', 'Come back in ten years.'], mine: ['Good stone, this.', 'Watch the roof beam.', 'I found a vein!', 'Dust in my teeth again.', 'Did you hear that? Nobody? Fine.', 'Deeper. The good stuff is always deeper.'] };
 export function timber(Sim, Society, DO) {
   const S0 = Sim.prototype, P = Society.prototype, old = { site: S0.site, town: P.town, end: P.end, save: S0.save, load: Sim.load };
-  Object.assign(DO, { fell: (p, q) => q.s === 'trim' ? 'Trimming a felled tree' : q.at ? 'Felling a tree' : 'Going to the forest to cut timber', plant: (p, q) => q.at ? 'Planting a young tree' : 'Going to replant the forest', construct: (p, q, S) => q.s === 'work' ? (S.builds?.find(b => b.id === q.b)?.done || 0) < .2 ? 'Laying the foundation' : 'Building' : q.s === 'load' ? 'Fetching building materials' : 'Carrying materials to the site', mine: (p, q) => q.s === 'in' ? 'Deep inside the mine' : q.at ? 'Breaking rock' : 'On the way to the mine' });
+  Object.assign(DO, { fell: (p, q) => q.s === 'trim' ? 'Trimming a felled tree' : q.at ? 'Felling a tree' : 'Going to the forest to cut timber', plant: (p, q) => q.at ? 'Planting a young tree' : 'Going to replant the forest', construct: (p, q, S) => q.s === 'work' ? (b => b?.lift && b.done < .2)(S.builds?.find(b => b.id === q.b)) ? 'Setting up supports' : 'Building' : q.s === 'load' ? 'Fetching building materials' : 'Carrying materials to the site', mine: (p, q) => q.s === 'in' ? 'Deep inside the mine' : q.at ? 'Breaking rock' : 'On the way to the mine' });
   Object.assign(S0, {
     // when every lot is taken the town spills outward: new homes stand beside the last ones, facing the way in
     suburb(c) {
@@ -31,9 +31,9 @@ export function timber(Sim, Society, DO) {
         if (v > bs && this.clear(c, kind, x, z, f)) { bs = v; b = [i, j, f, x, z]; }
       } return b;
     },
-    save() { const d = old.save.call(this); if (this.stumps?.size) d.stumps = [...this.stumps].map(([k, v]) => [k, ...v]); return d; },
+    save() { const d = old.save.call(this); d.lifts = this.builds.filter(b => b.lift).map(b => [b.id, b.flat]);  if (this.stumps?.size) d.stumps = [...this.stumps].map(([k, v]) => [k, ...v]); return d; },
   });
-  Sim.load = function (d) { const s = old.load.call(this, d); if (d.stumps) s.stumps = new Map(d.stumps.map(q => [q[0], [q[1], q[2]]])); s.stumpV = 1; return s; };
+  Sim.load = function (d) { const s = old.load.call(this, d); if (d.stumps) s.stumps = new Map(d.stumps.map(q => [q[0], [q[1], q[2]]])); s.stumpV = 1; { const L = new Map(d.lifts || []); for (const b of s.builds) if (L.has(b.id)) { b.flat = L.get(b.id); b.lift = 1; } else if (!d.lifts) b.flat = 0; } return s; };
   const done = (so, p) => { p.up = 0; p.hid = 0; so.end(p); }, home = (so, p, c, load) => { done(so, p); p.carry = load; const L = load[2] === 'log' && so.sim.builds.find(b => b.civ === c.id && b.kind === 'lumber' && b.done >= 1); if (L && hyp(L.x - p.x, L.z - p.z) < hyp(c.x - p.x, c.z - p.z) && so.sim.go(p, L.x + Math.sin(L.face) * 1.1, L.z + Math.cos(L.face) * 1.1, 'home', .4)) return; if (!so.sim.go(p, c.x + so.R() * 1.6 - .8, c.z + so.R() * 1.6 - .8, 'home', .4)) p.timer = 1; };
   Object.assign(P, {
     // pick a tree: near the lumber camp if there is one, grown, reachable, and not the last of its kind inside the town
