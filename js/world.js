@@ -79,25 +79,41 @@ export class World {
       if (st.length > 45 && deep > .8 && lvl < 16) { this.lakes++; for (const q of st) { this.wl[q] = lvl - .25; h[q] = Math.max(h[q], lvl - 3.2); } } else for (const q of st) h[q] = f[q]; }
     const acc = new Float32Array(S); for (let k = 0; k < S; k++) if (h[k] > 0) acc[k] = .7 + Math.min(1.6, h[k] * .06);
     for (let a = n - 1; a >= 0; a--) { const k = order[a]; if (down[k] >= 0) acc[down[k]] += acc[k]; }
+    const grand = this.opts?.riv > 1, open = this.ocean(), sea0 = new Uint8Array(S), lvAt = new Float32Array(S).fill(-1); for (let k = 0; k < S; k++) if (h[k] <= 0) sea0[k] = 1;
     const lake = new Uint8Array(S); for (let k = 0; k < S; k++) lake[k] = this.wl[k] > -50 ? 1 : 0;
     const need = this.G?.need || 640, used = new Uint8Array(S), heads = []; for (let k = 0; k < S; k++) if (h[k] > 0 && acc[k] >= need) { let head = true; for (const d of D) if (down[k + d] === k && acc[k + d] >= need) { head = false; break; } if (head) heads.push(k); }
     const reach = k => { let l = 0; while (k >= 0 && h[k] > 0) { l++; k = down[k]; } return l; }; heads.sort((a, b) => reach(b) - reach(a)); this.rivers = [];
     const cut = new Float32Array(S).fill(99), levee = new Float32Array(S).fill(-99), nearest = new Float32Array(S).fill(99);
     for (const head of heads) {
       let p = [], k = head; while (k >= 0) { p.push([k % V, k / V | 0, Math.max(.03, f[k] - .25), acc[k]]); if (used[k] || h[k] <= 0) { k = down[k]; if (k >= 0) p.push([k % V, k / V | 0, Math.max(.03, f[k] - .25), acc[k]]); break; } used[k] = 1; k = down[k]; }
-      if (p.length < 14) continue; for (let t = 0; t < 7; t++) p = p.map((q, a) => a && a < p.length - 1 ? [(p[a - 1][0] + q[0] * 2 + p[a + 1][0]) / 4, (p[a - 1][1] + q[1] * 2 + p[a + 1][1]) / 4, q[2], q[3]] : q);
+      if (p.length < 14) continue; const last = p[p.length - 1], tip = last[1] * V + last[0], mouth = sea0[tip]; if (mouth) { const way = this.outlet(tip, open, sea0); for (const q of way) p.push([q % V, q / V | 0, .0001, last[3]]); }
+      if (grand) { // the lower course runs wide and gentle, so boats can come up it
+        let l = mouth ? .03 : lvAt[tip] >= 0 ? lvAt[tip] : last[2]; for (let a = p.length - 1; a >= 0; a--) { const q = p[a], n = p[a + 1]; if (n) l += .055 * Math.hypot(n[0] - q[0], n[1] - q[1]); l = q[2] = lake[q[1] * V + q[0]] ? q[2] : Math.min(q[2], Math.max(l, q[2] - 1.7)); }
+        for (const q of p) lvAt[q[1] * V + q[0]] = q[2]; }
+      for (let t = 0; t < 7; t++) p = p.map((q, a) => a && a < p.length - 1 ? [(p[a - 1][0] + q[0] * 2 + p[a + 1][0]) / 4, (p[a - 1][1] + q[1] * 2 + p[a + 1][1]) / 4, q[2], q[3]] : q);
       this.rivers.push(p.length); let lvl = 99;
       for (let a = 0; a < p.length - 1; a++) for (let u = 0; u < 1; u += .5) {
-        const A = p[a], B = p[a + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u; lvl = Math.min(lvl, A[2] + (B[2] - A[2]) * u); const w = clamp(.95 + Math.sqrt(A[3] / need) * .52, 1, 3.6), dep = .4 + w * .13, len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, R = w + 8;
+        const A = p[a], B = p[a + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u; lvl = Math.min(lvl, A[2] + (B[2] - A[2]) * u); const gulf = mouth ? Math.max(0, 1 - (p.length - a) / 26) : 0, w = grand ? clamp(1.05 + Math.sqrt(A[3] / need) * .78, 1.4, 4) * Math.min(1, .55 + a / 30) + gulf * 1.5 : Math.max(clamp(.95 + Math.sqrt(A[3] / need) * .52, 1, 3.6), gulf * 2.1), dep = (lvl > .25 ? .7 : .58) * Math.min(1, w / 1.5), len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, R = w + 8;
         for (let j = Math.max(1, Math.ceil(z - R)); j <= Math.min(N - 1, z + R); j++) for (let i = Math.max(1, Math.ceil(x - R)); i <= Math.min(N - 1, x + R); i++) {
-          const d = Math.hypot(i - x, j - z); if (d > R) continue; const q = j * V + i, o = d - w, top = o < 0 ? lvl - dep * (1 - d * d / (w * w)) : lvl + .12 + o * .16 + o * o * .1; if (top < cut[q]) cut[q] = top;
-          if (o < nearest[q] && o < 2.6) { nearest[q] = o; if (h[q] > -.5) { if (!lake[q]) this.wl[q] = lvl; this.flow[q * 2] = (B[0] - A[0]) / len; this.flow[q * 2 + 1] = (B[1] - A[1]) / len; } if (o > 0) levee[q] = lvl + .1 + o * .1; else levee[q] = -99; }
+          const d = Math.hypot(i - x, j - z); if (d > R) continue; const q = j * V + i, o = d - w, top = o < 0 ? lvl - dep * (1 - (d / w) ** 4) : lvl + .12 + o * .16 + o * o * .1; if (top < cut[q]) cut[q] = top;
+          if (o < nearest[q] && o < 2.6) { nearest[q] = o; if (h[q] > -.5) { if (!lake[q] && !(sea0[q] && lvl < .12)) this.wl[q] = lvl; this.flow[q * 2] = (B[0] - A[0]) / len; this.flow[q * 2 + 1] = (B[1] - A[1]) / len; } if (o > 0 && !sea0[q] && !(mouth && lvl < .05)) levee[q] = lvl + .1 + o * .1; else levee[q] = -99; }
         }
       }
     }
     for (let k = 0; k < S; k++) { if (cut[k] < h[k]) h[k] = cut[k]; if (levee[k] > h[k] && nearest[k] > 0 && !lake[k]) h[k] = levee[k]; }
     // carry lake surfaces a little under their shores so the water always meets the land
     for (let t = 0; t < 2; t++) { const old = this.wl.slice(); for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) { const k = j * V + i; if (old[k] < -50) { let b = -99; for (const d of D) b = Math.max(b, old[k + d]); if (b > -50 && b < h[k] + .4) this.wl[k] = b; } } }
+  }
+  // which corners belong to the open sea, not to a pool cut off from it
+  ocean() {
+    const h = this.h, S = V * V, O = new Uint8Array(S), st = []; for (let i = 0; i < V; i++) for (const k of [i, (V - 1) * V + i, i * V, i * V + V - 1]) if (h[k] <= -.3 && !O[k]) { O[k] = 1; st.push(k); }
+    while (st.length) { const k = st.pop(), i = k % V, j = k / V | 0; for (const d of [1, -1, V, -V]) { if (d === 1 && i === N || d === -1 && !i || d === V && j === N || d === -V && !j) continue; const q = k + d; if (!O[q] && h[q] <= -.3) { O[q] = 1; st.push(q); } } } return O;
+  }
+  // from where a river meets salt water, the easiest way on to where the sea is deep enough for a boat
+  outlet(from, open, sea0) {
+    const h = this.h, best = new Map([[from, 0]]), back = new Map(), heap = new Heap(60000); heap.push(0, from); let n = 0; const done = new Set();
+    while (heap.n && n++ < 6000) { const k = heap.pop(), c = best.get(k); if (done.has(k)) continue; done.add(k); if (open[k] && h[k] < -1) { const L = []; for (let q = k; q !== from; q = back.get(q)) L.push(q); return L.reverse(); } const i = k % V, j = k / V | 0; if (i < 2 || j < 2 || i > N - 2 || j > N - 2) continue;
+      for (const d of [1, -1, V, -V, V + 1, V - 1, 1 - V, -V - 1]) { const q = k + d, v = c + (Math.abs(d) === 1 || Math.abs(d) === V ? 1 : 1.41) * (1 + (h[q] > 0 ? 3 + h[q] * 6 : h[q] > -.6 ? .4 : 0)); if (v < 60 && v < (best.get(q) ?? 1e9)) { best.set(q, v); back.set(q, k); heap.push(v, q); } } } return [];
   }
   refresh(i0, j0, i1, j1) {
     const h = this.h, wl = this.wl;

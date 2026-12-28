@@ -72,11 +72,11 @@ export function water(river) {
       ${river ? `float fl=clamp(length(vF.xy),0.,1.);vec2 fd=fl>.05?vF.xy/max(fl,.01):vec2(0.);float ph=fract(uT*.22),ph2=fract(uT*.22+.5),w=abs(ph*2.-1.);vec2 sp=fd*(1.6+vF.z*4.);vec4 a=texture2D(uNoise,p*.23-sp*ph),b=texture2D(uNoise,p*.23+.37-sp*ph2);vec4 n=mix(a,b,w);vec2 rp=(n.rg-.5)*(.5+vF.z)+(texture2D(uNoise,p*.09+uT*.012).rg-.5)*.4;`
       : `vec4 n=texture2D(uNoise,p*.07+vec2(uT*.011,uT*.007)),b=texture2D(uNoise,p*.19-vec2(uT*.017,-uT*.013)),big=texture2D(uNoise,p*.013+uT*.0021);vec2 rp=((n.rg-.5)*.7+(b.rg-.5)*.55)*(1.-far*.55)+(big.rg-.5)*.35;`}
       vec3 Nn=normalize(vec3(rp.x,1.15,rp.y));float fr=.025+.975*pow(1.-max(dot(Nn,V),0.),5.);float sh=cloudShade(vWP);vec3 R=reflect(-V,Nn);R.y=abs(R.y);
-      vec3 shallow=${river ? 'vec3(.2,.5,.47)' : 'vec3(.12,.56,.55)'},deep=${river ? 'vec3(.025,.17,.21)' : 'vec3(.008,.115,.2)'};float k=1.-exp(-dep*${river ? '1.5' : '.62'});float lum=dot(uSunCol,vec3(.3))*max(uSun.y,.15)*.55*mix(.55,1.,sh)+.16*(1.-uNight)+.03;
+      ${river ? 'float salt=smoothstep(.55,.03,vWP.y);' : ''}vec3 shallow=${river ? 'mix(vec3(.2,.5,.47),vec3(.12,.56,.55),salt)' : 'vec3(.12,.56,.55)'},deep=${river ? 'mix(vec3(.025,.17,.21),vec3(.008,.115,.2),salt)' : 'vec3(.008,.115,.2)'};float k=1.-exp(-dep*${river ? 'mix(1.5,.62,salt)' : '.62'});float lum=dot(uSunCol,vec3(.3))*max(uSun.y,.15)*.55*mix(.55,1.,sh)+.16*(1.-uNight)+.03;
       vec3 body=mix(shallow,deep,k)*lum*1.35;vec3 sky=skyColor(R)*mix(.7,1.,sh);vec3 c=mix(body,sky,fr);
       float gl=pow(max(dot(R,uSun),0.),${river ? '180.' : '240.'})*(1.-uGloom);c+=uSunCol*gl*mix(3.,.5,far)*sh;
       float alpha=clamp(max(k*1.15+.12,fr),0.,.97);
-      ${river ? 'float foam=smoothstep(.6,.85,n.a+vF.z*.55)*fl*(.14+vF.z*1.1)+smoothstep(.14,.02,dep)*.3*smoothstep(.35,.7,n.b);' : `float wv=sin(dep*7.5+uT*1.15+n.b*5.+big.b*9.)*.5+.5;float foam=smoothstep(.95,.1,dep)*smoothstep(.62,.95,wv*.75+b.a*.42)+smoothstep(.2,.0,dep)*.65;foam*=1.-far*.35;foam+=smoothstep(.79,.9,n.b*.5+b.a*.5)*.18*(1.-far)*smoothstep(.5,3.,dep);`}
+      ${river ? 'float foam=smoothstep(.6,.85,n.a+vF.z*.55)*fl*(.14+vF.z*1.1)+smoothstep(.14,.02,dep)*.3*smoothstep(.35,.7,n.b);foam*=1.-salt*.8;' : `float wv=sin(dep*7.5+uT*1.15+n.b*5.+big.b*9.)*.5+.5;float foam=smoothstep(.95,.1,dep)*smoothstep(.62,.95,wv*.75+b.a*.42)+smoothstep(.2,.0,dep)*.65;foam*=1.-far*.35;foam+=smoothstep(.79,.9,n.b*.5+b.a*.5)*.18*(1.-far)*smoothstep(.5,3.,dep);`}
       foam=clamp(foam,0.,.92);c=mix(c,vec3(.95,.98,1.)*(lum*1.5+.05),foam);alpha=max(alpha,foam*.95)*smoothstep(0.,.05,dep);gl_FragColor=vec4(haze(c,vWP),alpha);${END}}` });
 }
 export function skyDome() {

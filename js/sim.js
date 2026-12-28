@@ -56,7 +56,7 @@ const sparse2 = t => { const o = []; let v = t[0], n = 0; for (const x of t) { i
 const ROAD = new Set(['travel', 'pilgrim', 'voyage', 'migrate', 'resupply']);
 export class Sim {
   constructor(seed, fresh = true, tribes = 4, opts = {}, world) {
-    this.seed = seed; this.opts = opts; this.world = world || new World(seed, opts); this.rand = Math.random;
+    this.seed = seed; if (fresh && opts) opts.riv = 2; this.opts = opts; this.world = world || new World(seed, opts); this.rand = Math.random;
     this.t = 0; this.twisters = []; this.civs = []; this.people = []; this.builds = []; this.log = []; this.fx = [];
     this.next = 1; this.slow = 0; this.weather = new Weather(this); this.fauna = new Fauna(this); this.terrainV = 1; this.buildV = 1; this.stats = { born: 0, died: 0, answered: 0 }; this.byId = new Map(); this.terr = new Uint16Array(TN * TN); this.terrV = 0; this.moments = []; this.ruins = []; this.roads = []; this.roadV = 0; this.society = new Society(this); this.lives = new Lives(this); this.realm = new Realm(this); this.war = new War(this);
     if (fresh) { this.fauna.populate(); this.weather.populate(); const r = rng(seed + 11); if (tribes) for (const s of this.startSpots(tribes, r)) this.band(s[0], s[1], true); this.note('The world is wild and empty of people.'); }
