@@ -28,7 +28,7 @@ export const BUILD = {
   croc:     { L: .72, G: .12, H: .05, N: .06, U: 0, S: .085, k: .85, m: 2.7, t: .55, r: 1.1, c: '#55683d', b: '#b7b184', leg: '#4c5d37', foot: 'paw', skin: 'scale' },
 };
 const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-function beast(id) {
+export function beast(id) {
   const q = BUILD[id], { L, G, H, N, U, S } = q, sk = '@' + (q.skin || (id === 'elephant' ? 'wrinkle' : 'fur')), P = [], add = (...a) => P.push(a), both = f => { f(-1); f(1); }, y0 = H + G * .72, croc = id === 'croc', dark = '#1a1310';
   const hump = id === 'bison' ? .5 : id === 'moose' ? .3 : id === 'bear' ? .16 : id === 'boar' ? .2 : 0, tuck = { wolf: .2, fox: .2, zebra: .06, gazelle: .16, deer: .1, horse: .08, lion: .14, tiger: .14 }[id] || 0, wx = croc ? 1.25 : id === 'rabbit' ? .9 : .82, wy = croc ? .72 : 1, cat = id === 'lion' || id === 'tiger';
   // the coat: darker along the back, pale underneath, with each animal's own markings

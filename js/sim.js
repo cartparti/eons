@@ -1,4 +1,8 @@
 import { annals } from './annals.js';
+import { legends } from './legends.js';
+import { dynasties } from './dynasty.js';
+import { bazaars } from './bazaar.js';
+import { folkways } from './ways.js';
 import { travels } from './travel.js';
 import { roads } from './roads.js';
 import { genetics } from './genes.js';
@@ -68,7 +72,7 @@ export class Sim {
   get winter() { return Math.pow(Math.max(0, Math.cos((this.season - .875) * 6.2832)), 1.3); }
   get year() { return 1 + (this.y0 || 0) + Math.floor(this.t / YEAR); }
   // something worth watching, for the roaming camera
-  moment(kind, x, z, worth, text, who) { this.moments.push({ kind, x, z, worth, text, who, t: this.t }); if (this.moments.length > 24) this.moments.shift(); }
+  moment(kind, x, z, worth, text, who) { this.moments.push({ kind, x, z, worth, text, who, t: this.t }); if (this.moments.length > 40) this.moments.shift(); }
   note(text, civ, x, z, mood) { const e = { y: this.year, text, civ: civ ? civ.id : 0, x, z, mood }; this.log.push(e); if (this.log.length > 150) this.log.shift(); this.fx.push({ kind: 'news', ...e }); }
   name(c) { return word(c.culture, this.rand, this.rand() < .25 ? 3 : 2); }
 
@@ -387,4 +391,4 @@ export class Sim {
     s.people = d.people.map(p => new Person({ id: p[0], civ: p[1], name: p[2], x: p[3], z: p[4], age: p[5], life: p[6], hp: p[7], sick: p[8], faith: p[9], guard: !!p[10], me: p[11], job: 'idle', timer: Math.random() * 2, path: null, carry: null, goal: null })); for (const p of s.people) s.byId.set(p.id, p); for (const c of s.civs) { if (c.walls === undefined) { c.walls = [0, 0]; c.turn = c.turn || 0; } if (!c.culture.plan) c.culture.plan = 'ring'; } for (const p of s.people) if (!p.me) s.lives.soul(p); if (d.terr) unsparse2(d.terr, s.terr); else for (const c of s.civs) if (!c.gone) s.terr[(c.z / G | 0) * TN + (c.x / G | 0)] = c.id; s.ruins = d.ruins || []; s.war.load(d.war); if (!d.tidy) { s.tidy(); s.footing(1); } for (const b of s.builds) s.shade(b, 1); s.blockWalls(); return s;
   }
 }
-grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO); timber(Sim, Society, DO); elections(Realm, Society, Sim, EVENTS, DO); births(Sim, Lives, Society, DO); treks(Sim, Society, DO); annals(Sim, Lives); roadside(Sim, War, Society); happenings(Sim, Society, DO); wildlife(Sim, Fauna);
+grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO); timber(Sim, Society, DO); elections(Realm, Society, Sim, EVENTS, DO); births(Sim, Lives, Society, DO); treks(Sim, Society, DO); annals(Sim, Lives); roadside(Sim, War, Society); happenings(Sim, Society, DO); wildlife(Sim, Fauna); legends(Sim, War, Society, EVENTS, DO); folkways(Sim, War, Society, Lives, EVENTS); bazaars(Sim, War, Society, DO); dynasties(Sim, War, Society, Lives, DO);
