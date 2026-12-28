@@ -88,6 +88,7 @@ export const POWERS = [
   { id: 'soak', tab: 'nature', name: 'Fertile soil', radius: 5, brush: true, hint: 'Rich wet earth. Fields and forests grow faster' },
   ...ANIMALS.map(a => ({ id: 'a:' + a.id, tab: 'animals', name: a.name, radius: 3, hint: `Release a ${a.herd > 1 ? 'group' : 'lone animal'}. At home in ${a.home.map(h => BIOMES.find(b => b.id === h).name.toLowerCase()).join(', ')}` })),
   { id: 'people', tab: 'people', name: 'New people', radius: 4, hint: 'Start a civilization. The land shapes who they become' },
+  { id: 'person', tab: 'people', name: 'Your person', radius: 2, hint: 'Make somebody yourself. They join the nearest people' },
   { id: 'settle', tab: 'people', name: 'Add settlers', radius: 9, hint: 'Eight newcomers join the nearest village' },
   { id: 'bounty', tab: 'people', name: 'Harvest', radius: 9, hint: 'Fill the nearest stores with food' },
   { id: 'heal', tab: 'people', name: 'Heal', radius: 6, hint: 'Cure the sick and wounded' },

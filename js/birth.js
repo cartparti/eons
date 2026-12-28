@@ -17,8 +17,8 @@ export function births(Sim, Lives, Society, DO) {
   Object.assign(DO, { labour: (p, q) => q.s === 'go' ? 'Going to lie down: the baby is coming' : q.s === 'lie' ? 'Giving birth' : 'Holding her newborn child', attend: (p, q, S) => `${q.i ? 'Holding the hand of' : 'Helping'} ${S.byId.get(q.id)?.name || 'a mother'}${q.i ? '' : ' give birth'}` });
   // a couple learn that a child is coming
   L0.birth = function (c, F) {
-    const S = this.sim, R = this.R, L = F.filter(p => p.me.sex && p.age >= 18 && p.age < 45 && !p.me.due && !p.army && !p.mission && !p.down && (p.me.mate || p.me.widow || R() < .3) && !(p.me.last > S.t - YEAR * .95)); if (!L.length) return null; { const n = F.filter(p => p.me.due).length; if (n > F.length * .12 || c.pop + n >= c.room) return null; }
-    const m = pickOf(L, R), d = m.me.mate && S.byId.get(m.me.mate[0]); m.me.due = Math.round(S.t + TERM * (.9 + R() * .2)); m.me.sire = d?.id || 0; m.guard = m.guard && m.me.craft === 'warrior' ? m.guard : false; this.feel(m, 'I am going to have a child', .3); if (d) { this.feel(d, `${m.name} is with child. I am going to be a father`, .3); if (hyp(d.x - m.x, d.z - m.z) < 6) this.say(d, 'Really? Truly? Oh, come here.', 6); } return null;
+    const S = this.sim, R = this.R, L = F.filter(p => p.me.sex && p.age >= 18 && p.age < 45 && !p.me.due && !p.army && !p.mission && !p.down && this.ready(p) && !(p.me.last > S.t - YEAR * (c.pop < 45 ? .5 : .9))); if (!L.length) return null; { const n = F.filter(p => p.me.due).length; if (n > F.length * (c.pop < 45 ? .2 : .13) || c.pop + n >= c.room) return null; }
+    const m = pickOf(L, R), d = this.loved(m); m.me.due = Math.round(S.t + TERM * (.9 + R() * .2)); m.me.sire = d?.id || 0; m.guard = m.guard && m.me.craft === 'warrior' ? m.guard : false; this.feel(m, 'I am going to have a child', .3); if (d) { this.feel(d, `${m.name} is with child. I am going to be a father`, .3); if (hyp(d.x - m.x, d.z - m.z) < 6) this.say(d, 'Really? Truly? Oh, come here.', 6); } return null;
   };
   // the child itself
   L0.deliver = function (m) {

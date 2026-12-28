@@ -16,7 +16,7 @@ export const RULE = {
 export const LATE = { elders: 'Head of the Council', chief: 'Governor', speaker: 'President', dictator: 'Dictator', guild: 'Chairman of the League' };
 export class Realm {
   constructor(sim) { this.sim = sim; }
-  title(c, p) { return p ? c.age >= 5 && LATE[c.gov.kind] || RULE[c.gov.kind].t[p.me.sex] : ''; }
+  title(c, p) { return p && c?.gov ? c.age >= 5 && LATE[c.gov.kind] || RULE[c.gov.kind].t[p.me.sex] : ''; }
   ruler(c) { return c.gov && this.sim.byId.get(c.gov.id); }
   start(c) { const R = this.sim.rand; if (!c.mind) c.mind = { war: R(), holy: R(), free: R(), gold: R(), kin: R(), wit: .75 + R() * .6 }; if (!c.gov) { c.gov = { kind: this.choose(c), id: 0, since: this.sim.year, trust: .6, next: 0 }; } }
   choose(c, not) { const m = c.mind, R = this.sim.rand, v = { elders: .5 + m.kin * .5 - c.age * .15, chief: .4 + m.war * .6 - c.age * .12, mother: .1 + m.kin, crown: .3 + c.age * .2 + (1 - m.free) * .6, speaker: m.free * 1.4 - .2, temple: m.holy * 1.3 - .15, dictator: m.war * .9 - m.free * .5, guild: m.gold * 1.4 - .3 }; if (c.age > 4) { v.crown -= .7; v.elders -= .3; v.chief -= .5; v.mother -= .4; v.temple -= .3; } for (const q of this.sim.civs) if (q !== c && !q.gone && q.gov) v[q.gov.kind] -= .3; for (const k in v) v[k] = RULE[k].from > c.age || k === not ? -9 : v[k] + R() * .5; return best(Object.keys(v), k => v[k]); }

@@ -1,0 +1,69 @@
+// Weapon smiths. Every blade has a maker. They work ore and wood into arms for the town, take orders from people with coin,
+// sell what is left over to other towns, and once in a while make something good enough to deserve a name.
+import { YEAR } from './config.js';
+import { is } from './lives.js';
+const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], low = s => s.toLowerCase(), an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + low(s), r1 = v => Math.round(v * 10) / 10;
+export const ARMS = [['Flint knife', 'Stone axe', 'Bone spear'], ['Copper axe', 'Bronze dagger', 'Bronze spear'], ['Bronze sword', 'War club', 'Long spear'], ['Iron sword', 'War axe', 'Hunting bow'], ['Steel longsword', 'Halberd', 'Crossbow'], ['Cavalry saber', 'Rifle', 'Dueling pistol'], ['Bolt rifle', 'Revolver', 'Trench knife'], ['Combat rifle', 'Service pistol', 'Combat knife']];
+export const GRADE = ['', 'Plain', 'Good', 'Fine', 'Masterwork'];
+const FIRST = ['Storm', 'Night', 'Wolf', 'Raven', 'Iron', 'Widow', 'Frost', 'Ember', 'Oath', 'Thorn', 'Grave', 'Sun', 'Bitter', 'Silent', 'King', 'Red'], LAST = ['bite', 'song', 'fang', 'breaker', 'maker', 'keeper', 'whisper', 'fall', 'edge', 'bane', 'light', 'wake'];
+export const armText = a => a ? `${a.nm ? `${a.nm}, ` : ''}${a.nm ? 'a ' : ''}${a.nm ? low(GRADE[a.q]) : GRADE[a.q]} ${low(a.n)}` : '';
+const SAY = { hammer: ['Hotter. It has to sing.', 'Hold still, you stubborn lump.', 'One more fold. Then one more.', 'My ears have been ringing since spring.'], done: ['There. Try not to lose it.', 'Sharp enough to shave with. Do not shave with it.', 'That one is good. That one is really good.'], fine: ['I will never make a better one.', 'Look at that. LOOK at that.', 'This one gets a name.'], buy: ['I want one that will still cut when I am old.', 'What does the good one cost?', 'Something with weight to it.'], got: ['Now that is a weapon.', 'Oh, she is beautiful.', 'Nobody will laugh at me now.'] };
+export function forges(Sim, War, Society, DO, CIVIC, GOODS) {
+  const S0 = Sim.prototype, P = Society.prototype, W = War.prototype, old = { town: P.town, provision: W.provision, raise: W.raise, disband: W.disband, die: S0.die, around: S0.around, deed: S0.deed, finish: S0.finish, trading: S0.trading };
+  Object.assign(DO, { forge: (p, q) => q.s === 'go' ? 'Going to the forge' : q.s === 'store' ? 'Putting a finished weapon on the rack' : `Making ${q.a ? `${an(q.a)}` : 'a weapon'}`, buyarm: (p, q, S) => q.at ? 'Choosing a weapon' : 'Going to the weaponsmith' });
+  Object.assign(S0, {
+    forgeOf(c) { return this.builds.find(b => b.civ === c.id && b.kind === 'armory' && b.done >= 1 && !b.burnt); },
+    rack(c) { return c.arms || (c.arms = { n: 0, q: 1, made: 0, log: [] }); },
+    // how many weapons a town would like to have lying ready
+    armsWant(c) { const g = this.folk(c).filter(p => p.guard).length, war = this.war.foes(c).length; return Math.round(4 + g * (war ? 2 : 1.2) + (c.pop || 0) * .06); },
+    // what comes off the anvil: the hand, the ore, and luck
+    smithing(p, c, extra = 0) {
+      const R = this.rand, m = p.me, s = Math.min(1, (m.forged || 0) / 26) * .5 + (is(p, 'hard-working') ? .12 : 0) + (is(p, 'stubborn') || is(p, 'dreamy') ? .06 : 0) - (is(p, 'lazy') ? .12 : 0) + ((c.mk?.s?.iron || 0) > 1 || (c.ore || 0) > 1 ? .1 : 0) + extra + R() * .62, q = s > 1.05 ? 4 : s > .72 ? 3 : s > .36 ? 2 : 1, a = { n: pickOf(ARMS[c.age], R), q, a: c.age, by: p.name, y: this.year }; m.forged = (m.forged || 0) + 1;
+      if (q === 4) { a.nm = pickOf(FIRST, R) + pickOf(LAST, R); this.rack(c).log.unshift([this.year, `${a.nm}, ${an(a.n)} by ${p.name}`]); c.arms.log.length = Math.min(6, c.arms.log.length); this.lives.log(p, `Made ${a.nm}, ${an(a.n)} people talk about`); this.lives.feel(p, `I made ${a.nm}. If I never do anything else, I did that`, .4); this.note(`${p.name} of ${c.name} finishes ${an(a.n)} so fine it gets a name: ${a.nm}.`, c, p.x, p.z, 'tech'); }
+      return a;
+    },
+    finish(p, c) { if (p.job === 'shop' && p.me.craft === 'weaponsmith' && c.stone > 3) { c.stone -= .5; this.stow(c, this.smithing(p, c)); } return old.finish.call(this, p, c); },
+    stow(c, a, n = 1) { const k = this.rack(c); k.q = r1((k.q * k.n + a.q * n) / (k.n + n)); k.n += n; k.made += n; },
+    arm(p, a) { const was = p.me.arm; p.me.arm = a; if (a.q > 2) this.lives.log(p, `Got ${a.nm ? a.nm : `${an(GRADE[a.q])} ${low(a.n)}`}, made by ${a.by}`); return was; },
+    // a good weapon outlives its owner
+    die(p, ...r) { const a = p.me?.arm, c = this.civ(p.civ), out = old.die.call(this, p, ...r); if (a?.q > 2 && c && !this.byId.has(p.id)) { const h = (p.me.kids || []).map(k => this.byId.get(k[0])).filter(k => k && k.age > 11 && !(k.me.arm?.q >= a.q)).sort((x, y) => y.age - x.age)[0]; if (h) { h.me.arm = { ...a, of: p.name }; this.lives.log(h, `Inherited ${a.nm || `${an(a.n)}`} from ${p.name}`); this.lives.feel(h, `${p.name}'s ${low(a.n)} is mine now. It is heavier than I thought`, .05); } } return out; },
+    trading(c) {
+      const m = this.shelf(c), k = c.arms, f = this.forgeOf(c); if (k && f && k.n > this.armsWant(c) * 1.2 && !this.society.danger(c) && !this.war.foes(c).length) { m.s.arms = Math.round(((m.s.arms || 0) + 1.5) * 100) / 100; k.n--; } else if (!f && m.s.arms > 1 && c.age && (k?.n || 0) < this.armsWant(c)) { m.s.arms -= 1; this.stow(c, { q: 2 }); k && k.made--; }
+      old.trading.call(this, c); if (f && m.p.arms && !m.made.includes('arms')) { m.made.push('arms'); m.met.arms = m.met.arms || this.year; }
+    },
+    around(p) { const o = old.around.call(this, p); if (p.deep) return o; const c = this.civ(p.civ); for (const b of this.builds) if (b.kind === 'armory' && b.done >= 1 && hyp(b.x - p.x, b.z - p.z) < 1.55) { const d = hyp(b.x - p.x, b.z - p.z) - .3; if (b.civ === c?.id) o.push([d - .05, 'forge', 'Work at the forge', b]); o.push([d, 'buyarm', 'Buy a weapon', b]); } return o.sort((a, b) => a[0] - b[0]); },
+    deed(p, k, v) {
+      if (k !== 'forge' && k !== 'buyarm') return old.deed.call(this, p, k, v); const c = this.civ(p.civ), so = this.society, L = this.lives, R = this.rand; if (p.army || p.mission) return 'You are with the army now.'; if (p.age < 14) return 'You are too young for that.'; const begin = (say, anim, len, end, every) => { if (p.plot?.k !== 'self') { if (p.plot) so.end(p); so.begin(p, { k: 'self' }); } p.plot.do = { say, anim, len, end, every, t: 0, n: 0 }; p.dir = Math.atan2(v.x - p.x, v.z - p.z); return ''; };
+      if (k === 'buyarm') { const t = this.civ(v.civ), g = p.me.gold || 0, cost = 8; if (g < cost) return `A good weapon costs ${cost} gold.`; return begin('Choosing a weapon', 'point', 4, () => { p.me.gold = Math.max(0, (p.me.gold || 0) - cost); const s = this.folk(t).filter(q => q.me.craft === 'weaponsmith').sort((a, b) => (b.me.forged || 0) - (a.me.forged || 0))[0] || { name: 'a smith', me: { forged: 8 }, x: p.x, z: p.z }, a = { n: pickOf(ARMS[t.age], R), q: R() < .25 + Math.min(.3, (s.me.forged || 0) * .01) ? 3 : 2, a: t.age, by: s.name, y: this.year }; this.arm(p, a); L.say(p, pickOf(SAY.got, R), 4); this.tell?.(p, `You carry ${an(GRADE[a.q])} ${low(a.n)} now, made by ${a.by}.`); }); }
+      if (c.stone < 1 || c.wood < 1) return 'There is no stone or wood left to work with.'; return begin('Working the forge', 'hammer', 10, () => { c.stone -= 1; c.wood -= .6; if (c.ore > 1) c.ore -= .5; const a = this.smithing(p, c, .04), best = !p.me.arm || a.q > p.me.arm.q || a.q === p.me.arm.q && a.a > p.me.arm.a; L.say(p, pickOf(a.q > 3 ? SAY.fine : SAY.done, R), 5); if (best) { this.arm(p, a); this.tell?.(p, `You made ${a.nm ? `${a.nm}, a` : 'a'} ${low(GRADE[a.q])} ${low(a.n)}, and it is yours.`); } else { this.stow(c, a); const g = a.q * 1.5; p.me.gold = (p.me.gold || 0) + g; this.fx.push({ kind: 'earn', v: g }); this.tell?.(p, `A ${low(GRADE[a.q])} ${low(a.n)}. The town pays you ${g} gold for it.`); } }, () => { this.fx.push({ kind: 'spark', x: (p.x * 2 + v.x) / 3, z: (p.z * 2 + v.z) / 3 }); return 0; });
+    },
+    tell(p, t) { if (p.id === this.me) this.fx.push({ kind: 'you', text: t }); },
+  });
+  Object.assign(W, {
+    // the town's own racks arm its army
+    provision(c, n, short = 1) { const S = this.sim, K = old.provision.call(this, c, n, short), k = c.arms; if (!(k?.n > 0)) return K; const use = Math.min(k.n, Math.ceil(n * short)), share = use / Math.max(1, n); k.n -= use; K.arms *= 1 + share * .35; K.armor = Math.min(1.2, K.armor + share * .14 * Math.min(2, k.q)); K.q = r1(1 + (k.q - 1) * share); K.took = use; if (use > 3) S.moment('arms', c.x, c.z, 3, `${use} weapons leave the racks of ${c.name}`); return K; },
+    disband(a) { const c = this.sim.civ(a.civ), K = a.kit; if (K?.took && c && !c.gone && hyp(a.x - c.x, a.z - c.z) < 14) { this.sim.rack(c).n += Math.min(K.took, Math.round(this.men(a).length * .8)); K.took = 0; } return old.disband.call(this, a); },
+    // how much a weapon adds to the arm behind it
+    edge(p) { const m = p.me?.arm, K = p.army && this.army(p.army)?.kit, e = this.sim.civ(p.civ)?.age || 0, own = m ? .06 * (m.q - 1) - .05 * clamp(e - m.a, 0, 4) : 0, got = K?.q ? .06 * (K.q - 1) : 0; return 1 + Math.max(0, own, got); },
+  });
+  Object.assign(P, {
+    town(c, F) {
+      old.town.call(this, c, F); const S = this.sim, R = this.R; if (!c.age || c.trek) return; const b = S.forgeOf(c); if (!b) return; const k = S.rack(c), smiths = F.filter(p => p.me.craft === 'weaponsmith'), busy = F.filter(p => p.plot?.k === 'forge').length, want = S.armsWant(c), siege = this.danger(c), short = k.n < want;
+      // a forge with nobody at the anvil finds somebody
+      if (smiths.length < 1 + (F.length / 50 | 0) && F.length > 12 && R() < .05) { const p = F.filter(p => p.age > 15 && p.age < 50 && ['smith', 'mason', 'cutter', 'worker', 'forager'].includes(p.me.craft) && !p.army).sort((x, y) => (y.me.craft === 'smith') - (x.me.craft === 'smith') || x.age - y.age)[0]; if (p) { p.me.craft = 'weaponsmith'; p.guard = false; S.lives.log(p, `Took over the forge as ${S.lives.craft(p, c).toLowerCase()}`); } }
+      if (busy < 2 && c.stone > (S.war.foes(c).length ? 2 : 5) && c.wood > 3 && (short || k.n < want * 2 && c.age > 1) && c.food > c.pop * .15 && R() < (S.war.foes(c).length ? .5 : .22)) { const p = smiths.find(p => (this.idle(p) || p.plot && !p.army && !p.down && !p.sick && !p.mission && ['honor', 'lode', 'mine', 'hunt', 'spoil', 'runner', 'pave', 'tour'].includes(p.plot.k)) && !p.carry && !p.deep && !p.sea && !p.up && !p.hid && p.age > 13 && p.id !== S.me && hyp(p.x - b.x, p.z - b.z) < 26); if (p) { if (p.plot) this.end(p); this.begin(p, { k: 'forge', b: b.id, s: 'go', n: 0, o: busy ? -.18 : .34 }); } }
+      // people who can pay, and have a reason to
+      if (siege || R() > .07 || F.some(p => p.plot?.k === 'buyarm')) return; const p = F.find(p => p.age > 16 && this.free(p) && !p.carry && !p.deep && p.id !== S.me && (p.me.gold || 0) > 9 && (p.guard || p.me.craft === 'hunter' || is(p, 'brave') || is(p, 'proud') || p.me.hate) && !(p.me.arm?.q > 1 && p.me.arm.a >= c.age - 1) && R() < .3); if (p) this.begin(p, { k: 'buyarm', b: b.id });
+    },
+    bench(b, o = 0) { const f = b.face || 0; return [b.x + Math.sin(f) * .98 + Math.cos(f) * o, b.z + Math.cos(f) * .98 - Math.sin(f) * o]; },
+    on_forge(p, q, c, dt) {
+      const S = this.sim, R = this.R, b = S.builds.find(o => o.id === q.b); if (!b || b.burnt || q.t > 130 || q.lost || !c || this.danger(c) && hyp(p.x - c.x, p.z - c.z) > 12) { p.mat = 0; return this.end(p); } const [x, z] = this.bench(b, q.o ?? .34); if (q.s === 'go') { if (this.walk(p, x, z, S.gait(p), dt) || p.stuck > 2) { q.s = 'work'; q.w = q.t; q.a = pickOf(ARMS[c.age], R); } return; }
+      const u = q.t - q.w; p.mv = 0; if (q.s === 'work') { p.dir = (b.face || 0) + 2.7; p.anim = u % 9 < 6.4 ? 'hammer' : u % 9 < 7.8 ? 'crank' : 'brow'; if (p.anim === 'hammer' && R() < dt * 1.4) S.fx.push({ kind: 'spark', x: x + Math.sin(p.dir) * .2, z: z + Math.cos(p.dir) * .2 }); if (R() < dt * .02) this.say(p, pickOf(SAY.hammer, R), 4); if (u < 15) return; c.stone = Math.max(0, c.stone - .8); c.wood = Math.max(0, c.wood - .4); if (c.ore > 1) c.ore -= .4; q.got = S.smithing(p, c); q.got.n = q.a; q.s = 'store'; q.w = q.t; if (R() < .3) this.say(p, pickOf(q.got.q > 3 ? SAY.fine : SAY.done, R), 4); return; }
+      p.anim = 'hold'; p.mat = 'goods'; if (u < 2.4) return; p.mat = 0; const a = q.got; p.me.gold = (p.me.gold || 0) + .8 + a.q * .3; if (!p.me.arm || a.q > p.me.arm.q + 1) p.me.arm = a; else if (a.q > 3 && c.gov && S.byId.has(c.gov.id) && !(S.byId.get(c.gov.id).me.arm?.q > 3)) { const l = S.byId.get(c.gov.id); S.arm(l, a); S.lives.feel(l, `${p.name} brought me ${a.nm}`, .2); } else S.stow(c, a, a.q < 3 ? 2 : 1); if (++q.n < 3 && c.stone > 2 && c.wood > 2) { q.s = 'work'; q.w = q.t; q.a = pickOf(ARMS[c.age], R); return; } this.end(p);
+    },
+    on_buyarm(p, q, c, dt) {
+      const S = this.sim, R = this.R, b = S.builds.find(o => o.id === q.b); if (!b || q.t > 70 || q.lost || !c || this.danger(c)) return this.end(p); const [x, z] = this.bench(b, -.3); if (!q.at) { if (this.walk(p, x, z, S.gait(p), dt) || p.stuck > 2) { q.at = q.t; if (R() < .6) this.say(p, pickOf(SAY.buy, R), 4); } return; } p.mv = 0; p.dir = Math.atan2(b.x - p.x, b.z - p.z); p.anim = q.t - q.at < 4 ? 'point' : 'hold'; if (q.t - q.at < 7) return;
+      const s = S.folk(c).filter(o => o.me.craft === 'weaponsmith').sort((a, b) => (b.me.forged || 0) - (a.me.forged || 0))[0], g = Math.min(p.me.gold || 0, 8); if (s && s !== p) { p.me.gold -= g; s.me.gold = (s.me.gold || 0) + g; S.lives.tie(p, s, .06); const a = S.smithing(s, c, .12); a.q = Math.max(2, a.q); S.arm(p, a); S.lives.feel(p, `${s.name} made me ${an(a.n)}. It fits my hand`, .16); if (R() < .7) this.say(p, pickOf(SAY.got, R), 4); } this.end(p);
+    },
+  });
+}

@@ -60,7 +60,7 @@ export function siting(Sim, Society, War) {
   const save = S0.save; S0.save = function () { const d = save.call(this); d.sited = 1; return d; };
 }
 // ------------------------------------------------ quarters: what stands beside what inside a town
-const QUARTER = {}; for (const [q, l] of Object.entries({ heart: 'shrine bank store tavern show court library museum mail restaurant bakery cookhouse', work: 'smith works butcher brewery granary smokehouse dairy cannery firehouse jail', calm: 'school lab clinic healer bath', green: 'park playground greenhouse', well: 'waterworks' })) for (const k of l.split(' ')) QUARTER[k] = q;
+const QUARTER = {}; for (const [q, l] of Object.entries({ heart: 'shrine bank store tavern show court library museum mail restaurant bakery cookhouse', work: 'smith armory works butcher brewery granary smokehouse dairy cannery firehouse jail', calm: 'school lab clinic healer bath', green: 'park playground greenhouse', well: 'waterworks' })) for (const k of l.split(' ')) QUARTER[k] = q;
 export function quarters(Sim) {
   const S0 = Sim.prototype, old = { site: S0.site }, turnTo = (a, b) => Math.abs(((a - b) % 6.2832 + 9.4248) % 6.2832 - 3.1416);
   Object.assign(S0, {

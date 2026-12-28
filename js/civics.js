@@ -7,6 +7,7 @@ const hyp = Math.hypot, pickOf = (l, r) => l[r() * l.length | 0];
 export const CIVIC = {
   ...FOODS,
   lumber: [1, 13, 5, 22, 'Lumber camp', 'Sawmill'], mine: [1, 15, 7, 32, 'Stone pit', 'Mine'],
+  armory: [1, 17, 2, 15, 'Weaponsmith', 'Gunsmith'],
   waterworks: [1, 14, 2, 8, 'Well', 'Water tower'], park: [2, 26, 2, 13, 'Green', 'Park'], bath: [2, 30, 3, 10, 'Bathhouse', 'Public baths'], lighthouse: [2, 28, 5, 24, 'Beacon', 'Lighthouse'],
   library: [3, 32, 2, 9, 'Scroll house', 'Library'], court: [4, 42, 2, 8, 'Court', 'Courthouse'], observatory: [4, 44, 8, 19, 'Star tower', 'Observatory'], playground: [4, 38, 2, 11, 'Play yard', 'Playground'],
   lab: [5, 42, 3, 13, 'Research center', 'Research center'], mail: [5, 38, 2, 10, 'Post office', 'Post office'], firehouse: [5, 44, 2, 11, 'Fire station', 'Fire station'], museum: [5, 52, 2, 10, 'Museum', 'Museum'], greenhouse: [5, 48, 5, 16, 'Glasshouse', 'Botanical garden'], stadium: [5, 58, 8, 19, 'Sports ground', 'Stadium'], power: [6, 46, 9, 20, 'Power station', 'Power station'],
