@@ -10,7 +10,7 @@ export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats
 export const CROWD = { small: [300, 60, 12, 0, 1.2, .7], medium: [560, 100, 18, 2, 2, .5], large: [900, 130, 26, 3, 2.8, .4] };
 export const MAX_VILLAGES = 14;
-export const MAX_ANIMALS = 340;
+export const MAX_ANIMALS = 900;
 
 // wet: natural moisture. trees: how thickly they grow. kinds: which plants, repeated for weight.
 export const BIOMES = [
@@ -42,9 +42,13 @@ export const ANIMALS = [
   { id: 'goat', name: 'Mountain goat', home: ['rock', 'tundra'], herd: 5, cap: 22, speed: 1.4, meat: 5 },
   { id: 'wolf', name: 'Wolf', home: ['taiga', 'forest', 'tundra'], herd: 4, cap: 14, speed: 2.2, meat: 3, eats: ['deer', 'caribou', 'rabbit', 'boar', 'goat'] },
   { id: 'bear', name: 'Bear', home: ['taiga', 'forest'], herd: 1, cap: 7, speed: 1.8, meat: 10, eats: ['deer', 'caribou', 'boar'] },
-  { id: 'lion', name: 'Lion', home: ['savanna'], herd: 4, cap: 12, speed: 2.5, meat: 4, eats: ['gazelle', 'horse', 'bison'] },
+  { id: 'lion', name: 'Lion', home: ['savanna'], herd: 4, cap: 12, speed: 2.5, meat: 4, eats: ['gazelle', 'horse', 'bison', 'zebra'] },
   { id: 'tiger', name: 'Tiger', home: ['jungle'], herd: 1, cap: 5, speed: 2.3, meat: 5, eats: ['boar', 'deer'] },
   { id: 'croc', name: 'Crocodile', home: ['marsh'], herd: 2, cap: 8, speed: .9, meat: 6, eats: ['boar', 'gazelle', 'rabbit'] },
+  { id: 'fox', name: 'Fox', home: ['forest', 'plains', 'taiga'], herd: 2, cap: 12, speed: 2, meat: 2, eats: ['rabbit'] },
+  { id: 'moose', name: 'Moose', home: ['taiga', 'marsh'], herd: 2, cap: 16, speed: 1.5, meat: 14 },
+  { id: 'zebra', name: 'Zebra', home: ['savanna'], herd: 9, cap: 34, speed: 2.3, meat: 8 },
+  { id: 'giraffe', name: 'Giraffe', home: ['savanna'], herd: 4, cap: 14, speed: 1.5, meat: 15 },
 ];
 
 // Peoples move through these at their own pace, one discovery at a time. `need` is the learning that opens each era.
