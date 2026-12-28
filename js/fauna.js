@@ -36,7 +36,7 @@ export class Fauna {
     const S = this.sim, w = S.world, R = S.rand, n = ANIMALS.map(() => 0), left = new Map(); this.hmap = new Map(this.herds.map(h => [h.id, h])); for (const a of this.list) { n[a.sp]++; left.set(a.h, (left.get(a.h) || 0) + 1); } this.herds = this.herds.filter(h => left.has(h.id)); this.counts = n;
     const hunters = this.list.filter(a => ANIMALS[a.sp].eats && a.food < .55);
     for (const a of [...this.list]) {
-      const A = ANIMALS[a.sp], k = w.tile(a.x, a.z); a.size = Math.min(1, a.size + .012); if (a.rogue) a.size = 1.45; if (w.wd[k] > .9 || w.fire[k] > .3) { this.remove(a); continue; }
+      const A = ANIMALS[a.sp], k = w.tile(a.x, a.z); a.size = Math.min(1, a.size + .012); if (a.rogue) a.size = a.myth || 1.45; if (w.wd[k] > .9 || w.fire[k] > .3) { this.remove(a); continue; }
       if (A.eats) {
         // the dead are an easy meal
         if (a.food < .85 && !a.prey && S.war.bodies.length) { let b = null, bd = 24; for (const q of S.war.bodies) { if (q.held || q.flesh < .08) continue; const d = Math.hypot(q.x - a.x, q.z - a.z); if (d < bd && (d < 1.2 || R() < .3) && !S.people.some(p => Math.abs(p.x - q.x) < 3 && Math.abs(p.z - q.z) < 3)) { bd = d; b = q; } } if (b) { if (bd < .9) { b.flesh -= .07; a.food = Math.min(1, a.food + .06); a.wait = 1.2; a.dir = Math.atan2(b.x - a.x, b.z - a.z); S.fx.push({ kind: 'blood', x: b.x, z: b.z, n: 4 }); if (R() < .2 && b.lost < 15) b.lost |= 1 << (R() * 4 | 0); } else { a.tx = b.x; a.tz = b.z; a.run = bd > 6 ? 2 : .5; a.wait = 0; } a.food -= .003; continue; } }

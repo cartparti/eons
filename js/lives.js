@@ -46,7 +46,7 @@ export class Lives {
   craft(p, c = this.sim.civ(p.civ)) { return p.me.craft ? CRAFTS[p.me.craft].n[c.age > 1 ? 1 : 0] : p.age < 4 ? 'Infant' : 'Child'; }
   log(p, text) { p.me.life.push([this.sim.year, text]); if (p.me.life.length > 9) p.me.life.splice(1, 1); }
   feel(p, text, mood = 0) { p.me.mem.unshift([Math.round(this.sim.t), text]); if (p.me.mem.length > 5) p.me.mem.pop(); p.me.mood = clamp(p.me.mood + mood, -1, 1); }
-  say(p, text, len = 5) { p.say = text; p.sayT = this.sim.t + len; }
+  say(p, text, len = 5) { p.say = text; p.sayT = this.sim.t + len * 1.4 + 1; }
   tie(p, q, dv) { const v = clamp((p.me.ties[q.id] || 0) + dv, -1, 1), t = p.me.ties; t[q.id] = Math.round(v * 100) / 100; const k = Object.keys(t); if (k.length > 9) { let m = null, mv = 9; for (const i of k) { const a = Math.abs(t[i]) + (this.sim.byId.has(+i) ? 0 : -2); if (a < mv && +i !== p.me.mate?.[0]) { mv = a; m = i; } } delete t[m]; } return v; }
   bond(p, q, v) { this.tie(p, q, v); this.tie(q, p, v); }
   kin(p, q) { const a = [p.me.mom?.[0], p.me.dad?.[0]].filter(Boolean), b = [q.me.mom?.[0], q.me.dad?.[0]].filter(Boolean); return a.includes(q.id) || b.includes(p.id) || a.some(x => b.includes(x)); }

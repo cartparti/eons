@@ -29,7 +29,7 @@ export class World {
     this.th = new F(T); this.ts = new F(T); this.wd = new F(T);                         // tile height, slope, water depth
     this.wet = new F(T); this.base = new F(T); this.temp = new F(T); this.tree = new F(T); this.tree0 = new F(T); this.trail = new F(T); this.use = new F(T); this.road = new Uint8Array(T); this.deck = new Map(); this.block = new Uint16Array(T); this.fire = new F(T); this.biome = new Uint8Array(T);
     this.at = new Array(T).fill(null); this.region = new Int16Array(T); this.queue = new Int32Array(T); this.edits = []; this.dirty = new Set(); this.burning = new Set();
-    this.shapeLand(); this.runRivers(); this.h0 = this.h.slice(); this.wl0 = this.wl.slice(); this.dug = new Set(); this.wlV = 0; this.damp = new Uint8Array(T); this.cover = new Uint8Array(T); this.rim = new Uint8Array(T); this.dyed = new Uint8Array(T); this.refresh(0, 0, N - 1, N - 1); this.climate(); this.findRegions();
+    this.shapeLand(); this.runRivers(); this.farIsles(); this.h0 = this.h.slice(); this.wl0 = this.wl.slice(); this.dug = new Set(); this.wlV = 0; this.damp = new Uint8Array(T); this.cover = new Uint8Array(T); this.rim = new Uint8Array(T); this.dyed = new Uint8Array(T); this.refresh(0, 0, N - 1, N - 1); this.climate(); this.findRegions();
   }
   // land or sea at a point, before mountains: about -1 to 1
   shelf(u, v, a, wx, wz) {
@@ -57,6 +57,12 @@ export class World {
       if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * 45);
       const edge = Math.min(i, j, N - i, N - j); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .55), -7, MAXH);
     }
+  }
+  // a few islands far out, where nobody has been. Raised last, so nothing on the mainland moves
+  farIsles() {
+    const h = this.h, R = rng(this.seed + 991), a = noise(this.seed + 404), L = this.outer = [], clear = (x, z, r) => { for (let d = r + 7; d > 0; d -= 2) for (let n = 0; n < 6.28; n += 2 / d) { const i = Math.round(x + Math.cos(n) * d), j = Math.round(z + Math.sin(n) * d); if (i < 7 || j < 7 || i > N - 7 || j > N - 7) { if (d > r + 3) continue; return false; } if (h[j * V + i] > -.35 || this.wl[j * V + i] > -50) return false; } return true; };
+    for (let n = 0; n < 900 && L.length < 6; n++) { const r = 13 - n / 900 * 7 + R() * 3, x = 14 + R() * (N - 28), z = 14 + R() * (N - 28); if (L.some(q => Math.hypot(q[0] - x, q[1] - z) < 40) || !clear(x, z, r)) continue; L.push([x, z, r]); const top = 1.1 + R() * R() * 5, turn = R() * 6.28;
+      for (let j = Math.max(2, z - r * 1.5 | 0); j < Math.min(N - 1, z + r * 1.5); j++) for (let i = Math.max(2, x - r * 1.5 | 0); i < Math.min(N - 1, x + r * 1.5); i++) { const dx = i - x, dz = j - z, u = dx * Math.cos(turn) + dz * Math.sin(turn), v = (dz * Math.cos(turn) - dx * Math.sin(turn)) * 1.25, e = Math.hypot(u, v) / r + (a(i * .09, j * .09, 3) - .5) * .75; if (e > 1.3) continue; const y = e < 1 ? .06 + (1 - e) * 1.9 + ss(.3, .95, 1 - e) * top * (.6 + a(i * .13, j * .13, 3) * .8) : (1 - e) * 9, k = j * V + i; h[k] = Math.max(h[k], y); } }
   }
   newLand() {
     const G = this.G, s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5), isle = ['isles', 'shards', 'cross'].includes(G.shape), extra = Array.from({ length: isle ? 9 : 5 }, () => { const q = r0() * 6.28, d = c * (.45 + r0() * .4); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 7 + r0() * 13]; });
