@@ -40,7 +40,7 @@ import { tales } from './tales.js';
 import { speech } from './speech.js';
 import { crafts } from './craft.js';
 import { feasts } from './feasts.js';
-import { butchery } from './butcher.js';
+import { butchery } from './butcher.js'; import { needs } from './needs.js';
 import { makeCulture, seal, word, COLORS, REGION_NAME } from './culture.js';
 import { Fauna } from './fauna.js';
 import { roadside } from './roadside.js';
@@ -196,7 +196,7 @@ export class Sim {
     // the sea or a mountain took the village heart: move it
     const heart = mine.find(b => b.kind === 'center'); if (!w.dry(c.x | 0, c.z | 0)) { const s = F.find(p => w.canBuild(p.x | 0, p.z | 0)); if (s) { if (heart) this.raze(heart); c.x = (s.x | 0) + .5; c.z = (s.z | 0) + .5; this.place(c, 'center', s.x | 0, s.z | 0, 1); this.note(`The ${c.name} leave their drowned home and start again.`, c, c.x, c.z); } }
     c.food -= pop / MEAL * this.crowd[5] * (c.eat || 1); const hungry = c.food <= 0; if (hungry) c.food = 0;
-    for (const p of F) { if (hungry) { p.hp -= p.age < 14 ? .003 : .0045; if (p.hp < .3 && !p.army && !p.sick && !p.down) p.how = 'hunger'; } else if (!p.sick) p.hp = Math.min(1, p.hp + .02); p.faith += ((p.me.tr.includes(10) ? .45 : p.me.tr.includes(11) ? .12 : .3) - p.faith) * .0025; }
+    for (const p of F) { if (hungry) { p.hp -= p.age < 14 ? .003 : .0045; if (p.hp < .3 && !p.army && !p.sick && !p.down) p.how = 'hunger'; } else if (!p.sick && !(p.hurt9 && p.id === this.me)) p.hp = Math.min(1, p.hp + .02); p.faith += ((p.me.tr.includes(10) ? .45 : p.me.tr.includes(11) ? .12 : .3) - p.faith) * .0025; }
     this.health(c, F); this.fortune(c, F); this.dream(c, F, mine);
     const homes = mine.filter(b => b.kind === 'house' && b.done >= 1), room = (c.age ? 6 : 16) + homes.reduce((a, b) => a + 3 + this.crowd[3] + (b.age + 1 >> 1), 0); c.room = room;
     const adults = F.filter(p => p.age >= 14 && p.age < 48).length;
@@ -428,4 +428,4 @@ export class Sim {
   }
 }
 grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO); timber(Sim, Society, DO); elections(Realm, Society, Sim, EVENTS, DO); births(Sim, Lives, Society, DO); treks(Sim, Society, DO); annals(Sim, Lives); roadside(Sim, War, Society); happenings(Sim, Society, DO); wildlife(Sim, Fauna); legends(Sim, War, Society, EVENTS, DO); folkways(Sim, War, Society, Lives, EVENTS); bazaars(Sim, War, Society, DO); dynasties(Sim, War, Society, Lives, DO); bonding(Sim, Lives, Society); climbing(Sim, World, War, Society); prowling(Sim, Fauna, World); underground(Sim, Society, DO); seafaring(Sim, Society, DO); mysteries(Sim, Society, EVENTS, DO); autopsies(Sim, War, Society); embodying(Sim, War, Lives, Society, DO); hearth(Sim, Lives, Society, DO); hearts(Sim, Lives, Society, DO, EVENTS); slopes(Sim, World, Society);
-forges(Sim, War, Society, DO, CIVIC, GOODS); makers(Sim, Lives); roots(Sim, Lives); faces(Sim, Lives, Society, DO); packs(Sim, War, Fauna, Society); tales(Sim, War, Fauna, Society, DO); speech(Sim, Lives, Society); crafts(Sim, War, Fauna, Society, Lives, DO); feasts(Sim, War, Fauna, Society, Lives, EVENTS, DO); butchery(Fauna);
+forges(Sim, War, Society, DO, CIVIC, GOODS); makers(Sim, Lives); roots(Sim, Lives); faces(Sim, Lives, Society, DO); packs(Sim, War, Fauna, Society); tales(Sim, War, Fauna, Society, DO); speech(Sim, Lives, Society); crafts(Sim, War, Fauna, Society, Lives, DO); feasts(Sim, War, Fauna, Society, Lives, EVENTS, DO); butchery(Fauna); needs(Sim);

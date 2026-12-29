@@ -26,6 +26,7 @@
     <div id="time"><button id="play" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="fast" aria-label="Speed">1×</button></div>
   </div>
   <div id="favs" role="group" aria-label="Favorites" hidden></div>
+  <button id="fresh9" hidden>A new version is ready. Tap to update.</button>
   <button id="news" hidden aria-live="polite"></button>
   <section id="sheet" hidden><header><button id="sheetBack" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2 id="sheetTitle"></h2><button id="sheetX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></header><div id="sheetTabs" role="tablist" hidden></div><div id="sheetBody"></div></section>
   <div id="foot">
@@ -43,7 +44,7 @@
     </nav>
   </div>
 </div>
-<div id="title"><div><h1>Eons</h1><p>Shape a world. Place a people. Watch history happen.</p></div><nav><button id="continue" class="main" hidden>Continue</button><button id="fresh" class="main">New world</button><div class="pair"><button id="worlds" class="ghost">Worlds</button><button id="settings" class="ghost">Settings</button></div></nav></div>
+<div id="title"><div><h1>Eons</h1><p>Shape a world. Place a people. Watch history happen.</p><small id="ver"></small></div><nav><button id="continue" class="main" hidden>Continue</button><button id="fresh" class="main">New world</button><div class="pair"><button id="worlds" class="ghost">Worlds</button><button id="settings" class="ghost">Settings</button></div></nav></div>
 <section id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="panelT"><div><header><h2 id="panelT"></h2><button id="panelX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button></header><div id="panelB"></div></div></section>
 <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div><h2 id="askT"></h2><p id="askB"></p><div class="row"><button id="askNo">Cancel</button><button id="askYes" class="main"></button></div></div></div>
 <div id="fail" hidden><h2>This device can't draw the world</h2><p>Eons needs WebGL graphics. Try closing other tabs, or another browser.</p></div>

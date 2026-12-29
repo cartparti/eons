@@ -17,5 +17,5 @@ export function pacing(Sim) {
   });
   Object.defineProperty(P, 'haste', { get() { return PACE[this.rules?.pace] || 1; } });
   // older worlds counted shorter years: keep their calendar
-  Sim.load = d => { const s = load.call(Sim, d); s.rules = d.rules || {}; s.y0 = d.y0 ?? (d.yr ? 0 : Math.floor(d.t / 48) - Math.floor(d.t / YEAR)); return s; }; const save = P.save; P.save = function () { return { ...save.call(this), yr: YEAR, rules: this.rules, y0: this.y0 || 0 }; };
+  Sim.load = d => { const s = load.call(Sim, d); s.rules = d.rules || {}; s.y0 = (d.y0 || 0) + (d.y0 !== undefined && !d.yr ? 0 : Math.floor(d.t / (d.yr || 48)) - Math.floor(d.t / YEAR)); return s; }; const save = P.save; P.save = function () { return { ...save.call(this), yr: YEAR, rules: this.rules, y0: this.y0 || 0 }; };
 }

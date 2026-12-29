@@ -1,6 +1,7 @@
 // The bag, the clothes on your back and the shop counter: everything you own, in rows you can touch.
 import { ROOM, SLOTS, klass, label, power } from './pack.js';
 import { deed } from './tales.js';
+import { boxOf, inside as insideBox } from './ground.js';
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '', M = '#c9d0d6', B = '#8a6139', gold = '#e3b64c';
 const line = (d, c = M, w = 2.2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, fill = (d, c = M) => `<path d="${d}" fill="${c}"/>`;
 const ART = {
@@ -17,13 +18,13 @@ const need9 = (s, p, r) => Object.entries(r.need).map(([n, k]) => `<q class="${s
 export function satchel(H) {
   const P = H.prototype; Object.assign(P, {
     // what you could eat this second: the food that fits the wound
-    bite() { const p = this.p, s = this.X.sim; if (!p) return null; const F = s.packOf(p).filter(i => i.t === 'food' || i.t === 'med' && p.hp < .5), need = 1 - p.hp; return F.sort((a, b) => (a.raw ? 1 : 0) - (b.raw ? 1 : 0) || Math.abs(a.heal || .55) - Math.abs(b.heal || .55) && Math.abs((a.heal || .55) - need) - Math.abs((b.heal || .55) - need))[0] || null; },
+    bite() { const p = this.p, s = this.X.sim; if (!p) return null; const F = s.packOf(p).filter(i => i.t === 'food'), need = 1 - p.hp; return F.sort((a, b) => (a.raw ? 1 : 0) - (b.raw ? 1 : 0) || Math.abs(a.heal || .55) - Math.abs(b.heal || .55) && Math.abs((a.heal || .55) - need) - Math.abs((b.heal || .55) - need))[0] || null; },
     snack() { const i = this.bite(), p = this.p; if (!p || p.plot?.k === 'self' && p.plot.do) return; this.X.play.tap(); if (!i) return this.tip('You have nothing to eat.'); this.X.sim.auto = false; this.tip(this.X.sim.eatIt(p, i)); this.ui(); },
     quick() { const i = this.bite(), k = i ? i.n + i.c : ''; if (k === this.qk) return; this.qk = k; this.eatB.innerHTML = i ? pic(i) + `<u>${i.c || 1}</u>` : pic({ t: 'food', n: 'bread' }); this.eatB.classList.toggle('none9', !i); this.eatB.setAttribute('aria-label', i ? `Eat ${label(i)}` : 'Nothing to eat'); },
     // the camera steps round to show your face and what you are wearing
     mirror() { const v = this.X.view, p = this.p; if (v.eyes || p.deep) return; const d = p.dir || 0; v.look.td = Math.min(v.look.td, 1.9); v.look.tyaw = this.view9(p.x, p.z, [.35, -.35, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, 3.1].map(a => d + a), v.look.td); this.lookT = 2; },
     // the first of these directions with nothing between the camera and the people
-    view9(x, z, L, d) { const s = this.X.sim, w = s.world, y0 = w.y(x, z), at = this.X.view.look.tyaw; let best = L[0], bs = -1e9; L.forEach((a, n) => { let v = -n * .4 - Math.abs(Math.atan2(Math.sin(a - at), Math.cos(a - at))) * .15; for (let r = .35; r <= d + .3; r += .25) { const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, k = w.tile(px, pz); if (w.block[k] || w.at[k]) v -= 3; if (w.tree[k] > .2) v -= 1.5; if (w.y(px, pz) > y0 + r * .3 + .15) v -= 3; for (const b of s.builds) if (Math.abs(b.x - px) < 1 && Math.abs(b.z - pz) < 1) { v -= b.kind === 'hall' ? 2.5 : 1.5; break; } } if (v > bs) { bs = v; best = a; } }); return best; },
+    view9(x, z, L, d) { const s = this.X.sim, w = s.world, y0 = w.y(x, z), at = this.X.view.look.tyaw; const B9 = s.builds.filter(b => b.kind !== 'center' && b.kind !== 'field' && b.kind !== 'farm' && Math.abs(b.x - x) < 5 && Math.abs(b.z - z) < 5); let best = L[0], bs = -1e9; L.forEach((a, n) => { let v = -n * .4 - Math.abs(Math.atan2(Math.sin(a - at), Math.cos(a - at))) * .15; for (let r = .35; r <= d + .3; r += .25) { const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, k = w.tile(px, pz); if (w.block[k] || w.at[k]) v -= 3; if (w.tree[k] > .2) v -= 1.5; if (w.y(px, pz) > y0 + r * .3 + .15) v -= 3; for (const b of B9) if (insideBox(boxOf(b, .22), px, pz)) { v -= 6; break; } } if (v > bs) { bs = v; best = a; } }); return best; },
     tile(i, on, fn, tag) { const b = this.X.btn('', fn, 'it9'); b.innerHTML = pic(i) + ((i.c || 1) > 1 ? `<u>${i.c}</u>` : '') + (tag ? `<s>${tag}</s>` : ''); b.setAttribute('aria-label', label(i)); b.setAttribute('aria-pressed', !!on); if (i.q > 2 || i.nm) b.classList.add('fine9'); return b; },
     bag() {
       const { X } = this, { el, btn, row } = X, s = X.sim, p = this.p; if (!p) return; X.play.tap(); X.fresh(); s.packOf(p); let sel = null, from = '', key = ''; const doll = el('div', 'doll'), sum = el('div', 'sum9'), grid = el('div', 'bag9'), info = el('div', 'info9'), tabs = el('div', 'seg3'), mk = el('div'); let page = 'bag'; const T9 = [['bag', 'Carrying'], ['make', 'Make']].map(([k, n]) => { const b = btn(n, () => { X.play.tap(); page = k; key = ''; live(); }); b.k = k; return b; }); tabs.append(...T9);
@@ -37,7 +38,7 @@ export function satchel(H) {
         if (from) A.push(btn('Take off', () => done(s.unequip(p, from)), 'main')); else { if (i.t === 'arm' || i.t === 'wear') A.push(btn(i.t === 'arm' ? 'Take in hand' : 'Put on', () => { s.auto = false; done(s.equip(p, i)); }, 'main')); if (i.t === 'food' || i.t === 'med') A.push(btn(i.t === 'med' ? 'Use' : 'Eat', () => slow(s.eatIt(p, i)), 'main')); if (i.raw) A.push(btn('Cook', () => slow(s.cookIt(p, i)))); if (i.t === 'pelt' && /wolf|bear|lion|tiger|croc|fox|bison/.test(i.sp)) A.push(btn('Sew a cloak', () => slow(s.sewIt(p, i)))); const near = s.around(p).find(b => b[1] === 'shop'); if (near) A.push(btn('Sell', () => this.shop(near[3]))); A.push(btn((i.c || 1) > 1 ? 'Drop all' : 'Drop', () => done(s.dropIt(p, i)))); }
         const h = el('div', 'inf9'), t = el('div'); h.innerHTML = pic(i); t.append(el('b', '', cap(label(i))), el('span', '', `${power(i)}. Worth ${i.v || 1} gold${(i.c || 1) > 1 ? ' each' : ''}.`)); h.append(t); info.replaceChildren(h, row(...A));
       };
-      this.mirror(); live(); X.openSheet('bag', 'Your things', [doll, sum, tabs, info, grid, mk], live);
+      this.mirror(); live(); X.openSheet('bag', 'Backpack', [doll, sum, tabs, info, grid, mk], live);
     },
     // v: a shop, a person, or nothing at a market
     shop(v) {
@@ -48,7 +49,7 @@ export function satchel(H) {
       }; live(); X.openSheet(who ? 'talk' : 'shop', who ? `Trade with ${who.name}` : v?.kind === 'armory' ? 'Weapons and armor' : v ? 'The store' : 'The market', [tabs, purse, box], live);
     },
     // two people, seen from the side
-    frameTwo(o) { const { X } = this, v = X.view, p = this.p; if (v.eyes) return; if (p.deep) { v.look.td = Math.min(v.look.td, 2); this.lookT = 3; return; } const a = Math.atan2(o.x - p.x, o.z - p.z) + this.X.sim.even9(p, o), e = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y))), L = [a + 1.35, a - 1.35].sort((x, y) => e(x, v.look.tyaw) - e(y, v.look.tyaw)); v.look.td = 1.75; v.look.tyaw = this.view9((p.x + o.x) / 2, (p.z + o.z) / 2, [L[0], L[1], L[0] + .5, L[0] - .5, L[1] + .5, L[1] - .5], 1.75); this.lookT = 3; },
+    frameTwo(o) { const { X } = this, v = X.view, p = this.p; if (v.eyes) return; if (p.deep) { v.look.td = Math.min(v.look.td, 2); this.lookT = 3; return; } const a = Math.atan2(o.x - p.x, o.z - p.z) + this.X.sim.even9(p, o), e = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y))), L = [a + 1.35, a - 1.35].sort((x, y) => e(x, v.look.tyaw) - e(y, v.look.tyaw)); v.look.td = 1.75; v.look.tyaw = this.view9((p.x + o.x) / 2, (p.z + o.z) / 2, [L[0], L[1], L[0] + .5, L[0] - .5, L[1] + .5, L[1] - .5, L[0] + 1, L[0] - 1, L[1] + 1, L[1] - 1], 1.75); this.lookT = 3; },
     // what the world says about you
     mine9() { const { X } = this, { el, btn } = X, s = X.sim, L = s.mytales(this.p); return L.length ? [el('h3', '', 'Stories about you'), ...L.sort((a, b) => b.w - a.w).slice(0, 5).map(t => { const n = Object.keys(t.known).length, b = btn('', () => X.tale(t), 'row9'), x = el('div'); x.append(el('b', '', cap(deed(t).replace(t.who, 'you').replace(/^you was/, 'you were').replace(/^you is/, 'you are').replace(/^you has/, 'you have'))), el('span', '', `Year ${t.y}. Told in ${n} ${n === 1 ? 'town' : 'towns'}`)); b.append(x); return b; })] : []; },
   });
