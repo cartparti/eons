@@ -5,7 +5,7 @@ export const N = 320;             // the world is N x N tiles. A person stands a
 export const STEP = .42;
 export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one brings home more
 export const YEAR = 170;          // seconds of simulated time in a year
-export const VERSION = 33;        // shown in the menu, raised with every release
+export const VERSION = 34;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats
@@ -82,6 +82,8 @@ export const POWERS = [
   { id: 'flat', tab: 'land', name: 'Smooth', radius: 6, brush: true, hint: 'Level out bumps and cliffs' },
   { id: 'land', tab: 'land', name: 'New land', radius: 6, brush: true, hint: 'Low dry land, straight out of the sea' },
   { id: 'water', tab: 'land', name: 'Water', radius: 4, brush: true, hint: 'Dig lakes, bays and channels' },
+  { id: 'drain', tab: 'land', name: 'Remove water', radius: 6, brush: true, hint: 'Dry up rivers, lakes and sea' },
+  { id: 'level', tab: 'land', name: 'Level', radius: 6, brush: true, hint: 'Press where the height is right, then drag' },
   { id: 'peak', tab: 'land', name: 'Mountain', radius: 11, hint: 'A whole mountain at once' },
   paint('plains', 'Plains', 'Open grassland'), paint('forest', 'Forest', 'Old mixed forest'), paint('jungle', 'Jungle', 'Hot, wet and thick'), paint('savanna', 'Savanna', 'Dry grass and acacias'), paint('desert', 'Desert', 'Sand and cactus'), paint('beach', 'Beach', 'Pale sand and palms'), paint('marsh', 'Marsh', 'Reeds and wet ground'), paint('taiga', 'Pines', 'Cool pine woods'), paint('tundra', 'Tundra', 'Cold, bare moorland'), paint('snow', 'Snow', 'Snow all year'),
   { id: 'forest', tab: 'nature', name: 'Grow trees', radius: 4, brush: true, hint: 'Trees that suit the ground spring up' },
@@ -115,4 +117,18 @@ export const POWERS = [
   { id: 'plague', tab: 'havoc', name: 'Plague', radius: 5, hint: 'A sickness that spreads from person to person' },
   { id: 'volcano', tab: 'havoc', name: 'Volcano', radius: 11, hint: 'A burning mountain bursts out of the ground' },
   { id: 'meteor', tab: 'havoc', name: 'Meteor', radius: 9, hint: 'Leaves a crater' },
+  { id: 'starfall', tab: 'havoc', name: 'Star storm', radius: 13, hint: 'Burning stones rain down one after another' },
+  { id: 'flood', tab: 'havoc', name: 'Flood', radius: 17, hint: 'The water rises, stays a while, and goes down again' },
+  { id: 'tsunami', tab: 'havoc', name: 'Great wave', radius: 12, hint: 'Tap a shore. The sea does the rest' },
+  { id: 'sinkhole', tab: 'havoc', name: 'Sinkhole', radius: 4, hint: 'The ground opens and swallows what stands on it' },
+  { id: 'landslide', tab: 'havoc', name: 'Landslide', radius: 5, hint: 'Tap a steep slope and let it go' },
+  { id: 'drought', tab: 'havoc', name: 'Drought', radius: 22, hint: 'No rain, dry wells, dead fields' },
+  { id: 'locusts', tab: 'havoc', name: 'Locusts', radius: 5, hint: 'A hungry cloud heads for the nearest fields' },
+  { id: 'stampede', tab: 'havoc', name: 'Stampede', radius: 5, hint: 'A great herd runs straight at the nearest town' },
+  { id: 'pack', tab: 'havoc', name: 'Hungry pack', radius: 5, hint: 'Wolves or lions that have not eaten for days' },
+  { id: 'beast', tab: 'havoc', name: 'Man-eater', radius: 3, hint: 'One huge beast that has learned to hunt people' },
+  { id: 'raiders', tab: 'havoc', name: 'Outlaws', radius: 5, hint: 'The desperate leave town and live by robbing' },
+  { id: 'madness', tab: 'havoc', name: 'Madness', radius: 8, hint: 'Grown people turn on whoever stands near' },
+  { id: 'schism', tab: 'havoc', name: 'Civil war', radius: 9, hint: 'Split a town in two and set the halves on each other' },
+  { id: 'eclipse', tab: 'havoc', name: 'Eclipse', radius: 20, hint: 'The sun goes black over the whole world' },
 ];

@@ -27,7 +27,7 @@ export function slopes(Sim, World, Society) {
     // steeper than wheels, or legs with a load, can manage
     tooSteep(r) { return !r.br && grade(this.world, r.pts) > GRADE + .16; },
   });
-  P.on_pave = function (p, q, c, dt) { const S = this.sim, r = S.roads.find(o => o.id === q.r), was = r ? r.done | 0 : 0; old.pave.call(this, p, q, c, dt); if (!r || r.br || (r.done | 0) === was) return; S.bench(r, was); if (r.done >= r.pts.length) S.world.findRegions(); else if (S.world.ts[S.world.tile(...r.pts[Math.min(r.pts.length - 1, r.done | 0)])] > .7) r.done = Math.max(was + .02, r.done - .5); };
+  P.on_pave = function (p, q, c, dt) { const S = this.sim, r = S.roads.find(o => o.id === q.r), was = r ? r.done | 0 : 0; old.pave.call(this, p, q, c, dt); if (!r || r.br || (r.done | 0) === was) return; S.bench(r, was); if (r.done >= r.pts.length) S.world.findRegions(); else if ((r.hd9 = r.hd9 === undefined || r.hd9 >> 3 !== (r.done | 0) ? (r.done | 0) << 3 : r.hd9 + 1) % 8 < 4 && S.world.ts[S.world.tile(...r.pts[Math.min(r.pts.length - 1, r.done | 0)])] > .7) r.done = Math.max(was + .02, r.done - .5); };
   // roads that older worlds laid straight over the hills are given up and grow back the sensible way
   Sim.load = function (d) { const s = old.load.call(this, d), n = s.roads.length; s.roads = s.roads.filter(r => !s.tooSteep(r)); if (s.roads.length < n) s.relay(); return s; };
 }
