@@ -5,7 +5,7 @@ import { is } from './lives.js';
 import { WET } from './weather.js';
 import { EVENTS } from './society.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
-const FUN = new Set(['festival', 'party', 'show', 'games', 'harvest', 'market', 'wedding', 'fest', 'lamps', 'parade', 'binge']), SAD = new Set(['funeral', 'vigil', 'memory']);
+const FUN = new Set(['festival', 'party', 'show', 'games', 'harvest', 'market', 'wedding', 'fest', 'lamps', 'parade', 'binge', 'birthday', 'warming', 'bonfire', 'ball', 'block', 'fair']), SAD = new Set(['funeral', 'vigil', 'memory', 'fallen', 'given']);
 // [when, how likely, [who starts, who answers, who starts...]]
 const TALK = [
   // ---- meeting
