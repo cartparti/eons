@@ -18,7 +18,7 @@ export function outdoors(Sim, Society, DO) {
   };
   P.haulHome = function (p, c, food, what) {
     const q = this.hunting; if (what !== 'meat' || !q?.kill || q.sp === undefined) return old.haulHome.call(this, p, c, food, what); const S = this.sim, m = ANIMALS[q.sp].meat, b = ['smokehouse', 'butcher', 'cookhouse'].map(k => S.builds.find(b => b.civ === c.id && b.kind === k && b.done >= 1)).find(Boolean), f = b?.face || 0;
-    const to = b ? [b.x + Math.sin(f) * 1.25 + Math.cos(f) * .35, b.z + Math.cos(f) * 1.25 - Math.sin(f) * .35] : [c.x + 1.2, c.z + .9]; this.begin(p, { k: 'spoil', a: q.a, sp: q.sp, food: food * (c.pop < 45 ? 1.3 : 1), cart: q.cart, s: m <= LARGE ? 'sling' : 'drag', to, bx: q.x, bz: q.z, bd: q.ad || 0, n: 0 });
+    const to = b ? [b.x + Math.sin(f) * 1.25 + Math.cos(f) * .35, b.z + Math.cos(f) * 1.25 - Math.sin(f) * .35] : [c.x + 1.2, c.z + .9]; this.begin(p, { k: 'spoil', a: q.a, sp: q.sp, food: food * (c.pop < 45 ? 1.6 : 1.1), cart: q.cart, s: m <= LARGE ? 'sling' : 'drag', to, bx: q.x, bz: q.z, bd: q.ad || 0, n: 0 });
   };
   P.on_gamehand = function (p, q, c, dt) {
     const S = this.sim, l = S.byId.get(q.lead), g = l?.plot; if (!g || g.k !== 'spoil' || this.danger(c) || q.t > 200) return this.end(p); const s = Math.sin(l.dir), n = Math.cos(l.dir), side = q.i % 2 ? -.24 : .24, back = g.s === 'haul' ? -.95 - (q.i >> 1) * .3 : g.s === 'drag' ? 0 : -.5, x = l.x + s * back + n * side, z = l.z + n * back - s * side, d = hyp(x - p.x, z - p.z);
