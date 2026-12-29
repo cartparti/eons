@@ -33,7 +33,7 @@ export function makers(Sim, Lives) {
 }
 // a figure that grows, widens and changes with every choice
 function figure(d, me) {
-  const [h, w] = sizeOf(d), kid = d.age < 18 ? .52 + d.age / 18 * .48 : 1, H = 74 * h * kid, W = 34 * w * (.6 + kid * .4), top = 128 - H, face = faceSvg(d.bt > 3 ? 'joy' : 'calm', me.skin, hairNow(me, d.age), '#17100c', { cut: me.cut, brd: d.age > 17 ? me.brd : 0, eye: EYES[me.eye][1] }), s = 52 * (.82 + kid * .18), fy = top - s * .78, leg = H * .42, c = d.sex ? '#7f4f63' : '#4a6680', arm = W * .24;
+  const [h, w] = sizeOf(d), kid = d.age < 18 ? .52 + d.age / 18 * .48 : 1, H = 74 * h * kid, W = 34 * w * (.6 + kid * .4), top = 128 - H, face = faceSvg(d.bt > 3 ? 'joy' : 'calm', me.skin, hairNow(me, d.age), '#17100c', { sex: d.sex ? 1 : 0, cut: me.cut, brd: d.age > 17 ? me.brd : 0, eye: EYES[me.eye][1] }), s = 52 * (.82 + kid * .18), fy = top - s * .78, leg = H * .42, c = d.sex ? '#7f4f63' : '#4a6680', arm = W * .24;
   return `<svg viewBox="0 0 120 134" width="120" height="134" aria-hidden="true"><ellipse cx="60" cy="129" rx="${W * .8}" ry="4" fill="#2a2a2a"/><rect x="${60 - W * .4}" y="${128 - leg - 2}" width="${W * .34}" height="${leg}" rx="3" fill="#3a3631"/><rect x="${60 + W * .06}" y="${128 - leg - 2}" width="${W * .34}" height="${leg}" rx="3" fill="#3a3631"/><rect x="${60 - W / 2 - arm}" y="${top + 3}" width="${arm}" height="${H * .5}" rx="4" fill="${me.skin}"/><rect x="${60 + W / 2}" y="${top + 3}" width="${arm}" height="${H * .5}" rx="4" fill="${me.skin}"/><rect x="${60 - W / 2}" y="${top}" width="${W}" height="${H - leg + 4}" rx="6" fill="${c}"/><g transform="translate(${60 - s / 2} ${fy})">${face.replace('<svg', `<svg width="${s}" height="${s}"`)}</g></svg>`;
 }
 export function maker(X) {

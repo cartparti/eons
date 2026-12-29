@@ -33,7 +33,7 @@ export function prowling(Sim, Fauna, World) {
     },
     // what the people round about make of it
     seen(a, A, K, L) {
-      const S = this.sim, R = S.rand, T = S.t, nm = A.name.toLowerCase(), so = S.society, say = (p, l, n) => S.lives.say(p, pickOf(l, R).replace('[A]', cap(nm)).replace('[a]', nm), n);
+      const S = this.sim, R = S.rand, T = S.t, nm = A.name.toLowerCase(), so = S.society, say = (p, l, n) => { const G = S.warn9 || (S.warn9 = new Map()), g = p.civ + ':' + (p.x / 8 | 0) + ',' + (p.z / 8 | 0) + nm; if (G.get(g) > T - 30) return; G.set(g, T); if (G.size > 200) G.clear(); return S.lives.say(p, pickOf(l, R).replace('[A]', cap(nm)).replace('[a]', nm), n); };
       for (const [d, p] of L) {
         if (p.army || p.mission && d > 3 || p.bolt || p.down || p.sick && p.job === 'home' || STAY.has(p.plot?.k)) continue; const hunted = a.man === p.id && (a.mode === 'charge' || d < 3), knows = p.eyed?.[0] === a.id && T - p.eyed[1] < 14; if (!knows && !hunted && R() > (1.15 - d / K.see) * (a.low || A.id === 'croc' ? .4 : .85) * (p.me.craft === 'hunter' || is(p, 'timid') ? 1.5 : 1)) continue; const first = !knows; p.eyed = [a.id, T];
         const pals = L.filter(q => q[1] !== p && q[1].age > 14 && hyp(q[1].x - p.x, q[1].z - p.z) < 3.5).length, fighter = p.guard || p.me.craft === 'hunter' || is(p, 'brave'); if (BOLD.has(p.plot?.k)) { continue; }
