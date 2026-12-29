@@ -71,7 +71,7 @@ export function faces(Sim, Lives, Society, DO) {
       if (s.ans && this.t > s.ansT) { this.lives.say(o, s.ans, 6); s.ans = ''; }
       if (b && u > b.len) { s.b = null; p.mat = o.mat = 0; const f = s.then; s.then = null; f?.(); if (!this.duo) return true; }
       if (!held) { p.mv = 0; p.dir = Math.atan2(o.x - p.x, o.z - p.z); p.anim = b ? at(b.a, u) : 'idle'; return true; }
-      const near = this.together(p, o, s.b, u, dt, true), there = this.together(o, p, s.b, u, dt, false); if (s.b && (!near || !there) && u < .5) s.t0 = this.t; if (!s.b) { const ot = o.sayT > this.t, pt = p.sayT > this.t; if (near) p.anim = pt ? 'talk' : ot ? 'listen' : 'idle'; if (there) o.anim = ot ? 'talk' : pt ? 'listen' : ['idle', 'hips', 'idle', 'folded'][(this.t / 6 + o.id | 0) % 4]; return true; }
+      const near = this.together(p, o, s.b, u, dt, true), there = this.together(o, p, s.b, u, dt, false); if (s.b && (!near || !there) && u < .5) s.t0 = this.t; if (!s.b) { const ot = o.sayT > this.t, pt = p.sayT > this.t; if (near) p.anim = pt ? 'talk' : ot ? 'listen' : 'idle'; if (there) o.anim = ot && this.tone9?.id !== o.id ? 'talk' : this.tone9?.id === o.id ? this.tone9.pose : pt ? 'listen' : ['idle', 'hips', 'idle', 'folded'][(this.t / 6 + o.id | 0) % 4]; return true; }
       if (near) p.anim = at(s.b.a, u); if (there) o.anim = at(s.b.b, u); this.spice(s, s.b, u, p, o); return true;
     },
     // everything you can do with the person in front of you, in groups

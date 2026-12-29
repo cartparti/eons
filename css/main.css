@@ -136,3 +136,8 @@ button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}:focus-v
 @media(max-height:480px){.fight9 .lab{bottom:236px}.orders9{right:calc(262px + var(--sr));bottom:calc(18px + var(--sb))}.bind9{top:36%;left:42%}}
 #hud .front9{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;text-align:left;background:#1c1c1c;border-radius:12px;padding:11px 13px;margin:0 0 8px;min-height:44px}.front9 b{font-size:16px;font-weight:600}.front9 b+b{text-align:right}.front9 i{grid-column:1/-1;height:8px;border-radius:4px}.front9 span{grid-column:1/-1;color:var(--soft);font-size:14px;font-weight:400}
 .ties .was{stroke-width:2;stroke-dasharray:1 7;opacity:.8}.ties .tip{stroke-width:4}
+/* the talk: reading a face */
+.cue9{margin:0 0 10px;padding:10px 13px;border-radius:12px;background:#22262b;font-size:15px;line-height:1.35}.cue9[hidden],.segt[hidden]{display:none!important}.cue9 small{display:block;color:var(--soft);font-size:13px;margin-bottom:2px}.cue9 span{color:#fff}
+#hud .segt{overflow-x:auto;scrollbar-width:none;padding:0 12px}#hud .segt::-webkit-scrollbar{display:none}#hud .segt button{flex:1 0 auto;padding:0 10px}
+@media(min-width:701px) and (min-height:481px){#hud.hero.sheeted #news{right:calc(380px + var(--sr));left:auto;top:calc(12px + var(--st));max-width:min(300px,calc(100vw - 680px))}}
+@media(min-width:701px) and (min-height:481px) and (max-width:1500px){.sheeted .acts2{bottom:calc(96px + var(--sb))}}
