@@ -40,14 +40,15 @@ export function needs(Sim) {
       p.hurt9 = hurt; const h = p.hp, r = old.live.call(this, p, dt); if (hurt && p.hp > h && p.hp < h + .02) p.hp = h; return r; // nobody heals on an empty stomach, or with an open wound
     },
     eatIt(p, i) {
-      if (i.t === 'med') { const r = old.eatIt.call(this, p, i), D = !r && p.plot?.k === 'self' && p.plot.do; if (D) { const e = D.end; D.end = () => { e(); this.bound(p); }; } return r; }
-      const r = old.eatIt.call(this, p, i), D = !r && p.plot?.k === 'self' && p.plot.do; if (D) { D.food = 1; const e = D.end; D.end = () => { const n = (p.me.bag || []).includes(i); e(); if (n) p.me.full = clamp(this.hunger9(p) + .18 + (i.heal || .2) * 1.1, 0, 1); }; } return r;
+      const had = (p.me.bag || []).includes(i) ? i.c || 1 : 0, gone = () => had > ((p.me.bag || []).includes(i) ? i.c || 1 : 0), feed = () => { p.me.full = clamp(this.hunger9(p) + .18 + (i.heal || .2) * 1.1, 0, 1); };
+      if (i.t === 'med') { const r = old.eatIt.call(this, p, i), D = !r && p.plot?.k === 'self' && p.plot.do; if (gone()) this.bound(p); else if (D) { const e = D.end; D.end = () => { e(); this.bound(p); }; } return r; }
+      const r = old.eatIt.call(this, p, i), D = !r && p.plot?.k === 'self' && p.plot.do; if (gone()) { feed(); p.act = { k: 'munch', t: this.t }; } else if (D) { D.food = 1; const e = D.end; D.end = () => { const n = (p.me.bag || []).includes(i); e(); if (n) feed(); }; } return r;
     },
     bound(p) { for (const w of p.me.wnd || []) w[7] = 1; p.gore = 0; },
     // herbs and clean bandages if you have them, a strip torn from your shirt if you do not
     patch(p) { const med = (p.me.bag || []).find(i => i.t === 'med'); if (!this.openWounds(p).length) return med && p.hp < .95 ? this.eatIt(p, med) : 'You have no open wounds.'; if (med) return this.eatIt(p, med); return this.busy7(p, 'Binding your wounds with cloth', 'pat', 5, () => { this.bound(p); p.hp = Math.min(1, p.hp + .12); this.tellYou?.(p, 'The bleeding stops. Herbs or bandages would heal you better.'); }); },
     around(p) { const o = old.around.call(this, p); if (p.deep) return o; const n = this.openWounds(p).length, c = this.civ(p.civ); if (n) o.push([5, 'patch', 'Patch your wounds', null]); if (c && !c.gone && this.hunger9(p) < .85 && c.food > 1) { const b = this.builds.find(b => b.civ === c.id && b.kind === 'center' && Math.hypot(b.x - p.x, b.z - p.z) < 2.2); if (b) o.push([1.1, 'meal', 'Eat from the town’s food', b]); } return o.sort((a, b) => a[0] - b[0]); },
-    deed(p, k, v) { if (k === 'patch') return this.patch(p); if (k === 'meal') return this.busy7(p, 'Eating with the town', 'eat', 5, () => { const c = this.civ(p.civ); if (c) c.food = Math.max(0, c.food - 1); p.me.ate = Math.round(this.t); p.hp = Math.min(1, p.hp + .08); }); return old.deed.call(this, p, k, v); },
+    deed(p, k, v) { if (k === 'patch') return this.patch(p); if (k === 'meal') return this.busy7(p, 'Eating with the town', 'eat', 5, () => { const c = this.civ(p.civ); if (c) c.food = Math.max(0, c.food - 1); p.me.ate = Math.round(this.t); p.me.full = clamp(this.hunger9(p) + .4, 0, 1); p.hp = Math.min(1, p.hp + .08); }); return old.deed.call(this, p, k, v); },
     recipes(p) { const L = old.recipes.call(this, p); L.push({ n: 'Bandages', need: { Leather: 1 }, out: () => ({ t: 'med', n: 'Bandages', v: 3 }), anim: 'weave', len: 5 }); return L; },
   });
 }
