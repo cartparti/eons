@@ -1,17 +1,17 @@
 // All the tunable game data lives here. New tools, ages and peoples start in this file.
 export const GAME = { title: 'Eons', saveKey: 'eons.world.v3', prefsKey: 'eons.prefs.v1', saveVersion: 2 };
-export const N = 320;             // the world is N x N tiles. A person stands about 0.45 tall
+export const N = 400;             // the world is N x N tiles. A person stands about 0.45 tall
 // how much ground a pace covers. Speeds elsewhere are written against 1; this turns them into a human walk for someone 0.3 tall
 export const STEP = .42;
 export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one brings home more
 export const YEAR = 170;          // seconds of simulated time in a year
-export const VERSION = 34;        // shown in the menu, raised with every release
+export const VERSION = 35;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats
 export const CROWD = { small: [300, 60, 12, 0, 1.2, .7], medium: [560, 100, 18, 2, 2, .5], large: [900, 130, 26, 3, 2.8, .4] };
 export const MAX_VILLAGES = 14;
-export const MAX_ANIMALS = 900;
+export const MAX_ANIMALS = 1150;
 
 // wet: natural moisture. trees: how thickly they grow. kinds: which plants, repeated for weight.
 export const BIOMES = [

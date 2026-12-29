@@ -4,6 +4,7 @@ import { JOB_TEXT } from './sim.js';
 import { placeOf } from './access.js';
 import { illName } from './health.js';
 import { along } from './birth.js';
+import { WHY } from './society.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), low = t => t ? t[0].toLowerCase() + t.slice(1) : '', cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 const phase = S => (S.t / 150 + .12) % 1, DARK = .52;
 // what the thing in hand leads to, step by step. [plan, reason]
@@ -19,7 +20,8 @@ const NEXT = {
   pick: () => ['Carry the fruit home', ''], bakes: () => ['Put the bread on the table', ''], kitchen: () => ['Serve the food', ''], brew: () => ['Let it stand, then taste it', ''],
   forge: (p, q) => q.s === 'store' ? 0 : ['Put the finished piece on the rack', ''], make9: () => ['Finish the piece and use or sell it', ''],
   hearth: (p, q) => q.s === 'out' ? 0 : q.w === 'sleep' ? ['Get up and go back to work', 'After a night of sleep'] : q.s === 'go' && q.meal ? ['Have supper together', ''] : q.s === 'go' ? [{ cook: 'Cook something and eat', eat: 'Sit down to eat', sit: 'Rest for a while' }[q.w] || 'Close the door behind them', ''] : 0,
-  travel: (p, q, S) => q.s === 'out' ? [`Spend some days in ${S.civ(q.to)?.name || 'the town'}`, 'Then home again'] : q.s === 'stay' ? ['Travel home', ''] : 0,
+  tame9: (p, q) => q.s === 'back' ? ['Get it used to the pen', ''] : ['Lead it home on a rope', 'If it lets them'], stall9: (p, q, S) => S.rank9(p) < 1 ? ['Learn enough to travel with goods one day', ''] : ['Pack up the goods', ''],
+  travel: (p, q, S) => q.prep9 ? [`Travel to ${S.civ(q.to)?.name || 'the town'}`, `${WHY[q.why] ? `They go ${WHY[q.why]}, ` : ''}when everything is packed`] : q.incamp9 ? ['Go on at first light', ''] : q.s === 'out' ? [`Spend some days in ${S.civ(q.to)?.name || 'the town'}`, 'Then home again'] : q.s === 'stay' ? ['Travel home', ''] : 0,
   embassy9: (p, q, S) => q.s === 'out' ? [`Settle in and speak for home`, `In ${S.civ(q.to)?.name || 'the town'}`] : q.s === 'stay' ? ['Keep the peace here', 'For as long as they are needed'] : 0,
   pilgrim: (p, q, S) => { const n = S.holy?.find(h => h.id === q.to)?.name || 'the holy place'; return q.s === 'out' ? [`Pray at ${n}`, ''] : q.s === 'back' ? 0 : ['Walk the long way home', '']; },
   labour: (p, q) => q.s === 'born' ? ['Carry the baby home', ''] : ['Bring the child into the world', ''], attend: () => ['See mother and child safely home', ''],
@@ -74,7 +76,7 @@ export function plans(Sim, Society, DO) {
       }
       else if (p.run) { o.now = 'Running for their life'; add('Hide until it is safe'); }
       else if (a) { const f = this.civ(a.foe)?.name || 'the enemy'; o.now = { muster: 'Gathering for war', march: `Marching on ${f}`, form: 'Waiting for the order', fight: `Fighting ${f}`, siege: `Besieging ${f}`, sack: `Sacking ${f}`, back: 'Marching home', rout: 'Fleeing' }[a.state] || 'At war'; add(...(ARMY[a.state] || ['Follow orders'])); o.why = this.war.rel && this.war.between(c, this.civ(a.foe) || c)?.why; }
-      else if (ms) { const t = this.civ(ms.to)?.name; o.now = ms.state === 'talk' ? `In talks with the ${t}` : ms.state === 'out' ? `On the road to ${t}` : 'On the way home from talks'; add(...(ms.state === 'out' ? ['Speak with their ruler', ''] : ms.state === 'talk' ? ['Carry the answer home', ''] : ['Report to the hall', ''])); }
+      else if (ms) { const t = this.civ(ms.to)?.name; o.now = ms.state === 'talk' ? `In talks with the ${t}` : ms.state === 'ready9' ? `Getting ready for the journey to ${t}` : ms.camp9 ? 'Camping for the night on the road' : ms.state === 'out' ? `On the road to ${t}` : 'On the way home from talks'; add(...(ms.state === 'ready9' ? [`Travel to ${t} and speak with their ruler`, { ride: 'On horseback', wagon: 'By wagon', pack: 'With an animal to carry the load', foot: 'On foot', motor: 'By car' }[ms.kit9?.how] || ''] : ms.state === 'out' ? ['Speak with their ruler', ''] : ms.state === 'talk' ? ['Carry the answer home', ''] : ['Report to the hall', ''])); }
       else if (p.haul) { o.now = `Carrying ${this.war.bodies.find(b => b.id === p.haul)?.name || 'the dead'} home`; add('Bury them'); }
       else if (p.sick && p.me.ill !== 'cold') { o.now = `Ill: ${illName(p).toLowerCase()}`; add('Rest until it passes', 'Or see a healer'); }
       else {

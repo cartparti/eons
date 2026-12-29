@@ -23,13 +23,21 @@ export function layout(seed, o = {}) {
   return { shape, clime, turn: r() * 6.283, bend: v(.012, .026), warp: v(30, 66), rough: v(.55, .95), hills: v(5, 14) * (shape === 'highlands' ? 1.5 : 1), peaks: v(26, 48) * (shape === 'highlands' ? 1.12 : 1), range: v(.44, .56) - (shape === 'highlands' ? .1 : 0), grain: v(.0095, .0165), need: v(420, 900), axis: r() * 6.283, temp: v(-.06, .06) + { mild: 0, cold: -.36, hot: .3, dry: .12, wet: .1 }[clime], span: v(.85, 1.3) * (clime === 'mild' ? 1 : .7), damp: v(-.08, .08) + { mild: 0, cold: .02, hot: -.02, dry: -.36, wet: .34 }[clime], size: v(.88, 1.12), cores: Array.from({ length: shape === 'isles' ? 15 : shape === 'shards' ? 9 : shape === 'cross' ? 4 : 2 }, (_, k) => [r(), r(), r(), r(), k]) };
 }
 export class World {
-  constructor(seed, opts) {
-    this.seed = seed; this.opts = opts || null; if (opts) this.G = layout(seed, opts); const T = N * N, F = Float32Array;
+  // n0: how wide the world was when it was first drawn. An older, smaller one keeps every stone of its land, and new islands rise beyond its old shores
+  constructor(seed, opts, n0 = N, part) {
+    this.n = part || N; this.seed = seed; this.opts = opts || null; if (opts) this.G = layout(seed, opts); const T = this.n * this.n, V = this.n + 1, F = Float32Array;
     this.h = new F(V * V); this.wl = new F(V * V).fill(-99); this.flow = new F(V * V * 2); // wl: fresh water surface
     this.th = new F(T); this.ts = new F(T); this.wd = new F(T);                         // tile height, slope, water depth
     this.wet = new F(T); this.base = new F(T); this.temp = new F(T); this.tree = new F(T); this.tree0 = new F(T); this.trail = new F(T); this.use = new F(T); this.road = new Uint8Array(T); this.deck = new Map(); this.block = new Uint16Array(T); this.fire = new F(T); this.biome = new Uint8Array(T);
     this.at = new Array(T).fill(null); this.region = new Int16Array(T); this.queue = new Int32Array(T); this.edits = []; this.dirty = new Set(); this.burning = new Set();
-    this.shapeLand(); this.runRivers(); this.farIsles(); this.h0 = this.h.slice(); this.wl0 = this.wl.slice(); this.dug = new Set(); this.wlV = 0; this.damp = new Uint8Array(T); this.cover = new Uint8Array(T); this.rim = new Uint8Array(T); this.dyed = new Uint8Array(T); this.refresh(0, 0, N - 1, N - 1); this.climate(); this.findRegions();
+    if (part) { this.shapeLand(); this.runRivers(); this.farIsles(); this.dyed = new Uint8Array(T); this.refresh(0, 0, part - 1, part - 1); this.climate(); return; }
+    const o = n0 < N ? new World(seed, opts, N, n0) : null; if (o) this.beyond(o); else { this.shapeLand(); this.runRivers(); this.farIsles(); } this.h0 = this.h.slice(); this.wl0 = this.wl.slice(); this.dug = new Set(); this.wlV = 0; this.damp = new Uint8Array(T); this.cover = new Uint8Array(T); this.rim = new Uint8Array(T); this.dyed = new Uint8Array(T); this.refresh(0, 0, N - 1, N - 1); this.climate(); if (o) for (let j = 0; j < n0; j++) for (const k of ['temp', 'base', 'wet', 'tree', 'tree0', 'biome']) this[k].set(o[k].subarray(j * n0, j * n0 + n0), j * N); this.findRegions();
+  }
+  // the sea past the edge of an older world, and what lies in it
+  beyond(o) {
+    const n0 = o.n, V0 = n0 + 1, a = noise(this.seed + 611), r = noise(this.seed + 613), w = N - n0;
+    for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) { const t = Math.max(i, j) - n0; if (t <= 0) { this.h[j * V + i] = -7; continue; } const wob = (a(i * .045 + 40, j * .045, 3) - .5) * 30, rim = Math.min(i, j, N - i, N - j, t), edge = Math.min(rim, Math.max(0, rim + wob - 5)), land = .3 - Math.pow(Math.abs(t / w - .5) * 2, 2) * .5 + (a(i * .03, j * .03, 4) - .53) * 3.4, inl = ss(.02, .25, land); let y = land > 0 ? .1 + Math.min(land, .9) * 7 : land * 18; y += (a(i * .06, j * .06, 4) - .5) * 2.2 * inl + Math.pow(r.ridge(i * .026, j * .026, 5), 1.3) * 26 * ss(.5, .68, r(i * .015, j * .015, 3)) * ss(.12, .35, land); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .62), -7, MAXH); }
+    this.runRivers(); for (let j = 0; j <= n0; j++) for (const [k, m] of [['h', 1], ['wl', 1], ['flow', 2]]) this[k].set(o[k].subarray(j * V0 * m, (j * V0 + V0) * m), j * V * m); this.outer = o.outer; this.rivers = [...o.rivers, ...this.rivers];
   }
   // land or sea at a point, before mountains: about -1 to 1
   shelf(u, v, a, wx, wz) {
@@ -44,6 +52,7 @@ export class World {
     return Math.min(l + n * (G.shape === 'isles' ? .55 : 1), (.8 - Math.hypot(Math.max(0, Math.abs(u) - .3), Math.max(0, Math.abs(v) - .3)) * 1.32 - .05) * 2.4 + n * .75);
   }
   shapeLand() {
+    const N = this.n, V = N + 1;
     if (this.G) return this.newLand();
     const s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5);
     const isles = Array.from({ length: 5 }, () => { const q = r0() * 6.28, d = c * (.72 + r0() * .16); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 9 + r0() * 14]; });
@@ -60,11 +69,13 @@ export class World {
   }
   // a few islands far out, where nobody has been. Raised last, so nothing on the mainland moves
   farIsles() {
+    const N = this.n, V = N + 1;
     const h = this.h, R = rng(this.seed + 991), a = noise(this.seed + 404), L = this.outer = [], clear = (x, z, r) => { for (let d = r + 7; d > 0; d -= 2) for (let n = 0; n < 6.28; n += 2 / d) { const i = Math.round(x + Math.cos(n) * d), j = Math.round(z + Math.sin(n) * d); if (i < 7 || j < 7 || i > N - 7 || j > N - 7) { if (d > r + 3) continue; return false; } if (h[j * V + i] > -.35 || this.wl[j * V + i] > -50) return false; } return true; };
     for (let n = 0; n < 900 && L.length < 6; n++) { const r = 13 - n / 900 * 7 + R() * 3, x = 14 + R() * (N - 28), z = 14 + R() * (N - 28); if (L.some(q => Math.hypot(q[0] - x, q[1] - z) < 40) || !clear(x, z, r)) continue; L.push([x, z, r]); const top = 1.1 + R() * R() * 5, turn = R() * 6.28;
       for (let j = Math.max(2, z - r * 1.5 | 0); j < Math.min(N - 1, z + r * 1.5); j++) for (let i = Math.max(2, x - r * 1.5 | 0); i < Math.min(N - 1, x + r * 1.5); i++) { const dx = i - x, dz = j - z, u = dx * Math.cos(turn) + dz * Math.sin(turn), v = (dz * Math.cos(turn) - dx * Math.sin(turn)) * 1.25, e = Math.hypot(u, v) / r + (a(i * .09, j * .09, 3) - .5) * .75; if (e > 1.3) continue; const y = e < 1 ? .06 + (1 - e) * 1.9 + ss(.3, .95, 1 - e) * top * (.6 + a(i * .13, j * .13, 3) * .8) : (1 - e) * 9, k = j * V + i; h[k] = Math.max(h[k], y); } }
   }
   newLand() {
+    const N = this.n, V = N + 1;
     const G = this.G, s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5), isle = ['isles', 'shards', 'cross'].includes(G.shape), extra = Array.from({ length: isle ? 9 : 5 }, () => { const q = r0() * 6.28, d = c * (.45 + r0() * .4); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 7 + r0() * 13]; });
     for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
       const wx = i + (b(i * G.bend, j * G.bend, 3) - .5) * G.warp, wz = j + (b(i * G.bend + 40, j * G.bend + 9, 3) - .5) * G.warp; let land = this.shelf((wx - c) / c, (wz - c) / c, a, wx, wz); for (const q of extra) { const e = Math.hypot(wx - q[0], wz - q[1]) / q[2]; if (e < 1.6) land = Math.max(land, .3 - e * .28); }
@@ -75,6 +86,7 @@ export class World {
   }
   // Fill hollows from the sea inward, send rain downhill, then cut smooth valleys where enough of it gathers.
   runRivers() {
+    const N = this.n, V = N + 1;
     const h = this.h, S = V * V, f = new Float32Array(S), down = new Int32Array(S).fill(-1), order = new Int32Array(S), seen = new Uint8Array(S), heap = new Heap(S); let n = 0;
     for (let k = 0; k < S; k++) if (h[k] <= 0) { seen[k] = 1; f[k] = h[k]; } const D = [1, -1, V, -V, V + 1, V - 1, -V + 1, -V - 1];
     for (let k = 0; k < S; k++) if (seen[k]) { const i = k % V, j = k / V | 0; if (i && j && i < N && j < N) for (const d of D) if (!seen[k + d]) { heap.push(h[k], k); break; } }
@@ -112,20 +124,24 @@ export class World {
   }
   // which corners belong to the open sea, not to a pool cut off from it
   ocean() {
+    const N = this.n, V = N + 1;
     const h = this.h, S = V * V, O = new Uint8Array(S), st = []; for (let i = 0; i < V; i++) for (const k of [i, (V - 1) * V + i, i * V, i * V + V - 1]) if (h[k] <= -.3 && !O[k]) { O[k] = 1; st.push(k); }
     while (st.length) { const k = st.pop(), i = k % V, j = k / V | 0; for (const d of [1, -1, V, -V]) { if (d === 1 && i === N || d === -1 && !i || d === V && j === N || d === -V && !j) continue; const q = k + d; if (!O[q] && h[q] <= -.3) { O[q] = 1; st.push(q); } } } return O;
   }
   // from where a river meets salt water, the easiest way on to where the sea is deep enough for a boat
   outlet(from, open, sea0) {
+    const N = this.n, V = N + 1;
     const h = this.h, best = new Map([[from, 0]]), back = new Map(), heap = new Heap(60000); heap.push(0, from); let n = 0; const done = new Set();
     while (heap.n && n++ < 6000) { const k = heap.pop(), c = best.get(k); if (done.has(k)) continue; done.add(k); if (open[k] && h[k] < -1) { const L = []; for (let q = k; q !== from; q = back.get(q)) L.push(q); return L.reverse(); } const i = k % V, j = k / V | 0; if (i < 2 || j < 2 || i > N - 2 || j > N - 2) continue;
       for (const d of [1, -1, V, -V, V + 1, V - 1, 1 - V, -V - 1]) { const q = k + d, v = c + (Math.abs(d) === 1 || Math.abs(d) === V ? 1 : 1.41) * (1 + (h[q] > 0 ? 3 + h[q] * 6 : h[q] > -.6 ? .4 : 0)); if (v < 60 && v < (best.get(q) ?? 1e9)) { best.set(q, v); back.set(q, k); heap.push(v, q); } } } return [];
   }
   refresh(i0, j0, i1, j1) {
+    const N = this.n, V = N + 1;
     const h = this.h, wl = this.wl;
     for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) { const a = j * V + i, k = j * N + i, p = h[a], q = h[a + 1], r = h[a + V], s = h[a + V + 1]; this.th[k] = (p + q + r + s) / 4; this.ts[k] = Math.max(p, q, r, s) - Math.min(p, q, r, s); this.wd[k] = Math.max(0, -this.th[k], Math.max(wl[a], wl[a + 1], wl[a + V], wl[a + V + 1]) - this.th[k]); }
   }
   climate() {
+    const N = this.n, V = N + 1;
     const s = this.seed, m = noise(s + 404), t = noise(s + 505), T = N * N, dist = new Float32Array(T).fill(99), q = this.queue; let a = 0, b = 0;
     for (let k = 0; k < T; k++) if (this.wd[k] > .05 && this.th[k] > -.1) { dist[k] = 0; q[b++] = k; }
     while (a < b) { const k = q[a++], i = k % N, d = dist[k] + 1; if (d > 9) continue; if (i && dist[k - 1] > d) { dist[k - 1] = d; q[b++] = k - 1; } if (i < N - 1 && dist[k + 1] > d) { dist[k + 1] = d; q[b++] = k + 1; } if (k >= N && dist[k - N] > d) { dist[k - N] = d; q[b++] = k - N; } if (k < T - N && dist[k + N] > d) { dist[k + N] = d; q[b++] = k + N; } }

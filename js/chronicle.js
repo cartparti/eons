@@ -8,7 +8,7 @@ import { STONE, sing, unsqueeze } from './legends.js';
 import { deed, STAGE } from './tales.js';
 import { melt } from './atlas.js';
 import { LANGS } from './culture.js';
-const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '', low = t => t[0].toLowerCase() + t.slice(1), TN = 40;
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '', low = t => t[0].toLowerCase() + t.slice(1), TN = N / 8;
 export function chronicles(X, U) {
   const { el, btn, fact, view, play, bar, row } = X, S = () => X.sim, { stats, head, empty, line, chips, list, swap, names, alive } = U;
   const go = (x, z, d) => { view.follow = null; view.goto(x, z, d); }, townLine = (id, name, v, u) => { const c = S().civ(id); return c && !c.gone ? line({ dot: c.color, t: c.name, v, u }, () => U.town(c)) : name ? line({ dot: '#555', t: name, s: 'Gone', v, u }, () => c && U.town(c, 'log')) : null; };
