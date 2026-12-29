@@ -35,7 +35,8 @@ import { WORKS } from './earth.js';
 import { maker } from './maker.js';
 import { armText, GRADE } from './forge.js';
 import { EMO, faceSvg } from './feel.js';
-import { EYES, hairNow, describe, likeness } from './genes.js';
+import { looksOf } from './heart.js';
+import { eyeHex, EYES, hairNow, describe, likeness } from './genes.js';
 import { HAIRS } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -123,7 +124,7 @@ function showMap() { play.tap(); const w = sim.world, cv = el('canvas', 'map'), 
 $('map').onclick = () => sheet?.kind === 'map' ? closeSheet() : showMap();
 const link = (p, note) => { const b = btn(p.name + (note ? `, ${note}` : ''), () => sim.byId.has(p.id) ? showPerson(sim.byId.get(p.id)) : sim.obit(p.id) ? ui.death(sim.obit(p.id)) : 0, 'link'); b.disabled = !sim.byId.has(p.id) && !sim.obit(p.id); return b; }, people = (k, list) => { const r = el('div', 'fact kin'), d = el('div'); d.append(...list); r.append(el('span', '', k), d); return r; };
 const doing = p => { const a = p.army && sim.war.army(p.army), m = p.mission && sim.war.missions.find(m => m.id === p.mission); if (p.down) return 'Badly wounded and bleeding'; { const v = p.mission && sim.war.convoys.find(v => v.id === p.mission); if (v) return { home: `Riding home for ${v.what}`, load: 'Loading a wagon for the front', back: v.turn ? 'Bringing supplies home' : 'Bringing supplies to the front' }[v.state]; } if (p.tend) return `Tending the wounds of ${sim.byId.get(p.tend)?.name || 'someone'}`; { const t = sim.society.doing(p); if (t) return t; } if (p.run) return 'Running for their life'; if (a) return { muster: 'Gathering for war', march: `Marching on ${sim.civ(a.foe)?.name}`, form: 'Waiting for the order', fight: 'Fighting', siege: `Besieging ${sim.civ(a.foe)?.name}`, sack: `Sacking ${sim.civ(a.foe)?.name}`, back: 'Marching home', rout: 'Fleeing' }[a.state]; if (m) return m.state === 'talk' ? `In talks with the ${sim.civ(m.to)?.name}` : m.state === 'out' ? `On the road to ${sim.civ(m.to)?.name}` : 'On the way home from talks'; if (p.job === 'talk') { const q = sim.byId.get(p.goal); return q ? `Talking with ${q.name}` : 'Talking'; } if (p.haul) return `Carrying ${sim.war.bodies.find(b => b.id === p.haul)?.name || 'the dead'} home`; return p.age < 12 && !p.sick ? 'Playing' : p.sick ? `Ill: ${illName(p).toLowerCase()}` : p.job === 'idle' && p.path?.length ? 'Taking a walk' : JOB_TEXT[p.job]; };
-const portrait = (p, k = p.fe) => faceSvg(k || 'calm', p.me.skin, p.fit?.tint || hairNow(p.me, p.age), '#17100c', { cut: p.me.cut, brd: p.me.brd, sex: p.me.sex ? 1 : 0, eye: EYES[p.me.eye || 0][1] });
+const portrait = (p, k = p.fe) => faceSvg(k || 'calm', p.me.skin, p.fit?.tint || hairNow(p.me, p.age), '#17100c', { cut: p.me.cut, brd: p.me.brd, sex: p.me.sex ? 1 : 0, eye: eyeHex(p.me), bt: p.id && p.me.bt !== undefined ? looksOf(p) : p.me.bt, id: p.id || 1, age: p.age });
 const feet = cm => { const n = Math.round(cm / 2.54); return `${n / 12 | 0} ft ${n % 12} in`; };
 const bondOf = p => sim.lives.status(p);
 const showPerson = p => ui.person(p), showTribe = c => ui.town(c), showHost = c => ui.town(c, 'army');
@@ -159,7 +160,7 @@ function hud() {
 }
 $('towns').onclick = () => { play.tap(); if (sheet?.kind === 'world') return closeSheet(); trail = []; ui.world(); };
 const make = maker({ el, btn, get row() { return row; }, get feet() { return feet; }, sheet: (t, b) => { openSheet('maker', t, b, null, 'tall'); }, era: () => sim.civs.some(c => !c.gone) ? Math.max(...sim.civs.filter(c => !c.gone).map(c => c.age)) : null, scroll: v => v === undefined ? $('sheetBody').scrollTop : ($('sheetBody').scrollTop = v), place: () => { closeSheet(); setTool.go = 1; setTool('person'); $('hintT').textContent = `Tap where ${make.d.name || 'they'} should appear. They join the nearest people.`; } });
-const ui = windows({ get sim() { return sim; }, $, el, btn, bar, fact, link, people, row, play, view, openSheet, page, landMap, face: f => faceSvg('calm', f[0], f[1], '#17100c', { cut: f[2], brd: f[3], eye: EYES[f[4] || 0][1] }), sheetHidden: () => $('sheet').hidden, fresh: () => { trail = []; }, close: closeSheet, news, doing, portrait, rise, neighbours, ruling, troubles, marks2, hostFacts, state: stateFacts, wounds, service, bondOf, feet, enterEyes, showCave, playAs: p => hero.begin(p), get hero() { return hero; }, showArmy, showHoly, thought: p => p.sayT > sim.t ? p.say : sim.lives.thought(p) });
+const ui = windows({ hairOf: p => p.fit?.tint || hairNow(p.me, p.age),  get sim() { return sim; }, $, el, btn, bar, fact, link, people, row, play, view, openSheet, page, landMap, face: f => faceSvg('calm', f[0], f[1], '#17100c', { cut: f[2], brd: f[3], eye: EYES[f[4] || 0][1] }), sheetHidden: () => $('sheet').hidden, fresh: () => { trail = []; }, close: closeSheet, news, doing, portrait, rise, neighbours, ruling, troubles, marks2, hostFacts, state: stateFacts, wounds, service, bondOf, feet, enterEyes, showCave, playAs: p => hero.begin(p), get hero() { return hero; }, showArmy, showHoly, thought: p => p.sayT > sim.t ? p.say : sim.lives.thought(p) });
 // ---- what people say and think, floating over the ones you are watching
 let bubT = 0;
 function talk(dt) { sealBtn(); if (!prefs.speech) { for (const b of bubbles) b.d.hidden = true; return; }

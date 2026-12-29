@@ -7,6 +7,9 @@ export function needs(Sim) {
   Object.assign(S0, {
     // the wounds nobody has seen to yet
     openWounds(p) { return (p.me.wnd || []).filter(w => !w[7] && w[2] > .1 && OPEN.has(w[1]) && this.t - w[6] < YEAR); },
+    needsBinding(w) { return !w[7] && w[2] > .1 && OPEN.has(w[1]) && this.t - w[6] < YEAR; },
+    // one wound at a time, with whatever cloth is at hand
+    patchOne(p, w) { if (!this.needsBinding(w)) return 'That wound is already seen to.'; if (this.openWounds(p).length < 2) return this.patch(p); return this.busy7(p, `Binding your ${w[0]}`, 'pat', 3, () => { w[7] = 1; p.gore = Math.max(0, (p.gore || 0) * .6); p.hp = Math.min(1, p.hp + .05); this.tellYou?.(p, `Your ${w[0]} is bound. ${this.openWounds(p).length === 1 ? 'One wound' : this.openWounds(p).length + ' wounds'} left.`); }); },
     hunger9(p) { return p.me.full ?? .8; },
     // every second, for everybody of one people: bellies empty one by one, and whoever is hungry looks for a meal of their own.
     // Out of their own bag first, then from what the town has. When there is little, not everyone gets a share

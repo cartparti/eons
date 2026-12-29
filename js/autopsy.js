@@ -2,7 +2,7 @@
 import { klass } from './pack.js';
 import { YEAR } from './config.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], cap = t => t[0].toUpperCase() + t.slice(1);
-const KEEP = 240, DAY = 150, FACE = ['skin', 'hair', 'cut', 'brd', 'eye', 'g', 'sex', 'h', 'w'];
+const KEEP = 240, DAY = 150, FACE = ['skin', 'hair', 'cut', 'brd', 'eye', 'g', 'sex', 'h', 'w', 'bt', 'eyeC'];
 const PARTS = ['head', 'neck', 'chest', 'belly', 'left arm', 'right arm', 'left leg', 'right leg'];
 const ARMS = { club: 'a club', spear: 'a spear', axe: 'an axe', sword: 'a sword', glaive: 'a glaive', mace: 'a mace', pike: 'a pike', sabre: 'a saber', saber: 'a saber', hammer: 'a war hammer', dagger: 'a dagger', bow: 'an arrow' }, BLUNT = new Set(['club', 'mace', 'hammer']), SHOT = ['a sling stone', 'an arrow', 'an arrow', 'an arrow', 'a musket ball', 'a rifle bullet', 'a rifle bullet', 'a rifle bullet'];
 export const clock = t => (((t / DAY + .12) % 1) * 24 + 6) % 24;

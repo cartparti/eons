@@ -141,6 +141,9 @@ export function skin() {
     add(block(.026, .007, .006, .002), '#5a4030', s * .029, HY + .026, FZ + .001); add(box(.017, .009, .002), '#f0a89a', s * .043, HY - .02, FZ + .0004);
     add(block(.04, .036, .042, .01), W, s * .099, .174, 0, s * 2); add(block(.054, .03, .08, .009), '#ead6ca', s * .036, .016, .012, -s); add(block(.05, .08, .054, .01), W, s * .036, .065, 0, -s);
   }
+  // set far in front so they can be told apart, and put in their place later: +2 only the ugly, +4 only the gorgeous, +6 gorgeous women
+  for (const s of [-1, 1]) { add(block(.024, .006, .005, .002), '#b07f78', s * .029, HY - .0095, FZ + 2.001); add(block(.014, .044, .034, .005), '#e6c8bc', s * (HW / 2 + .009), HY - .004, 1.996); add(block(.014, .005, .006, .002), '#4a3428', s * .012, HY + .024, FZ + 2.001); add(box(.0065, .009, .004), '#e8dba8', s * .0048 - .001, HY - .0425, FZ + 2.0025); add(block(.021, .005, .003, .001), '#ffe9dd', s * .043, HY - .0125, FZ + 3.9998); add(box(.024, .0032, .004), '#120c0a', s * .0305, HY + .0185, FZ + 6.002); }
+  add(ball(.0055, 1), '#a8665a', .038, HY - .034, FZ + 2); add(ball(.0042, 1), '#9a5a50', -.012, HY - .013, FZ + 2.011); add(ball(.0035, 1), '#a8665a', -.034, HY + .045, FZ + 2); add(block(.018, .0045, .004, .0015), '#d9434f', 0, HY - .0405, FZ + 6.0015);
   add(block(.017, .019, .014, .004), '#f3e2d8', 0, HY - .011, FZ + .005); add(block(.024, .005, .004, .0015), '#9a4c40', 0, HY - .036, FZ + .001); return merge(P, .12);
 }
 export function hair(kind) { // 0 short, 1 long, 2 bearded, 3 bun, 4 braids
