@@ -37,9 +37,10 @@ const SAY = {
 };
 const SOFT = new Set(['hunt', 'quarry', 'forge', 'honor', 'beat', 'spoil', 'lode', 'quest', 'envoy', 'canvass', 'perform', 'sculpt', 'spy', 'hearth', 'herd', 'drill', 'bakes', 'jetty', 'mine', 'cure', 'rite']);
 const CASUAL = new Set(['fun', 'chatter', 'visitplace', 'field', 'pave', 'construct', 'homework', 'dine', 'fish', 'plant', 'kitchen', 'herd', 'pick', 'fell', 'dig', 'drink', 'gawk', 'home', 'seek', 'attend', 'tour']);
+const INVITE = ['Come with me tonight?', 'I miss you. Do you have an evening for {me|us}?', 'Leave everything. {Come.|Come with me.}'];
 export function hearts(Sim, Lives, Society, DO, EVENTS) {
   const S0 = Sim.prototype, L0 = Lives.prototype, P = Society.prototype, old = { soul: L0.soul, wed: L0.wed, second: L0.second, web: L0.web, longing: L0.longing, speak: S0.speak, town: P.town, end: P.end };
-  const adult = p => p && p.age >= 18, say = (L, p, k, len = 5) => L.say(p, vary(pickOf(SAY[k], L.R), L.R), len), alone = (S, p) => S.me === p.id && !S.auto;
+  const adult = p => p && p.age >= 18, say = (L, p, k, len = 5) => L.say(p, vary(pickOf(SAY[k] || INVITE, L.R), L.R), len), alone = (S, p) => S.me === p.id && !S.auto;
   DO.date = (p, q, S) => `${q.s === 'come' ? 'Meeting' : AT[q.lead ? q.w : S.byId.get(q.id)?.plot?.w] || 'Out with'} ${S.byId.get(q.id)?.name || 'someone'}`;
   DO.woo = (p, q, S) => { const n = S.byId.get(q.id)?.name || 'someone'; return !q.lead ? `Listening to ${n}` : { ask: `Asking ${n} out`, mine: `Opening their heart to ${n}`, propose: `Proposing to ${n}`, gift: `Bringing ${n} a gift`, kind: `Being kind to ${n}`, sorry: `Saying sorry to ${n}`, end: `Ending it with ${n}`, night: `Talking to ${n}` }[q.a]; };
   L0.soul = function (p, mom, dad) { const o = old.soul.call(this, p, mom, dad), R = this.R, M = [mom, dad].filter(Boolean); p.me.bt = r2(clamp(M.length ? M.reduce((a, q) => (looksOf(q), a + q.me.bt), 0) / M.length + (R() + R() - 1) * .26 : (R() + R() + R()) / 3 * 1.5 - .25, .02, .98)); return o; };

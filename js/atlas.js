@@ -1,5 +1,6 @@
 // The world seen from high up: who holds which land, who is friend or foe, rich or strong or devout,
 // a name over every town, and a tab over every group on the move.
+import { PHASE } from './campaign.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { N, AGES, ANIMALS } from './config.js';
 import { RULE } from './realm.js';
@@ -9,7 +10,7 @@ import { SCREEN } from './perf.js';
 import { fieldTexture, fieldData, U } from './shade.js';
 const TN = 40, G = N / TN, hyp = (a, b) => Math.sqrt(a * a + b * b), C = new THREE.Color(), NS = 'http://www.w3.org/2000/svg';
 export const LAYERS = [
-  ['lands', 'Kingdoms', 'Every color is one people. A star marks its capital.'], ['ties', 'Diplomacy', ''], ['might', 'Strength', 'Soldiers under arms. Redder is stronger.'], ['rich', 'Wealth', 'What each town owns. Brighter gold is richer.'],
+  ['lands', 'Kingdoms', 'Every color is one people. A star marks its capital.'], ['ties', 'Diplomacy', ''], ['war', 'War', 'Arrows show where armies are going, dotted lines where they came from. A red line is a front.'], ['might', 'Strength', 'Soldiers under arms. Redder is stronger.'], ['rich', 'Wealth', 'What each town owns. Brighter gold is richer.'],
   ['gods', 'Religion', 'Lands that pray to the same god share a color.'], ['folk', 'People', 'Townspeople. Brighter blue is larger.'], ['trade', 'Trade', 'Gold lines are trade routes, red ones are closed. Brighter towns have more goods.'], ['ways', 'Culture', 'Lands that speak the same language share a color. Mixed peoples have their own.'], ['era', 'Era', 'How far each people has come.'], ['food', 'Food', 'Food in store. Red goes hungry, green is well fed.'], ['none', 'Plain land', 'Just the world.'],
 ];
 const GODS = ['#e6b84c', '#9a7bea', '#4fb7c9', '#e5736d', '#79c065', '#e58bc0', '#5b8def', '#d99055', '#a3b84a', '#c9c4b8', '#57c29b', '#b0624f'], ERA = ['#6b5a4a', '#94703f', '#b98a3a', '#8aa04a', '#4aa07a', '#4391c4', '#6f7fe0', '#c07be0'];
@@ -39,7 +40,8 @@ const men = (s, c) => s.people.reduce((n, p) => n + (p.civ === c.id && (p.guard 
 export function reading(s, layer, focus) {
   const L = s.civs.filter(c => !c.gone), o = new Map(), num = f => { const v = L.map(f), m = Math.max(1e-6, ...v); return L.map((c, i) => [c, v[i], v[i] / m]); }, ramp = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), Math.sqrt(k)).getHexString();
   const cnt = s.census || {}, F = c => c.pop || 0;
-  if (layer === 'might') { const M = new Map(); for (const p of s.people) if (p.guard || p.army) M.set(p.civ, (M.get(p.civ) || 0) + 1); for (const [c, v, k] of num(c => M.get(c.id) || 0)) o.set(c.id, [ramp('#5a4038', '#ff3d2e', k), `${v} ${v === 1 ? 'soldier' : 'soldiers'}`]); }
+  if (layer === 'war') { const W = s.war.fronts(), M = new Map(); for (const f of W) for (const [c, v, o] of [[f.a, f.lean, f.b], [f.b, 1 - f.lean, f.a]]) { const q = M.get(c.id); if (!q || v < q[0]) M.set(c.id, [v, o]); } for (const c of L) { const q = M.get(c.id); o.set(c.id, q ? [c.color, `${q[0] > .6 ? 'Winning against' : q[0] < .4 ? 'Losing to' : 'Even with'} ${q[1].name}`] : ['#3c3f42', 'At peace']); } }
+  else if (layer === 'might') { const M = new Map(); for (const p of s.people) if (p.guard || p.army) M.set(p.civ, (M.get(p.civ) || 0) + 1); for (const [c, v, k] of num(c => M.get(c.id) || 0)) o.set(c.id, [ramp('#5a4038', '#ff3d2e', k), `${v} ${v === 1 ? 'soldier' : 'soldiers'}`]); }
   else if (layer === 'rich') for (const [c, v, k] of num(c => Math.max(0, c.eco?.w || 0))) o.set(c.id, [ramp('#4c4432', '#ffd23c', k), `${Math.round(v)} wealth`]);
   else if (layer === 'folk') for (const [c, v, k] of num(F)) o.set(c.id, [ramp('#33424f', '#4cc3ff', k), `${v} people`]);
   else if (layer === 'food') for (const c of L) { const v = c.food / Math.max(1, F(c)); o.set(c.id, [v < 1.2 ? '#e0402f' : v < 2.5 ? '#e8913a' : v < 4.5 ? '#c9c04a' : '#58b858', v < 1.2 ? 'Hungry' : v < 2.5 ? 'Running low' : v < 4.5 ? 'Enough' : 'Plenty']); }
@@ -79,7 +81,7 @@ export class Atlas {
   // everything that wants a tab right now
   gather() {
     const x = this.x, s = x.sim, L = [], far = x.view.look.d, P = p => [p.rx ?? p.x, p.rz ?? p.z], add = (id, pr, at, civ, icon, label, go, cls = '') => { L.push({ id, pr, at, color: civ?.color || '#fff', icon, label, go, cls }); }, W = s.war, see = (p, d) => () => { const [a, b] = P(p); x.view.goto(a, b, d); x.view.follow = p; x.showPerson(p); };
-    for (const a of W.armies) { const c = s.civ(a.civ); if (!c || a.aim === 'defend' && a.state === 'fight') continue; const cap = s.byId.get(a.cap), n = a.n0 || a.men.length; add('a' + a.id, 8, () => cap && cap.army === a.id && !cap.down ? P(cap) : [a.x, a.z], c, 'army', `${ARMY[a.state] || 'Army'}, ${W.men(a).length}`, () => { x.view.follow = null; x.view.goto(a.x, a.z, 20); x.showArmy(a); }, 'war'); }
+    for (const a of W.armies) { const c = s.civ(a.civ); if (!c || a.aim === 'defend' && a.state === 'fight') continue; const cap = s.byId.get(a.cap), n = a.n0 || a.men.length; add('a' + a.id, 8, () => cap && cap.army === a.id && !cap.down ? P(cap) : [a.x, a.z], c, 'army', `${PHASE(a) || ARMY[a.state] || 'Army'}, ${W.men(a).length}`, () => { x.view.follow = null; x.view.goto(a.x, a.z, 20); x.showArmy(a); }, 'war'); }
     if (x.prefs.tabs) {
       for (const E of s.meets || []) if (E.k !== 'home' && E.k !== 'greet') add('e' + E.id, 7, () => [E.x, E.z], null, 'talk', SCENES[E.k] || 'Meeting', () => { x.view.follow = null; x.view.goto(E.x, E.z, 7); }, ['foes', 'rob'].includes(E.k) ? 'war' : '');
       for (const b of s.parties(1)) { if (b.kind === 'army') continue; const p = b.P[0], c = s.civ(b.civ); if (!c) continue; if (b.kind === 'lone' && (p.plot?.k !== 'hunt' || far > 90)) continue; let [ic, name] = KIND[b.kind] || KIND.traveller, n = b.P.length; if (b.kind === 'envoy') { const k = b.obj?.kind; name = b.obj?.state === 'talk' ? 'Peace talks' : { peace: 'Peace envoy', ally: 'Envoy', aid: 'Call for help', greet: 'Envoy', mend: 'Envoy', trade: 'Trade envoy' }[k] || 'Envoy'; n = 1; } if (p.sea) ic = 'boat'; if (b.kind === 'wagon') n = 1; add(b.key, { envoy: 6, search: 7, lost: 7, prophet: 6, circus: 6, caravan: 6, settler: 6, bandit: 5, pilgrim: 5, posse: 6, wagon: 4, trader: 4 }[b.kind] || 3, () => P(p), c, ic, n > 1 ? `${name}, ${n}` : ONE[name] || name, see(p, 9), b.kind === 'bandit' ? 'war' : ''); }
@@ -106,17 +108,24 @@ export class Atlas {
       if (!m.w) { m.w = m.d.offsetWidth; m.h = m.d.offsetHeight; } const [a, b] = e.at(), q = v.screen(a, Math.max(0, s.world.y(a, b)) + (l.d < 24 ? .55 : 1.1), b); let ok = inside(q) && l.d > 5; if (ok) for (const dy of [0, -m.h - 2, m.h + 4]) { const y = q.y + dy; if (fits(q.x, y - m.h / 2, m.w - 4, m.h - 2)) { q.y = y; ok = true; break; } ok = false; } if (ok) put.push([q.x, q.y - m.h / 2, m.w, m.h]); place(m, q, ok);
     }
     for (const [id, m] of this.signs) if (!seen.has(id)) { m.d.remove(); this.signs.delete(id); }
-    this.lines(up && (layer === 'ties' || layer === 'trade'), spots, s, l);
+    this.lines(up && (layer === 'ties' || layer === 'trade' || layer === 'war'), spots, s, l);
   }
   // who deals with whom: a line for each bond, and moving dashes where someone is on the way right now
   lines(on, spots, s, l) {
     const g = this.svg; if (!on) { if (g.isConnected) g.remove(); return; } if (!g.isConnected) this.x.$('marks').prepend(g); const J = []; const busy = new Set(), key = (a, b) => a < b ? a + '-' + b : b + '-' + a; for (const m of s.war.missions) busy.add(key(m.from, m.to)); for (const a of s.war.armies) busy.add(key(a.civ, a.foe)); for (const e of this.L || []) if (e.to) busy.add(e.to); if (this.t > .29 || !this.trips) { this.trips = new Set(); for (const p of s.people) if (p.plot?.k === 'travel' && p.plot.to) this.trips.add(key(p.civ, p.plot.to)); } for (const k of this.trips) busy.add(k);
+    if (this.x.prefs.layer === 'war') return this.warmap(g, J, s);
     if (this.x.prefs.layer === 'trade') { for (const l of s.links || []) { if (!l.use && !(l.shut && l.v > 4)) continue; const a = s.civ(l.a), b = s.civ(l.b); if (a && b && !a.gone && !b.gone) this.arc(J, spots, key(a.id, b.id), a, b, l.shut ? 'war' : 'gold', busy.has(key(a.id, b.id)) && !l.shut); } this.lay(g, J); return; }
     if (!this.focus) { // between peoples, drawn from capital to capital, the sharpest feeling first
       const X = new Map(), rank = { war: 4, ally: 3, cold: 2, warm: 1, know: 0 }; for (const r of Object.values(s.war.rel)) { const a = s.civ(r.a), b = s.civ(r.b); if (!a || !b || a.gone || b.gone || a.color === b.color) continue; const t = tie(s, a, b); if (!t) continue; const A = s.realmOf(a)[0], B = s.realmOf(b)[0], k = key(A.id, B.id), e = X.get(k) || { A, B, t, go: 0 }; if (rank[t] > rank[e.t]) e.t = t; if (busy.has(key(a.id, b.id))) e.go = 1; X.set(k, e); }
       for (const [k, e] of X) this.arc(J, spots, k, e.A, e.B, e.t, e.go);
     } else for (const r of Object.values(s.war.rel)) { const a = s.civ(r.a), b = s.civ(r.b); if (!a || !b || a.gone || b.gone || a.color === b.color || a !== this.focus && b !== this.focus) continue; const t = tie(s, a, b); if (t) this.arc(J, spots, key(a.id, b.id), a, b, t, busy.has(key(a.id, b.id))); }
     this.lay(g, J);
+  }
+  // the whole war at a glance: where each army came from, where it is headed, and where the two sides meet
+  warmap(g, J, s) {
+    const v = this.x.view, P = (x, z) => { const q = v.screen(x, Math.max(0, s.world.y(x, z)) + .3, z); return [q.x, q.y, q.on]; }, thin = (L, n) => { const k = Math.max(1, Math.ceil(L.length / n)); return L.filter((_, i) => i % k === 0 || i === L.length - 1); }, line = L => L.map(([x, z], i) => { const q = P(x, z); return `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }).join('');
+    for (const f of s.war.fronts()) { const E = f.L.filter(x => ['fight', 'form', 'siege'].includes(x.state) && !x.lie), e = E[0], t = e ? .5 : .2 + f.lean * .6, x = e ? e.x : f.a.x + (f.b.x - f.a.x) * t, z = e ? e.z : f.a.z + (f.b.z - f.a.z) * t, d = hyp(f.b.x - f.a.x, f.b.z - f.a.z) || 1, w = Math.min(16, d * .3), nx = -(f.b.z - f.a.z) / d, nz = (f.b.x - f.a.x) / d, bx = (f.b.x - f.a.x) / d, bz = (f.b.z - f.a.z) / d, L = []; for (let i = -4; i <= 4; i++) { const u = i / 4, o = (1 - u * u) * 2 * (f.lean > .5 ? 1 : -1) + (i % 2 ? .7 : 0); L.push([x + nx * u * w + bx * o, z + nz * u * w + bz * o]); } J.push(['f' + f.a.id + f.b.id, line(L), '#ff4b38', 'war']); }
+    for (const a of s.war.armies) { const c = s.civ(a.civ); if (!c || !s.war.men(a).length) continue; const T = a.trail9 || []; if (T.length > 1) J.push(['t' + a.id, line([...thin(T, 12), [a.x, a.z]]), c.color, 'was']); if (!a.path?.length || a.lie) continue; const L = [[a.x, a.z], ...thin(a.path, 12)], p = P(...L.at(-1)), q = P(...L.at(-2)), r = Math.atan2(p[1] - q[1], p[0] - q[0]), h = o => `${(p[0] - Math.cos(r + o) * 13).toFixed(1)} ${(p[1] - Math.sin(r + o) * 13).toFixed(1)}`; J.push(['g' + a.id, line(L), c.color, 'go']); J.push(['h' + a.id, `M${h(.5)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}L${h(-.5)}`, c.color, 'tip']); } this.lay(g, J);
   }
   arc(J, spots, k, a, b, t, go) { const p = spots.get(a.id), q = spots.get(b.id); if (!p?.on || !q?.on) return; const d = hyp(p.x - q.x, p.y - q.y); J.push([k, `M${p.x.toFixed(1)} ${p.y.toFixed(1)}Q${((p.x + q.x) / 2).toFixed(1)} ${((p.y + q.y) / 2 - d * .16).toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`, TIE[t][0], (t === 'war' ? 'war ' : '') + (go ? 'go' : '') + (t === 'know' && !go ? 'dim' : '')]); }
   lay(g, J) {
