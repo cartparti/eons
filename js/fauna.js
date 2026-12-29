@@ -24,7 +24,7 @@ export class Fauna {
       // far from any eye the beasts take longer strides, less often
       if (f && !a.man && (f.d > 90 || Math.abs(a.x - f.x) > f.r || Math.abs(a.z - f.z) > f.r)) { if ((tk + a.id) % 4) continue; dt = dt0 * 4; } else dt = dt0;
       if (a.man && this.stalk(a, dt)) continue;
-      if (a.prey) { const q = a.prey; if (!this.alive(q) || hyp(q.x - a.x, q.z - a.z) > 18) a.prey = null; else { a.tx = q.x; a.tz = q.z; a.run = 1; a.wait = 0; if (hyp(q.x - a.x, q.z - a.z) < .7) { this.remove(q); a.food = 1; a.prey = null; a.run = 0; a.wait = 6; this.sim.fx.push({ kind: 'dust', x: q.x, z: q.z }); } } }
+      if (a.prey) { const q = a.prey; if (!this.alive(q) || hyp(q.x - a.x, q.z - a.z) > 18) a.prey = null; else { a.tx = q.x; a.tz = q.z; a.run = 1; a.wait = 0; if (hyp(q.x - a.x, q.z - a.z) < .7) { this.felled?.(q); this.remove(q); a.food = 1; a.prey = null; a.run = 0; a.wait = 6; this.sim.fx.push({ kind: 'dust', x: q.x, z: q.z }); } } }
       if (a.wait > 0) { a.wait -= dt; a.moving = false; continue; } a.run = Math.max(0, a.run - dt);
       const A0 = ANIMALS[a.sp].id, dx = a.tx - a.x, dz = a.tz - a.z, d = hyp(dx, dz), s = ANIMALS[a.sp].speed * (a.run ? .62 : .17) * dt * (A0 === 'goat' ? 1 : 1 / (1 + Math.max(0, w.ts[w.tile(a.x, a.z)] - .6) * .6));
       if (d < .15 || d <= s) { a.moving = false; const h = this.hmap?.get(a.h), r = h?.march ? 2.6 : R() < .3 ? 1 : 3.2; if (h) { a.tx = h.x + (R() - .5) * 2 * r; a.tz = h.z + (R() - .5) * 2 * r; } a.wait = h?.march ? 0 : 1 + R() * 6; if (h?.march) a.run = 3; continue; }
