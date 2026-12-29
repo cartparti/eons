@@ -98,7 +98,7 @@ export function timber(Sim, Society, DO) {
         need = 0; for (const q of W) if (q.k === 'site' && room > 0 && this.diggers(q) < 2) { const p = next(q); if (p) { this.goDig(p, q); room--; } }
       }
       // hearths, ovens and repairs use wood and stone every day, so there is always a crew out
-      const cold = S.winter > .5 ? 1.8 : 1; if (c.wood > 6) c.wood -= Math.pow(c.pop, .75) * .0035 * cold; if (c.age > 0 && c.stone > 8) c.stone -= c.pop * .0018;
+      const cold = 1 + S.chill(S.world.tile(c.x, c.z)) * .9; if (c.wood > 6) c.wood -= Math.pow(c.pop, .75) * .0035 * cold; if (c.age > 0 && c.stone > 8) c.stone -= c.pop * .0018;
       // when the piles run out while walls are waiting, everyone who can swing something goes out for more
       if (c.food > c.pop * (Math.min(c.wood, c.age ? c.stone : 9) < 5 ? .08 : .3) && (c.wood < 18 || c.age > 0 && c.stone < 14) && R() < .5) {
         const spare = p => this.free(p) || this.idle(p) && !['fell', 'construct', 'fish', 'plant', 'dig'].includes(p.plot?.k) || p.plot && !p.army && !p.down && !p.sick && ['pave', 'tour', 'honor', 'gawk', 'fun', 'visitplace'].includes(p.plot.k);
@@ -106,7 +106,7 @@ export function timber(Sim, Society, DO) {
         for (let i = 0; i < n; i++) { const p = able.splice(R() * able.length | 0, 1)[0]; if (p.plot) this.end(p); if (c.age > 0 && c.stone < c.wood + 4 ? !(this.goMine(p, c) || this.goQuarry(p, c)) : !this.goFell(p, c)) break; }
       }
       if (c.food > c.pop * .6 && R() < .2) { const M = c.has?.includes('mine'), need = (k, n) => S.engaged(k).filter(o => o.plot?.k === k && o.civ === c.id).length < n, L = k => F.filter(p => p.age > 15 && p.age < 60 && this.free(p) && p.job !== 'event' && !p.carry && hyp(p.x - c.x, p.z - c.z) < 24).sort((a, b) => (b.me.craft === k) - (a.me.craft === k)).slice(0, 2); if (need('fell', Math.min(6, Math.round(c.pop * .04) + 1)) && c.wood < 150) for (const p of L('cutter')) this.goFell(p, c); if (M && need('mine', Math.min(6, 1 + c.pop * .03 | 0))) for (const p of L('mason')) this.goMine(p, c); }
-      if (S.stumps && R() < .05) { let n = 0; for (const [k, [t]] of S.stumps) if (S.t - t > YEAR * 3 || S.world.at[k] || S.world.tree[k] > .3) { S.stumps.delete(k); n++; } if (n) S.stumpV++; } if (!C?.length || c.food < c.pop * .15 || S.winter > .7 || R() > .16) return; const on = F.filter(p => p.plot?.k === 'plant').length; if (on > (C.length > 12 ? 2 : C.length > 5 ? 1 : 0)) return; const p = F.find(p => p.age > 9 && p.age < 72 && this.free(p) && p.job !== 'event' && !p.carry && !p.babe && hyp(p.x - c.x, p.z - c.z) < 24 && (p.age > 40 || C.length > 5 || is(p, 'kind') || ['forager', 'farmer', 'cutter'].includes(p.me.craft) || p.age < 16)); if (p) this.goPlant(p, c);
+      if (S.stumps && R() < .05) { let n = 0; for (const [k, [t]] of S.stumps) if (S.t - t > YEAR * 3 || S.world.at[k] || S.world.tree[k] > .3) { S.stumps.delete(k); n++; } if (n) S.stumpV++; } if (!C?.length || c.food < c.pop * .15 || S.chill(S.world.tile(c.x, c.z)) > .8 || R() > .16) return; const on = F.filter(p => p.plot?.k === 'plant').length; if (on > (C.length > 12 ? 2 : C.length > 5 ? 1 : 0)) return; const p = F.find(p => p.age > 9 && p.age < 72 && this.free(p) && p.job !== 'event' && !p.carry && !p.babe && hyp(p.x - c.x, p.z - c.z) < 24 && (p.age > 40 || C.length > 5 || is(p, 'kind') || ['forager', 'farmer', 'cutter'].includes(p.me.craft) || p.age < 16)); if (p) this.goPlant(p, c);
     },
     end(p) { if (p.plot?.k === 'mine') p.hid = 0; old.end.call(this, p); },
   });

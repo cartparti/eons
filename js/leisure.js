@@ -50,7 +50,7 @@ export function leisure(Sim, Society, DO) {
   Object.assign(P, {
     // the state of the day around one person, as a set of words
     mood0(p, c) {
-      const S = this.sim, w = S.world, k = w.tile(p.x, p.z), t = w.temp[k] - S.winter * .22, st = S.weather.at(p.x, p.z), wet = st && S.weather.strength(st) > .3 ? st.type : '', T = new Set(['any']); if (this.night) T.add('night'); else T.add('day'); if (t > .42) T.add('warm'); if (t < .3 || this.night) T.add('cold'); if (t < .17 || wet === 'snow') T.add('snow'); if (wet === 'rain' || wet === 'storm') { T.add('rain'); T.delete('day'); }
+      const S = this.sim, w = S.world, k = w.tile(p.x, p.z), t = S.heat9(p.x, p.z), st = S.weather.at(p.x, p.z), wet = st && S.weather.strength(st) > .3 ? st.type : '', T = new Set(['any']); if (this.night) T.add('night'); else T.add('day'); if (t > 16) T.add('warm'); if (t < 5 || this.night) T.add('cold'); if (t < -3 || wet === 'snow' || S.weather.snowpack[(p.z / 5 | 0) * 64 + (p.x / 5 | 0)] > .35) T.add('snow'); if (wet === 'rain' || wet === 'storm') { T.add('rain'); T.delete('day'); }
       if (p.age < 16) T.add('young'); if (p.age > 13 && p.age < 55 && !(p.me.lost & 15)) T.add('fit'); if (c.age > 2 && p.age > 7) T.add('letters'); if (['teller', 'minstrel'].includes(p.me.craft) || p.me.role === 'entertainer' || is(p, 'funny')) T.add('music'); return T;
     },
     pastime(p, c, want) {

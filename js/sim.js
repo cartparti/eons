@@ -40,7 +40,11 @@ import { tales } from './tales.js';
 import { speech } from './speech.js';
 import { crafts } from './craft.js';
 import { feasts } from './feasts.js';
-import { butchery } from './butcher.js'; import { gifts, able } from './gifts.js'; import { growth } from './growth.js'; import { zeal } from './zeal.js'; import { tempting } from './tempt.js'; import { stances } from './stance.js'; import { nerves } from './nerve.js'; import { campaigns } from './campaign.js'; import { limbs } from './limbs.js'; import { rivals } from './foes.js'; import { secrets } from './secrets.js'; import { oaths } from './oaths.js'; import { circles } from './circles.js'; import { tones } from './tone.js';
+import { butchery } from './butcher.js'; import { gifts, able } from './gifts.js'; import { trysts } from './trysts.js';
+import { indoors } from './indoors.js';
+import { crossings } from './crossings.js';
+import { climate } from './climate.js';
+import { growth } from './growth.js'; import { zeal } from './zeal.js'; import { tempting } from './tempt.js'; import { stances } from './stance.js'; import { nerves } from './nerve.js'; import { campaigns } from './campaign.js'; import { limbs } from './limbs.js'; import { rivals } from './foes.js'; import { secrets } from './secrets.js'; import { oaths } from './oaths.js'; import { circles } from './circles.js'; import { tones } from './tone.js';
 import { needs } from './needs.js';
 import { makeCulture, seal, word, COLORS, REGION_NAME } from './culture.js';
 import { Fauna } from './fauna.js';
@@ -170,7 +174,7 @@ export class Sim {
   }
   second() {
     this.lives.second(); this.society.second(); this.later(() => this.war.second()); this.later(() => this.landward()); this.later(() => this.fauna.second()); this.later(() => this.weather.second()); this.later(() => this.footing());
-    this.later(() => { for (const b of this.builds) if (b.kind === 'farm' && b.done >= 1) b.ripe = Math.min(1, b.ripe + (.012 + .045 * Math.max(.5, this.world.wet[b.j * N + b.i])) * (1 - this.winter * .75)); for (const b of [...this.builds]) if (b.kind !== 'center' && this.world.wd[b.j * N + b.i] > .3) this.raze(b); });
+    this.later(() => { for (const b of this.builds) if (b.kind === 'farm' && b.done >= 1) b.ripe = Math.min(1, b.ripe + (.012 + .045 * Math.max(.5, this.world.wet[b.j * N + b.i])) * this.sprout(b.j * N + b.i)); for (const b of [...this.builds]) if (b.kind !== 'center' && this.world.wd[b.j * N + b.i] > .3) this.raze(b); });
     for (const c of this.civs) if (!c.gone) this.later(() => { if (!c.gone) this.govern(c); });
   }
   landward() {
@@ -324,7 +328,7 @@ export class Sim {
     if (p.job === 'visit') p.me.mood = Math.min(1, p.me.mood + .1);
     if (p.job === 'mourn') { p.me.grief = Math.min(p.me.grief || 0, this.t + 20); p.me.mood = Math.min(1, p.me.mood + .1); }
     if (p.job === 'home') { if (p.carry) { p.carry[1] *= ARMFUL * this.haul9(c) * (p.age > 15 ? .85 + able(p, 0) * .3 : 1) * (p.carry[0] === 'food' ? .9 : 1.1); if (p.carry[0] === 'food') this.gain(c, p.carry[2] || 'forage', p.carry[1]); else c[p.carry[0]] = Math.min(50 + (c.pop || 10) * 3.5, c[p.carry[0]] + p.carry[1]); p.carry = null; } }
-    else if (p.job === 'food') { const k = g; carry = ['food', 1.35 * (.75 + 2.5 * Math.max(.85, w.wet[k])) * (1 - this.winter * .5), 'forage']; w.wet[k] = Math.max(.05, w.wet[k] - .1); }
+    else if (p.job === 'food') { const k = g; carry = ['food', 1.35 * (.75 + 2.5 * Math.max(.85, w.wet[k])) * (1 - this.chill(k) * .5), 'forage']; w.wet[k] = Math.max(.05, w.wet[k] - .1); }
     else if (p.job === 'farm') { const b = this.builds.find(b => b.id === g); if (b) { carry = ['food', 1.35 * (1.8 + 5.6 * b.ripe) * (c.culture.gift === 'growers' ? 1.35 : 1), 'veg']; b.ripe = 0; b.busy = 0; } }
     else if (p.job === 'sow' || p.job === 'tend') { const b = this.builds.find(b => b.id === g); if (b) { b.ripe = Math.min(.95, b.ripe + .07); if ((p.n = (p.n || 0) + 1) < 4) { p.x = clamp(p.x + R() * .5 - .25, b.x - .4, b.x + .4); p.z = clamp(p.z + R() * .5 - .25, b.z - .4, b.z + .4); p.timer = 3.5; return; } p.n = 0; b.busy = 0; } }
     else if (p.job === 'gather') carry = ['wood', 4.4];
@@ -430,4 +434,4 @@ export class Sim {
   }
 }
 grounding(Sim); earthworks(Sim, Society); together(Society, EVENTS); talk(Lives, Society); feelings(Lives); military(Sim, War, Society, EVENTS, DO); uprising(Realm, Society, Sim, EVENTS, DO); justice(Society, EVENTS, DO); healing(Sim, Lives, Society, EVENTS, DO); wonders(Sim, Society, DO); vices(Sim, Lives, Society, EVENTS, DO); cruelties(Sim, War, Society, EVENTS, DO); travels(Sim, War, World, Society, EVENTS, DO); roads(Sim, World, Society, DO); civics(Sim, Society, DO, EVENTS); homesteads(Sim, Society, DO); genetics(Sim, Lives); pacing(Sim); bodies(Sim, Society); leisure(Sim, Society, DO); sheltering(Sim, Society, DO); lands(Sim); larders(Sim, Lives, Society, DO); supplies(War); bridges(Sim, World, Society); fates(Sim, Society, DO); siting(Sim, Society, War); quarters(Sim); outdoors(Sim, Society, DO); pilgrims(Sim, Society, War, DO); timber(Sim, Society, DO); elections(Realm, Society, Sim, EVENTS, DO); births(Sim, Lives, Society, DO); treks(Sim, Society, DO); annals(Sim, Lives); roadside(Sim, War, Society); happenings(Sim, Society, DO); wildlife(Sim, Fauna); legends(Sim, War, Society, EVENTS, DO); folkways(Sim, War, Society, Lives, EVENTS); bazaars(Sim, War, Society, DO); dynasties(Sim, War, Society, Lives, DO); bonding(Sim, Lives, Society); climbing(Sim, World, War, Society); prowling(Sim, Fauna, World); underground(Sim, Society, DO); seafaring(Sim, Society, DO); mysteries(Sim, Society, EVENTS, DO); autopsies(Sim, War, Society); embodying(Sim, War, Lives, Society, DO); hearth(Sim, Lives, Society, DO); hearts(Sim, Lives, Society, DO, EVENTS); slopes(Sim, World, Society);
-forges(Sim, War, Society, DO, CIVIC, GOODS); makers(Sim, Lives); roots(Sim, Lives); faces(Sim, Lives, Society, DO); packs(Sim, War, Fauna, Society); tales(Sim, War, Fauna, Society, DO); speech(Sim, Lives, Society); crafts(Sim, War, Fauna, Society, Lives, DO); feasts(Sim, War, Fauna, Society, Lives, EVENTS, DO); butchery(Fauna); needs(Sim); stances(Sim, War); nerves(Sim, War); campaigns(Sim, War); limbs(Sim, War); rivals(Sim, War, Lives); secrets(Sim, Society, Lives); oaths(Sim, Society, Lives); circles(Sim, Society, Lives, Realm); tones(Sim, Society); tempting(Sim, Society, Lives); zeal(Sim, War, Society); gifts(Sim, War, Lives); growth(Sim, Society);
+forges(Sim, War, Society, DO, CIVIC, GOODS); makers(Sim, Lives); roots(Sim, Lives); faces(Sim, Lives, Society, DO); packs(Sim, War, Fauna, Society); tales(Sim, War, Fauna, Society, DO); speech(Sim, Lives, Society); crafts(Sim, War, Fauna, Society, Lives, DO); feasts(Sim, War, Fauna, Society, Lives, EVENTS, DO); butchery(Fauna); needs(Sim); stances(Sim, War); nerves(Sim, War); campaigns(Sim, War); limbs(Sim, War); rivals(Sim, War, Lives); secrets(Sim, Society, Lives); oaths(Sim, Society, Lives); circles(Sim, Society, Lives, Realm); tones(Sim, Society); tempting(Sim, Society, Lives); zeal(Sim, War, Society); gifts(Sim, War, Lives); growth(Sim, Society); climate(Sim, Weather, Fauna); crossings(Sim, World, Society); indoors(Sim, Society, DO); trysts(Sim, Lives, Society, DO);

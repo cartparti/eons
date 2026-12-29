@@ -11,7 +11,7 @@ import { fieldTexture, fieldData, U } from './shade.js';
 const TN = 40, G = N / TN, hyp = (a, b) => Math.sqrt(a * a + b * b), C = new THREE.Color(), NS = 'http://www.w3.org/2000/svg';
 export const LAYERS = [
   ['lands', 'Kingdoms', 'Every color is one people. A star marks its capital.'], ['ties', 'Diplomacy', ''], ['war', 'War', 'Arrows show where armies are going, dotted lines where they came from. A red line is a front.'], ['might', 'Strength', 'Soldiers under arms. Redder is stronger.'], ['rich', 'Wealth', 'What each town owns. Brighter gold is richer.'],
-  ['gods', 'Religion', 'Lands that pray to the same god share a color.'], ['folk', 'People', 'Townspeople. Brighter blue is larger.'], ['trade', 'Trade', 'Gold lines are trade routes, red ones are closed. Brighter towns have more goods.'], ['ways', 'Culture', 'Lands that speak the same language share a color. Mixed peoples have their own.'], ['era', 'Era', 'How far each people has come.'], ['food', 'Food', 'Food in store. Red goes hungry, green is well fed.'], ['none', 'Plain land', 'Just the world.'],
+  ['gods', 'Religion', 'Lands that pray to the same god share a color.'], ['folk', 'People', 'Townspeople. Brighter blue is larger.'], ['trade', 'Trade', 'Gold lines are trade routes, red ones are closed. Brighter towns have more goods.'], ['ways', 'Culture', 'Lands that speak the same language share a color. Mixed peoples have their own.'], ['era', 'Era', 'How far each people has come.'], ['food', 'Food', 'Food in store. Red goes hungry, green is well fed.'], ['heat', 'Temperature', 'Purple and blue are freezing, green is mild, red is hot. It changes with the seasons.'], ['none', 'Plain land', 'Just the world.'],
 ];
 const GODS = ['#e6b84c', '#9a7bea', '#4fb7c9', '#e5736d', '#79c065', '#e58bc0', '#5b8def', '#d99055', '#a3b84a', '#c9c4b8', '#57c29b', '#b0624f'], ERA = ['#6b5a4a', '#94703f', '#b98a3a', '#8aa04a', '#4aa07a', '#4391c4', '#6f7fe0', '#c07be0'];
 const TIE = { war: ['#ff4b38', 'At war'], ally: ['#63d471', 'Allies'], warm: ['#58b6ff', 'Friends'], cold: ['#ffa23a', 'Tense'], know: ['#d8d8d2', 'At peace'], gold: ['#ffd23c', 'Trade'] };
@@ -45,6 +45,7 @@ export function reading(s, layer, focus) {
   else if (layer === 'rich') for (const [c, v, k] of num(c => Math.max(0, c.eco?.w || 0))) o.set(c.id, [ramp('#4c4432', '#ffd23c', k), `${Math.round(v)} wealth`]);
   else if (layer === 'folk') for (const [c, v, k] of num(F)) o.set(c.id, [ramp('#33424f', '#4cc3ff', k), `${v} people`]);
   else if (layer === 'food') for (const c of L) { const v = c.food / Math.max(1, F(c)); o.set(c.id, [v < 1.2 ? '#e0402f' : v < 2.5 ? '#e8913a' : v < 4.5 ? '#c9c04a' : '#58b858', v < 1.2 ? 'Hungry' : v < 2.5 ? 'Running low' : v < 4.5 ? 'Enough' : 'Plenty']); }
+  else if (layer === 'heat') for (const c of L) { const k = s.world.tile(c.x, c.z); o.set(c.id, ['#ffffff', s.seasonOf(k).n]); }
   else if (layer === 'era') for (const c of L) o.set(c.id, [ERA[c.age], AGES[c.age].name.replace(/^The /, '').replace(/^./, q => q.toUpperCase())]);
   else if (layer === 'trade') for (const c of L) { const g = s.fameOf(c); o.set(c.id, [ramp('#33383f', '#ffcf3d', Math.min(1, (c.mk?.lux || 0) * 1.6)), g ? `Known for ${GOODS[g].n.toLowerCase()}` : 'Little to sell']); }
   else if (layer === 'ways') for (const c of L) { const t = c.culture.tongue, m = c.culture.t2; o.set(c.id, [m === undefined ? VOICE[t] : ramp(VOICE[t], VOICE[m], .5), s.folkName(c)]); }
@@ -53,6 +54,7 @@ export function reading(s, layer, focus) {
   else for (const c of L) { const R = s.realmOf(c), cap = R[0]; o.set(c.id, [c.color, layer === 'none' ? '' : c === cap ? R.length > 1 ? `Capital of ${R.length} towns` : c.trek ? 'Looking for a home' : RULE[c.gov?.kind]?.name || `${F(c)} people` : `Under ${cap.name}`]); }
   return o;
 }
+const HEAT = ['#c9b8ff', '#6f7ff0', '#3f8fe0', '#49b8d8', '#5fc08a', '#b8cf55', '#f0b43c', '#ea6a30', '#c22a28'].map(h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }); // every 8 degrees from -24
 export const tie = (s, a, b) => { const r = s.war.rel[a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id]; if (!r || r.s === 'none') return null; return r.s === 'war' ? 'war' : r.s === 'ally' ? 'ally' : r.v > .22 ? 'warm' : r.v < -.12 ? 'cold' : 'know'; };
 // how close each spot lies to a border: 1 on the line, less just inside it. Worked out only when land changes hands
 const EDGE = {}; const NEAR = r => { const o = []; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if ((a || b) && Math.abs(a) + Math.abs(b) <= r) o.push([a, b, Math.abs(a) + Math.abs(b)]); return o.sort((p, q) => p[2] - q[2]); }, AROUND = NEAR(5);
@@ -64,7 +66,7 @@ function edges(s, realm) {
 }
 // paint the lands of one layer, for the ground and for the flat map
 export function tint(s, layer, focus, out) {
-  const own = owners(s), rd = reading(s, layer, focus), realm = layer === 'lands' || layer === 'ties' ? 1 : 0, ed = edges(s, realm), fill = realm ? .36 : .5, A = [fill, Math.max(fill, .56), .7, 1], pal = new Map(); if (layer === 'none') { out.fill(0); return rd; }
+  const own = owners(s), rd = reading(s, layer, focus), realm = layer === 'lands' || layer === 'ties' ? 1 : 0, ed = edges(s, realm), fill = realm ? .36 : .5, A = [fill, Math.max(fill, .56), .7, 1], pal = new Map(); if (layer === 'none') { out.fill(0); return rd; } if (layer === 'heat') { for (let k = 0, o = 0; k < N * N; k++, o += 4) { const T = Math.max(0, Math.min(HEAT.length - 1.001, (s.norm9(k) + 24) / 8)), i = T | 0, f = T - i, a = HEAT[i], b = HEAT[i + 1]; for (let q = 0; q < 3; q++) out[o + q] = (a[q] + (b[q] - a[q]) * f) * 255 * .62; out[o + 3] = 158; } return rd; }
   for (const [id, [c]] of rd) { C.set(c); pal.set(id, A.map((a, e) => [C.r, C.g, C.b].map(v => Math.min(255, v * 255 * (e === 3 ? 1.12 : 1)) * a).concat(a * 255))); }
   let last = 0, P = null; for (let k = 0, o = 0; k < N * N; k++, o += 4) { const n = own[k]; if (n !== last) { last = n; P = n ? pal.get(n) : null; } if (!P) { out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 0; continue; } const c = P[ed[k]]; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = c[3]; } return rd;
 }
