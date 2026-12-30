@@ -2,6 +2,8 @@
 // they stay together, or they part ways first and everybody knows it.
 import { YEAR } from './config.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// what somebody sets down to go and live with the one they love
+const WORK9 = new Set('fun social habit9 fish fell pave construct hunt spoil visitplace field quarry mine lode herd forge crew chatter home dig make9 sculpt errand act9'.split(' '));
 export function kinfolk(Sim, Society, Lives) {
   const S0 = Sim.prototype, P = Society.prototype, L0 = Lives.prototype, old = { house: S0.house, leave: S0.leave, pack: S0.pack, begin: P.begin, second: S0.second };
   Object.assign(S0, {
@@ -19,12 +21,23 @@ export function kinfolk(Sim, Society, Lives) {
     },
     // whoever goes without the other has ended it
     pack(c, who, o, sea) { for (const p of who) { const m = p.age > 15 && this.other8(p); if (m && !who.includes(m)) this.lives.partWays(p, m, `${p.name} left for ${o.name}`, p); } return old.pack.call(this, c, who.filter(p => p.id !== this.me || this.go8), o, sea); },
-    // a married couple in two different towns: one of them packs and joins the other. Where that is impossible, they let each other go
+    // two people from different towns want one home. Usually she moves to his, but not always, and never when she leads her own people. The person you play decides for themselves
+    mover8(p, q) {
+      const stays = o => o.id === this.me || this.civ(o.civ)?.gov?.id === o.id, kids = o => this.lives.kidsOf(o).length, h = Math.abs(Math.sin(Math.min(p.id, q.id) * 12.9898 + Math.max(p.id, q.id) * 78.233) * 43758.5453) % 1;
+      let L = kids(p) <= kids(q) ? [p, q] : [q, p]; if (p.me.sex !== q.me.sex) { const w = p.me.sex ? p : q, m = w === p ? q : p; L = h < .86 ? [w, m] : [m, w]; } return L.find(o => !stays(o)) || null;
+    },
+    // you marry someone from another town
+    settle8(p, o) {
+      if (!p || !o || p.civ === o.civ) return; const a = this.civ(p.civ), b = this.civ(o.civ); if (!b || b.gone) { o.civ = p.civ; return; } if (b.gov?.id !== o.id && !p.me.sex) { o.civ = p.civ; return; }
+      this.join8 = { id: o.id, t: this.t + 90 }; this.fx.push({ kind: 'court', id: o.id, a: 'join', to: b.name, from: a?.name });
+    },
+    joined8(go) { const j = this.join8, p = this.byId.get(this.me), o = j && this.byId.get(j.id); this.join8 = null; if (!p || !o || p.civ === o.civ || p.me.mate?.[0] !== o.id) return ''; const m = go ? p : o, h = go ? o : p, to = this.civ(h.civ), from = this.civ(m.civ); if (!to || to.gone) return ''; if (!go && from?.gov?.id === o.id) return `${o.name} leads ${from.name} and cannot leave. You will have to visit each other.`; const K = this.lives.kidsOf(m); m.civ = to.id; for (const k of K) k.civ = to.id; this.lives.log(m, `Moved to ${to.name} to live with ${h.name}`); return go ? `${to.name} is your home now.` : `${o.name} comes to live with you in ${to.name}.`; },
+    // a couple in two different towns: one of them packs and joins the other. Where that is impossible, they let each other go
     second() {
       old.second.call(this); if ((this.t | 0) % 9) return; for (const p of this.people) {
-        const i = p.me.mate?.[0], q = i && this.byId.get(i); if (!q || q.civ === p.civ || p.id > q.id && q.me.mate?.[0] === p.id || p.me.pow || q.me.pow || p.me.jail || q.me.jail || p.guise || q.guise) continue; const so = this.society, a = this.civ(p.civ), b = this.civ(q.civ); if (!a || !b || a.gone || b.gone || [p, q].some(o => o.plot?.k === 'travel' && o.plot.flee)) continue;
+        const l = p.me.love, i = p.me.mate?.[0] || (l?.far8 ? l.id : 0), q = i && this.byId.get(i); if (l?.far8 && q?.civ === p.civ) delete l.far8; if (!q || q.civ === p.civ || p.id > q.id && (q.me.mate?.[0] === p.id || q.me.love?.far8 && q.me.love.id === p.id) || this.join8?.t > this.t && (p.id === this.me || q.id === this.me) || p.me.pow || q.me.pow || p.me.jail || q.me.jail || p.guise || q.guise) continue; const so = this.society, a = this.civ(p.civ), b = this.civ(q.civ); if (!a || !b || a.gone || b.gone || [p, q].some(o => o.plot?.k === 'travel' && o.plot.s !== 'back')) continue;
         if (this.war.hostile(a.id, b.id)) { if (this.rand() < .02) this.lives.partWays(p, q, 'their towns are at war', p); continue; }
-        const w = this.world, sea = w.region[w.tile(a.x, a.z)] !== w.region[w.tile(b.x, b.z)], F = [p, q].filter(o => o.id !== this.me && so.free(o) && !o.army && !o.mission && this.civ(o.civ).gov?.id !== o.id); if (!F.length || this.rand() < .6) continue; const m = F.sort((x, y) => this.lives.kidsOf(x).length - this.lives.kidsOf(y).length)[0], o = m === p ? q : p, from = this.civ(m.civ), to = this.civ(o.civ); if (sea && !(from.port?.p >= 1 && this.harbour(to)?.w === this.harbour(from)?.w)) { if (this.rand() < .05) this.lives.partWays(p, q, 'too much water between them', p); continue; }
+        const w = this.world, sea = w.region[w.tile(a.x, a.z)] !== w.region[w.tile(b.x, b.z)], m = this.mover8(p, q); if (!m || m.army || m.mission || !so.free(m) && !(WORK9.has(m.plot?.k) && !m.carry && !m.deep && !m.sea && !m.down && !m.haul && !m.tend && !m.up && !m.ride && !m.hid && !(m.sick && m.me.ill !== 'cold')) || !(m === p ? q : p).plot && this.rand() < .6) continue; const o = m === p ? q : p, from = this.civ(m.civ), to = this.civ(o.civ); if (sea && !(from.port?.p >= 1 && this.harbour(to)?.w === this.harbour(from)?.w)) { if (this.rand() < .05) this.lives.partWays(p, q, 'too much water between them', p); continue; }
         old.pack.call(this, from, [m, ...this.lives.kidsOf(m).filter(k => !k.army && !k.down)], to, sea); this.lives.feel(m, `I am going to ${o.name}. We belong together`, .2);
       }
     },
