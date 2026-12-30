@@ -57,6 +57,6 @@ export class Fauna {
       }
     }
   }
-  save() { const r = v => Math.round(v * 10) / 10; return { next: this.next, herds: this.herds.map(h => [h.id, h.sp, r(h.x), r(h.z)]), list: this.list.map(a => [a.sp, a.h, r(a.x), r(a.z), r(a.food), r(a.size)]) }; }
-  load(d) { this.herds = d.herds.map(h => ({ id: h[0], sp: h[1], x: h[2], z: h[3], wait: 5 })); this.next = d.next; this.list = d.list.map(a => ({ id: this.next++, sp: a[0], h: a[1], x: a[2], z: a[3], food: a[4], size: a[5], dir: 0, tx: a[2], tz: a[3], wait: Math.random() * 4, run: 0, moving: false })); }
+  save() { const r = v => Math.round(v * 10) / 10; return { next: this.next, herds: this.herds.map(h => [h.id, h.sp, r(h.x), r(h.z)]), list: this.list.map(a => [a.sp, a.h, r(a.x), r(a.z), r(a.food), r(a.size), ...(a.cal ? [a.cal] : [])]) }; }
+  load(d) { this.herds = d.herds.map(h => ({ id: h[0], sp: h[1], x: h[2], z: h[3], wait: 5 })); this.next = d.next; this.list = d.list.map(a => ({ id: this.next++, sp: a[0], h: a[1], x: a[2], z: a[3], food: a[4], size: a[5], ...(a[6] ? { cal: a[6] } : {}), dir: 0, tx: a[2], tz: a[3], wait: Math.random() * 4, run: 0, moving: false })); }
 }

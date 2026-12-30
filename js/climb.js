@@ -1,5 +1,6 @@
 // High ground is hard. Steep slopes slow everyone down, tire them and sometimes throw them off, so people look for the way round,
 // and before a bad climb they ask whether the thing on the other side is worth it.
+import { YEAR } from './config.js';
 import { N } from './config.js';
 import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
@@ -31,7 +32,7 @@ export function climbing(Sim, World, War, Society) {
   S0.go = function (p, x, z, job, ...a) { const ok = old.go.call(this, p, x, z, job, ...a); if (!ok) return ok; const w = this.world, W = JOBS[job]; if (W && (p.path.toil > W * this.legs(p) || w.fear?.[w.tile(x, z)] > .45)) { if (p.path.toil > W * this.legs(p) && this.rand() < .2) this.shirk(p); p.path = null; p.job = 'idle'; p.timer = 1; p.goal = null; return false; } return ok; };
   // breath, rest and falls
   S0.live = function (p, dt) {
-    if (p.restT) { if (p.restT > this.t && p.hp > 0 && !p.down && !p.bolt && !p.sea && !p.meet && !(p.scared > this.t)) { p.mv = 0; p.anim = p.restK; p.age += dt / 120; return; } p.restT = 0; p.anim = null; }
+    if (p.restT) { if (p.restT > this.t && p.hp > 0 && !p.down && !p.bolt && !p.sea && !p.meet && !(p.scared > this.t)) { p.mv = 0; p.anim = p.restK; p.age += dt / YEAR; return; } p.restT = 0; p.anim = null; }
     p.gr = 0; const x = p.x, z = p.z; old.live.call(this, p, dt); const g = p.gr; if (!g) { if (p.wind < 1) { p.wind = Math.min(1, p.wind + dt * .03); if (p.trekUp && p.wind > .9) p.trekUp = 0; } return; } if (p.dead || p.x === x && p.z === z) return;
     const up = Math.max(0, g); if (up > .35) { p.wind = (p.wind ?? 1) - dt * .035 * up / Math.max(.35, this.legs(p)); if (p.wind <= 0) { p.wind = .7; if (!p.army && !p.mission && !p.ride) { const R = this.rand; p.restT = this.t + 3.5 + R() * 3; p.restK = p.age > 45 || R() < .4 ? 'sit' : 'slump'; if (R() < .5) this.lives.say(p, pickOf(SAY.rest, R), 3.5); } else if (p.hp > .5) p.hp -= .01; } }
     else if (p.trekUp && p.wind < .8 && g < 0) { p.trekUp = 0; if (this.rand() < .6) { this.lives.say(p, pickOf(SAY.top, this.rand), 5); this.lives.feel(p, 'I climbed over the mountain. My legs are still shaking', .15); this.lives.log(p, 'Crossed the mountains on foot'); } }

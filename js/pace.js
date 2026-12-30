@@ -3,7 +3,7 @@ import { LAND } from './larder.js';
 import { AGES, YEAR } from './config.js';
 export const PACE = { slow: .5, steady: 1, quick: 2.2 };
 // years spent in the era before, people, homes, other buildings, and which of them must stand
-const GROW = [0, [6, 15, 4, 0, []], [9, 19, 5, 2, ['hall']], [11, 25, 6, 3, ['field', 'shrine']], [12, 30, 8, 5, ['store', 'shrine']], [13, 36, 9, 7, ['school', 'store']], [13, 42, 10, 9, ['bank', 'works']], [13, 46, 11, 11, ['clinic', 'works']]];
+const GROW = [0, [4.8, 15, 4, 0, []], [7, 19, 5, 2, ['hall']], [8.7, 25, 6, 3, ['field', 'shrine']], [9.5, 30, 8, 5, ['store', 'shrine']], [10.3, 36, 9, 7, ['school', 'store']], [10.3, 42, 10, 9, ['bank', 'works']], [10.3, 46, 11, 11, ['clinic', 'works']]];
 const NAME = { hall: 'a hall', farm: 'a farm', field: 'a field', shrine: 'a temple', store: 'a market', school: 'a school', bank: 'a bank', works: 'a workshop', clinic: 'a clinic' };
 export function pacing(Sim) {
   const P = Sim.prototype, load = Sim.load;

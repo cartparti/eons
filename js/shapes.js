@@ -9,6 +9,14 @@ export const on = (c, surface) => c.split('@')[0] + '@' + surface;
 // while detail.lite is set, shapes are built with far fewer faces, for things seen from far away
 export const detail = { lite: false };
 export const lite = f => { detail.lite = true; try { return f(); } finally { detail.lite = false; } };
+// the same shape for when it is only a few dots tall: corners that lie close together become one, and faces that vanish are left out
+export function crush(g0, n) {
+  const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, c = P.count; g.computeBoundingBox(); const b = g.boundingBox, s = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / n || 1, id = new Array(c), M = new Map();
+  for (let i = 0; i < c; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = id[i] = Math.floor((x - b.min.x) / s) + ',' + Math.floor((y - b.min.y) / s) + ',' + Math.floor((z - b.min.z) / s); let q = M.get(k); if (!q) M.set(k, q = [0, 0, 0, 0]); q[0] += x; q[1] += y; q[2] += z; q[3]++; }
+  const keep = [], seen = new Set(); for (let i = 0; i < c; i += 3) { const [u, v, w] = [id[i], id[i + 1], id[i + 2]]; if (u === v || v === w || u === w) continue; const k = [u, v, w].sort().join('|'); if (seen.has(k)) continue; seen.add(k); keep.push(i, i + 1, i + 2); }
+  const o = new THREE.BufferGeometry(); for (const name in g.attributes) { const a = g.attributes[name]; if (a.isInstancedBufferAttribute) { o.setAttribute(name, a); continue; } const z = a.itemSize, A = new a.array.constructor(keep.length * z); keep.forEach((i, j) => { for (let q = 0; q < z; q++) A[j * z + q] = a.array[i * z + q]; }); o.setAttribute(name, new THREE.BufferAttribute(A, z, a.normalized)); }
+  const Q = o.attributes.position; keep.forEach((i, j) => { const q = M.get(id[i]); Q.setXYZ(j, q[0] / q[3], q[1] / q[3], q[2] / q[3]); }); return o;
+}
 // parts are [geometry, colour, x, y, z, turn, sx, sy, sz, limb]. A colour may name a surface ('#aabbcc@fur'); '@fur' alone keeps the colours already painted on the geometry.
 export function merge(parts, shade = .3) {
   const pos = [], nor = [], col = [], limb = [], surf = [], spin = [], turns = parts.some(p => p[10] || p[0].attributes.aSpin), tagged = parts.some(p => p[9] !== undefined);
