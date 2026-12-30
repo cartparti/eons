@@ -13,7 +13,7 @@ export function bodyOf(p) {
   const m = p.me; if (m.bf === undefined) { const id = p.id || 1, a = hash(id * 1.9 + 5), b = hash(id * 3.7 + 9), w = (m.w || 1) - 1, s = m.ab ? m.ab[0] - .5 : 0; m.nb = [r2(clamp(-.02 + w * 1.5 + (a + hash(id * 5.3) - 1) * .62 + (a > .9 ? .35 : 0), -.38, .95)), r2(clamp(.36 + s * .8 + (b + hash(id * 7.1) - 1) * .5 + (m.sex ? -.08 : .06), .02, .95))]; m.bf = m.nb[0]; m.bm = m.nb[1]; } return [m.bf, m.bm];
 }
 export const buildOf = p => { const [f, u] = bodyOf(p); return f > .7 ? 'Obese' : f > .36 ? 'Stout' : u > .56 ? 'Muscular' : f < -.22 ? 'Skinny' : f < -.02 ? 'Lean' : 'Regular'; };
-export const bmi = p => { const [f, u] = bodyOf(p); return 21.4 + (f > 0 ? f * 15 : f * 11) + (u - .3) * 5; };
+export const bmi = p => { const [f, u] = bodyOf(p); return 21.4 + (f > 0 ? f * 15 : f * 11) + (u - .3) * 10; };
 // what the picture needs to know, in one number
 export function bodyCode(p) { if (p.age < 5) return 0; const [f, u] = bodyOf(p), k = p.age < 16 ? (p.age - 4) / 12 : 1; return 64 * (1 + clamp(Math.round((f * k + .4) * 10), 0, 14)) + 1024 * clamp(Math.round((u * k + .3 * (1 - k)) * 15), 0, 15); }
 // the face, packed four measures to a number
