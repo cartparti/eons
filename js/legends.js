@@ -1,5 +1,6 @@
 // What the world remembers. Battlefields get a stone, heroes get songs and a day of their own, old wrongs start new wars,
 // dead towns stay as ruins that strangers come to search, and a picture of the borders is kept for every year.
+import { lend, OWN } from './newlands.js';
 import { N, YEAR, BIOMES } from './config.js';
 import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], r1 = v => Math.round(v * 10) / 10, names = L => L.length < 3 ? L.join(' and ') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
@@ -7,7 +8,7 @@ const KEEP = 150, STONES = 26, SONGS = 44;
 // ---- a map of who owns what, squeezed into a short text
 export const squeeze = t => { let s = '', p = t[0], n = 0; const put = () => { s += (s ? ',' : '') + p.toString(36) + (n > 1 ? '*' + n.toString(36) : ''); }; for (const v of t) { if (v === p) n++; else { put(); p = v; n = 1; } } put(); return s; };
 export function unsqueeze(s, out) { let k = 0; for (const q of s.split(',')) { const [v, n] = q.split('*'), a = parseInt(v, 36), m = n ? parseInt(n, 36) : 1; for (let i = 0; i < m; i++) out[k++] = a; } return out; }
-const ADJ = ['Crow', 'Red', 'Broken', 'Bitter', 'Ash', 'Thorn', 'Cold', 'Long', 'Black', 'Widow', 'Iron', 'Silent', 'Gallows', 'Wolf', 'Lost', 'Pale'], NOUN = { beach: ['Strand', 'Sands'], plains: ['Field', 'Meadow', 'Plain'], forest: ['Wood', 'Glade'], jungle: ['Thicket', 'Hollow'], desert: ['Dunes', 'Wells'], savanna: ['Grass', 'Plain'], taiga: ['Pines', 'Wood'], tundra: ['Heath', 'Moor'], marsh: ['Fen', 'Ford'], rock: ['Pass', 'Crag'], snow: ['Snows', 'Drift'], sea: ['Shore'] };
+const ADJ = ['Crow', 'Red', 'Broken', 'Bitter', 'Ash', 'Thorn', 'Cold', 'Long', 'Black', 'Widow', 'Iron', 'Silent', 'Gallows', 'Wolf', 'Lost', 'Pale'], NOUN = lend({ beach: ['Strand', 'Sands'], plains: ['Field', 'Meadow', 'Plain'], forest: ['Wood', 'Glade'], jungle: ['Thicket', 'Hollow'], desert: ['Dunes', 'Wells'], savanna: ['Grass', 'Plain'], taiga: ['Pines', 'Wood'], tundra: ['Heath', 'Moor'], marsh: ['Fen', 'Ford'], rock: ['Pass', 'Crag'], snow: ['Snows', 'Drift'], sea: ['Shore'] });
 export const STONE = ['A pile of stones with spears stuck in it', 'A cairn hung with shields', 'A tall standing stone', 'A carved cross of stone', 'A stone pillar with every name', 'An obelisk behind iron chains', 'A bronze soldier on a plinth', 'A long dark wall of names'];
 // what songs are made of
 const VERSE = {

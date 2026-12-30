@@ -1,14 +1,15 @@
 // Every people chooses what it stands under: a colour, a field and a sign that say where they come from, whom they pray to and who rules.
 // The flag changes when they do. It always keeps something of the old one. Army units carry their own standards in the same colours.
+import { lend, OWN, STONY } from './newlands.js';
 import { COLORS } from './culture.js';
 import { SIGNS, CUTS, clash, say } from './heraldry.js';
 import { RULE } from './realm.js';
 import { AGES } from './config.js';
-const LAND = { // signs, fields and colours that belong to a kind of country
+const LAND = lend({ // signs, fields and colours that belong to a kind of country
   snow: [['snow', 'bear', 'wolf', 'stag', 'moon'], ['cross', 'plain', 'saltire', 'peaks', 'band'], '#bfe0f0', [6, 5, 3, 12]], pine: [['pine', 'stag', 'wolf', 'axes'], ['chevron', 'teeth', 'hoist', 'plain', 'half'], '#2f5d46', [11, 7, 8, 13]], mountain: [['peak', 'hawk', 'hammer', 'bolt'], ['peaks', 'steps', 'bend', 'quarters'], '#7f8894', [2, 13, 6, 10]], desert: [['sun', 'drop', 'star', 'snake'], ['dunes', 'rays', 'bars', 'half', 'border'], '#e3b060', [1, 9, 0, 3]],
   savanna: [['lion', 'elephant', 'spears', 'sun'], ['bars', 'chevron', 'rays', 'stripes', 'teeth'], '#c98a2e', [9, 1, 0, 8]], plains: [['wheat', 'horse', 'bull', 'sun'], ['half', 'cross', 'bend', 'hoist', 'stripes'], '#7faa4a', [7, 1, 6, 0]], forest: [['oak', 'leaf', 'stag', 'boar'], ['pales', 'saltire', 'quarters', 'border', 'plain'], '#3f7a45', [11, 7, 8, 2]], jungle: [['flower', 'snake', 'leaf', 'flame'], ['steps', 'teeth', 'rays', 'border', 'chevron'], '#1f8a5a', [3, 4, 9, 7]],
   marsh: [['reed', 'fish', 'raven', 'drop'], ['waves', 'half', 'pales', 'hoist'], '#5d7a5a', [3, 10, 11, 12]], coast: [['wave', 'anchor', 'fish', 'star'], ['waves', 'stripes', 'canton', 'half', 'cross'], '#2f86c4', [6, 3, 5, 0]],
-};
+}, OWN.flags);
 const FAITH = [[/sun|light|lantern|day/i, 'sun'], [/night|moon|pale/i, 'moon'], [/flame|fire|smoke|ember/i, 'flame'], [/star/i, 'star'], [/eye|watch|sees|listener/i, 'eye'], [/hand|holds|pours|giver/i, 'hand'], [/thunder|storm|voice|drum|sky/i, 'bolt'], [/water|rain|spring|tide|river|mist/i, 'drop'], [/root|oak|tree|grove/i, 'oak'], [/lion/i, 'lion'], [/antler|stag|hunter/i, 'stag'], [/heron|feather|wing|wind/i, 'hawk'], [/herd|horn/i, 'bull'], [/sow|grass|harvest/i, 'wheat'], [/bloom|flower|jade/i, 'flower'], [/stone|summit|peak/i, 'peak'], [/wave|sea|deep|shell/i, 'wave'], [/serpent|snake/i, 'snake']];
 const ARM = { spear: 'spears', glaive: 'spears', axe: 'axes', hammer: 'hammer', sword: 'sword', blade: 'sword', bow: 'bow', club: 'hammer' }, GIFT = { hunters: 'bow', growers: 'wheat', builders: 'tower', scholars: 'book', devout: 'eye', hardy: 'shield', kin: 'hand' }, BOSS = { crown: ['crown', 'lion'], temple: null, dictator: ['sword', 'hawk', 'gear'], guild: ['scales', 'anchor'], speaker: ['star', 'book'] }, PACK = { Wolves: 'wolf', Bears: 'bear', Hawks: 'hawk', Lions: 'lion', Boars: 'boar', Ravens: 'raven', Vipers: 'snake', Stags: 'stag' };
 const CALM = ['#f4efe2', '#e8b83a', '#1d1d22', '#b5332a', '#24477a', '#2f6b47'], EARLY = ['plain', 'half', 'border', 'teeth', 'waves', 'peaks', 'dunes', 'steps'], LATE = ['bars', 'pales', 'stripes', 'canton', 'arrow', 'chevron', 'cross', 'half', 'band'];

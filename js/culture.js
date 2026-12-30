@@ -2,6 +2,7 @@
 // share a building style, dress, armour, temple, name for you, custom or language while others are free.
 // To add more variety, add rows to these tables.
 import { BIOMES } from './config.js';
+import { lend, OWN } from './newlands.js';
 const REGION = { snow: 'snow', tundra: 'snow', taiga: 'pine', rock: 'mountain', desert: 'desert', savanna: 'savanna', plains: 'plains', forest: 'forest', jungle: 'jungle', marsh: 'marsh', beach: 'coast', sea: 'coast' };
 export const REGION_NAME = { snow: 'the frozen north', pine: 'the pine woods', mountain: 'the high mountains', desert: 'the deep desert', savanna: 'the savanna', plains: 'the open plains', forest: 'the old forest', jungle: 'the jungle', marsh: 'the marshes', coast: 'the coast' };
 // what they build with, what they farm, and a crop colour and height
@@ -52,6 +53,8 @@ const LOVES = { snow: ['heal', 'bounty', 'inspire', 'beasts'], pine: ['forest', 
 export const LANGS = ['Ilusi', 'Halgun', 'Tsulen', 'Azmiri', 'Kothu', 'Browen', 'Itzma', 'Maukele', 'Verosta', 'Ghorek', 'Faelori', 'Murogo', 'Siabon', 'Skelvig'];
 export const TONGUES = [['ka', 'uk', 'na', 'ti', 'ilu', 'sin', 'aq', 'pa'], ['thor', 'ulf', 'ei', 'rik', 'hal', 'gun', 'bra', 'sig'], ['tsu', 'len', 'pho', 'dri', 'yan', 'sha', 'mei', 'ra'], ['az', 'mir', 'sha', 'dun', 'raf', 'ye', 'kha', 'lim'], ['mbe', 'zu', 'ko', 'thu', 'la', 'ni', 'jo', 'wa'], ['bro', 'wen', 'ly', 'ced', 'gar', 'mor', 'the', 'ig'], ['xo', 'tla', 'itz', 'cua', 'mal', 'qui', 'pec', 'zi'], ['oa', 'le', 'hi', 'mau', 'ke', 'nui', 'ali', 'po'], ['ver', 'os', 'ta', 'lin', 'dra', 'ce', 'mus', 'ila'], ['gho', 'rek', 'da', 'vash', 'um', 'zer', 'tok', 'bal'], ['fae', 'lor', 'ith', 'sel', 'nia', 'wyn', 'ael', 'ri'], ['chu', 'gan', 'bat', 'te', 'mur', 'ogo', 'dai', 'sol'], ['nok', 'pim', 'wu', 'tha', 'lek', 'sia', 'bon', 'ro'], ['skel', 'jo', 'arn', 'vig', 'oth', 'hild', 'ys', 'ka']];
 export const COLORS = ['#e4573d', '#f0b429', '#6a5acd', '#1fa2a6', '#e07ab0', '#f4efe2', '#3f7fd6', '#8cc152', '#8e3b3b', '#ff8a3d', '#5c4a8a', '#2f6f4f', '#c9a0dc', '#3a3f4a'];
+
+for (const [T, k] of [[REGION, 'region'], [REGION_NAME, 'name'], [LIVING, 'living'], [HOMES, 'homes'], [PALETTE, 'palette'], [DRESS, 'dress'], [CLOTH, 'cloth'], [ARMOUR, 'armour'], [METAL, 'metal'], [GOD, 'god'], [SUITS, 'suits'], [LOVES, 'loves']]) lend(T, OWN[k]);
 
 // how men and women dress. Most peoples tell them apart; some have ideas of their own
 export const NORMS = ['Men wear trousers and short tunics, women wear dresses and long hair', 'Men wear skirts and grow their hair as long as the women do', 'Women wear trousers and crop their hair like the men', 'Men and women dress alike and wear any hair they like'];

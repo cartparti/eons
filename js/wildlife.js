@@ -1,9 +1,10 @@
 // A land full of animals: how many each stretch of country can feed, herds that shy away from people, and hunters on four legs that do not.
+import { lend, OWN } from './newlands.js';
 import { N, ANIMALS, BIOMES, MAX_ANIMALS } from './config.js';
 import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0], ID = Object.fromEntries(ANIMALS.map((a, i) => [a.id, i]));
 // open ground one animal needs. Good country is crowded, rock and ice are not
-const ROOM = { snow: 120, rock: 95, desert: 90, tundra: 62, beach: 300 }, BOLD = new Set(['bison', 'elephant', 'boar', 'moose', 'horse', 'giraffe', 'camel']), CHARGE = { bison: .05, elephant: .05, boar: .07, moose: .06 }, FIERCE = new Set(['wolf', 'bear', 'lion', 'tiger', 'croc']);
+const ROOM = lend({ snow: 120, rock: 95, desert: 90, tundra: 62, beach: 300 }), BOLD = new Set(['bison', 'elephant', 'boar', 'moose', 'horse', 'giraffe', 'camel']), CHARGE = { bison: .05, elephant: .05, boar: .07, moose: .06 }, FIERCE = new Set(['wolf', 'bear', 'lion', 'tiger', 'croc']);
 const SAY = { charge: ['Look out! It is coming!', 'Why did you go so close?', 'Climb something!'], maul: ['Get it off me!', 'HELP!', 'Back! Back, you devil!'], beat: ['And stay away!', 'It is dead. It is really dead.', 'Did you see that? DID YOU SEE THAT?'], flee: ['Look at them go.', 'We scared them.'] };
 export function wildlife(Sim, Fauna) {
   const F = Fauna.prototype, S0 = Sim.prototype, old = { second: F.second, load: F.load, populate: F.populate };

@@ -1,4 +1,5 @@
 // Clothes and hair. Every person's outfit is put together from their own taste: cut, colours, pattern, hat and small things. Only soldiers, prisoners and some jobs dress alike.
+import { lend, OWN } from './newlands.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, mixc, on, block, box, cyl, cone, ball, smoothBall, clump, lite } from './shapes.js';
 import { folk, fleshed, HEADS } from './kits.js';
@@ -113,7 +114,7 @@ export function attire(p, cv) {
 }
 // ---- the wardrobe. Each people has its own way of dressing for each kind of day, and most of its members follow it: what they put on
 // for the cold or the heat is still cut, dyed and patterned like home
-const WARM9 = { desert: 1, jungle: 1, savanna: 1, coast: 1 };
+const WARM9 = lend({ desert: 1, jungle: 1, savanna: 1, coast: 1 });
 const KIT9 = [['wrap', 'kilt', 'tunic', 'robe', 'poncho'], ['tunic', 'robe', 'poncho', 'layers', 'kilt'], ['layers', 'cloak', 'robe', 'poncho'], ['parka', 'cloak', 'layers']];
 const HAT9 = [['straw', 'turban', 'headband', 'veil', 'brim', 'flowers', 'plume'], null, ['hood', 'brim', 'headband', 'beanie', 'kerchief'], ['furcap', 'hood', 'beanie', 'kerchief']];
 const HATM = { 5: [['straw', 'straw', 'sunhat'], null, ['flatcap', 'bowler', 'tophat'], ['furcap', 'flatcap', 'beanie']], 6: [['straw', 'sunhat', 'fedora'], null, ['fedora', 'flatcap', 'beret'], ['furcap', 'beanie', 'beanie']], 7: [['ballcap', 'sunhat', 'sweatband'], null, ['beanie', 'ballcap', 'beret'], ['beanie', 'beanie', 'furcap']] };

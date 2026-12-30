@@ -96,7 +96,7 @@ export function soldiery(View) {
   Object.assign(View.prototype, {
     wearInit() { this.gear = {}; for (const k in G) { const m = this.crowdOf(merge(G[k][1](), .1), N0, G[k][0]); m.castShadow = ['cape', 'crutch', 'blanket', 'r_mantle', 'r_feathers', 'r_staff'].includes(k); this.gear[k] = { m, n: 0 }; } this.stat = {}; const mat = this.siteMat || (this.siteMat = this.smoothMat()); for (const t of [0, 1, 2, 3, 4, 9]) this.stat[t] = this.inst(statue(t), 40, mat); const sg = this.beastSets[0][3].geometry.clone(); sg.setAttribute('aMove', new THREE.InstancedBufferAttribute(new Float32Array(90), 1)); this.steed = this.inst(sg, 90, this.alive); this.K9 = new THREE.Color(); },
     wearStart() { if (!this.gear) this.wearInit(); for (const k in this.gear) this.gear[k].n = 0; this.steedN = 0; },
-    don(k, p, y, turn, wide, size, col, O, lost) { const g = this.gear[k]; if (g.n >= N0) return; this.put(g.m, g.n, p.rx, y, p.rz, turn, wide, size, col ? this.K9.set(col) : this.K9.setRGB(1, 1, 1)); const A = g.m.geometry.attributes.aPose.array, i = g.n * 4; A[i] = O[0]; A[i + 1] = O[1]; A[i + 2] = O[2]; A[i + 3] = lost ? O[3] & lost : 0; g.n++; },
+    don(k, p, y, turn, wide, size, col, O, lost) { const g = this.gear[k]; if (g.n >= N0) return; this.put(g.m, g.n, p.rx, y, p.rz, turn, wide, size, col ? this.K9.set(col) : this.K9.setRGB(1, 1, 1)); const A = g.m.geometry.attributes.aPose.array, i = g.n * 4; A[i] = O[0]; A[i + 1] = O[1]; A[i + 2] = O[2]; A[i + 3] = O[3] & ~63 | (lost ? O[3] & lost : 0); g.n++; },
     shoulder(p, y, turn, size, O) { this.don('log', p, y, turn, size, size, 0, O); },
     // dress one person in everything their life has given them
     wear(p, c, y, turn, wide, size, O, armed, first) {

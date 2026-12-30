@@ -1,5 +1,6 @@
 // Food, from the soil to the table. Fields are ploughed, sown and reaped row by row; pens and hen houses are fed and milked;
 // orchards picked; grain ground and baked; meals cooked and eaten together. What a town stores, how varied it is and how well it keeps decide how far it goes.
+import { lend, OWN } from './newlands.js';
 import { N, YEAR } from './config.js';
 import { is } from './lives.js';
 import { LAND } from './land.js';
@@ -14,8 +15,8 @@ export const FOODS = {
 export const KINDS = { grain: 'grain', bread: 'bread', veg: 'vegetables', fruit: 'fruit', forage: 'berries and roots', meat: 'meat', fish: 'fish', eggs: 'eggs', dairy: 'milk and cheese', meal: 'cooked meals', tins: 'tinned food' };
 const FRESH = { fruit: 1, forage: 1.1, meat: 1.5, fish: 1.7, eggs: .7, dairy: 1.1, meal: 1.6, veg: .6, bread: .7 }, RAW = ['meat', 'fish', 'veg', 'eggs', 'grain', 'forage', 'dairy'];
 export const CROPS = { wheat: ['Wheat', 'grain', 1], corn: ['Corn', 'grain', 1.05], rice: ['Rice', 'grain', 1.15], potato: ['Potatoes', 'veg', 1.1], beans: ['Beans', 'veg', .95], pumpkin: ['Pumpkins', 'veg', 1] };
-const SUITS = { jungle: ['rice', 'corn', 'beans'], marsh: ['rice', 'potato'], desert: ['beans', 'corn', 'wheat'], savanna: ['corn', 'beans', 'pumpkin'], snow: ['potato'], tundra: ['potato', 'wheat'], taiga: ['potato', 'wheat', 'pumpkin'] };
-const HERD = { desert: 'camel', snow: 'caribou', tundra: 'caribou', rock: 'goat', beach: 'goat' };
+const SUITS = lend({ jungle: ['rice', 'corn', 'beans'], marsh: ['rice', 'potato'], desert: ['beans', 'corn', 'wheat'], savanna: ['corn', 'beans', 'pumpkin'], snow: ['potato'], tundra: ['potato', 'wheat'], taiga: ['potato', 'wheat', 'pumpkin'] });
+const HERD = lend({ desert: 'camel', snow: 'caribou', tundra: 'caribou', rock: 'goat', beach: 'goat' });
 export const STOCK = { cow: ['Cattle', 7, .016], sheep: ['Sheep', 4.5, .011], pig: ['Pigs', 6, 0], goat: ['Goats', 4, .012], camel: ['Camels', 8, .012], caribou: ['Reindeer', 6, .012] };
 // where people sit: tables in front of the kitchen, sideways and outwards
 export const COSTS = { field: [4, 0], orchard: [6, 0], ranch: [7, 0], coop: [5, 0], cookhouse: [7, 1], arena: [16, 7] };

@@ -1,4 +1,5 @@
 // Where building material comes from. Crews fell whole trees, trim them and carry the logs home; seedlings go back into the ground. Miners cut stone and ore out of the hills.
+import { STONY } from './newlands.js';
 import { N, YEAR, BIOMES } from './config.js';
 import { is } from './lives.js';
 import { hash } from './world.js';
@@ -28,7 +29,7 @@ export function timber(Sim, Society, DO) {
       for (let n = 0; n < 500; n++) {
         const a = R() * 6.283, d = kind === 'mine' ? 7 + R() * 25 : 5 + R() * 17, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d, i = x | 0, j = z | 0; if (!w.inside(i - 3, j - 3) || !w.inside(i + 3, j + 3)) continue; const k = j * N + i; if (w.at[k] || w.region[k] !== reg || !w.canBuild(i, j) || w.ts[k] > 1.5) continue; const at = P.where(x - c.x, z - c.z); if (at.wall < 1.2 || at.ring < 1) continue; let f, v;
         // a mine opens out of the hillside and looks down the slope; a lumber camp sits where the forest starts and looks home
-        if (kind === 'mine') { const e = 1.2, dx = w.y(x + e, z) - w.y(x - e, z), dz = w.y(x, z + e) - w.y(x, z - e), s = hyp(dx, dz); if (s < .35) continue; f = Math.atan2(-dx, -dz); v = Math.min(2.4, s) * 3 + (BIOMES[w.biome[k]].id === 'rock' ? 3 : 0) + Math.min(5, w.th[k]) * .5 - d * .14; }
+        if (kind === 'mine') { const e = 1.2, dx = w.y(x + e, z) - w.y(x - e, z), dz = w.y(x, z + e) - w.y(x, z - e), s = hyp(dx, dz); if (s < .35) continue; f = Math.atan2(-dx, -dz); v = Math.min(2.4, s) * 3 + (STONY.has(BIOMES[w.biome[k]].id) ? 3 : 0) + Math.min(5, w.th[k]) * .5 - d * .14; }
         else { let t = 0; w.each(x, z, 5, (p, q, m) => { if (w.tree[m] > .4) t++; }); if (t < 6) continue; f = Math.atan2(c.x - x, c.z - z); v = Math.min(26, t) * .3 - d * .16 - w.ts[k] * 2; }
         if (v > bs && this.clear(c, kind, x, z, f)) { bs = v; b = [i, j, f, x, z]; }
       } return b;
@@ -69,7 +70,7 @@ export function timber(Sim, Society, DO) {
       const o = (c.cut || []).findIndex(k => hyp(k % N - x, (k / N | 0) - z) < 7 && w.tree[k] < .05 && !w.at[k] && !w.cover[k] && !w.rim[k] && !w.road[k]); if (o >= 0 && ++q.n < 4) { q.g = c.cut.splice(o, 1)[0]; q.at = q.set = 0; q.way = null; q.t = 1; return; } if (R() < .3) S.lives.feel(p, 'I planted something that will outlive me', .08); done(this, p);
     },
     // loose rock on the nearest slope
-    goQuarry(p, c) { const S = this.sim, w = S.world, reg = w.region[w.tile(p.x, p.z)]; let b = -1, bs = 0; w.each(c.x, c.z, 22, (i, j, k, d) => { if (w.region[k] !== reg || w.at[k] || w.fire[k] || w.wd[k] > .06 || d < 4) return; const s = (w.ts[k] * 2 + (BIOMES[w.biome[k]].id === 'rock' ? 2 : .1) + this.R() * .3) / (6 + d); if (s > bs) { bs = s; b = k; } }); if (b < 0) return false; this.begin(p, { k: 'quarry', g: b }); return true; },
+    goQuarry(p, c) { const S = this.sim, w = S.world, reg = w.region[w.tile(p.x, p.z)]; let b = -1, bs = 0; w.each(c.x, c.z, 22, (i, j, k, d) => { if (w.region[k] !== reg || w.at[k] || w.fire[k] || w.wd[k] > .06 || d < 4) return; const s = (w.ts[k] * 2 + (STONY.has(BIOMES[w.biome[k]].id) ? 2 : .1) + this.R() * .3) / (6 + d); if (s > bs) { bs = s; b = k; } }); if (b < 0) return false; this.begin(p, { k: 'quarry', g: b }); return true; },
     on_quarry(p, q, c, dt) { const S = this.sim, x = q.g % N + .5, z = (q.g / N | 0) + .5; if (this.danger(c) || q.lost || q.t > 110) return done(this, p); if (!q.at) { if (this.walk(p, x, z, S.gait(p), dt) || p.stuck > 3) { if (hyp(p.x - x, p.z - z) > 3) return done(this, p); q.at = q.t; if (this.R() < .2) this.say(p, pickOf(SAY.mine, this.R), 5); } return; } p.mv = 0; p.anim = 'dig'; if (q.t > (q.n || 0)) { q.n = q.t + 1.2; S.fx.push({ kind: 'dirt', x: p.x + Math.sin(p.dir) * .2, z: p.z + Math.cos(p.dir) * .2, stone: 1 }); } if (q.t - q.at < 9) return; S.quarry(p); home(this, p, c, ['stone', 4.5]); },
     goMine(p, c) { const S = this.sim, b = S.builds.find(b => b.civ === c.id && b.kind === 'mine' && b.done >= 1); if (!b || p.age < 15 || p.age > 60 || p.babe || p.me.due || S.engaged('mine').filter(o => o.plot?.k === 'mine' && o.plot.b === b.id).length >= 2 + c.pop * .05) return false; this.begin(p, { k: 'mine', b: b.id, i: p.id % 4, s: 'face' }); return true; },
     on_mine(p, q, c, dt) {

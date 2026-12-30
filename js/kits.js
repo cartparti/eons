@@ -1,4 +1,5 @@
 // Turns a culture into shapes: homes for each age, temple, village heart, clothing and armour.
+import { lend, OWN } from './newlands.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { merge, cone, cyl, box, ball, smoothBall, clump, block, mixc, on } from './shapes.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
@@ -9,7 +10,7 @@ export const hip = (w, h, d, top = 0) => { const g = new THREE.CylinderGeometry(
 export const half = (r, sq = 1, n = 14) => { const g = new THREE.SphereGeometry(r, n, 7, 0, 6.2832, 0, 1.5708); g.scale(1, sq, 1); return g; };
 
 // what each people builds with: walls, trim and roof, chosen from their land and their kind of home
-const WALLS = { snow: 'ice', pine: 'plank', mountain: 'stone', desert: 'adobe', savanna: 'adobe', plains: 'reed', forest: 'plank', jungle: 'reed', marsh: 'reed', coast: 'plank' };
+const WALLS = lend({ snow: 'ice', pine: 'plank', mountain: 'stone', desert: 'adobe', savanna: 'adobe', plains: 'reed', forest: 'plank', jungle: 'reed', marsh: 'reed', coast: 'plank' });
 export function dressed(c) { const E = c.extras, tent = c.base === 'tent' || /tent|hide|bone|wagon|skin/.test(c.home), w = tent ? 'hide' : /stone|crag|slab/.test(c.home) ? 'stone' : E.includes('logs') ? 'bark' : /turf|mud|clay|dug/.test(c.home) ? 'adobe' : WALLS[c.region] || 'plank'; const straw = { savanna: 1, jungle: 1, marsh: 1, plains: 1 }[c.region]; return { ...c, wall: on(c.wall, w), wall2: on(c.wall2, tent ? 'hide' : 'plank'), roofC: on(c.roofC, tent ? 'hide' : straw ? 'thatch' : c.roof === 'dome' ? 'scale' : c.roof === 'pagoda' || c.region === 'coast' ? 'tile' : 'shingle') }; }
 // roofs are laid in overlapping rows so they read as shingle, tile or thatch
 function rows(w, h, d, color) { const n = Math.max(4, Math.round(h * 11)), out = [], run = w / 2, len = hyp(run, h) / n * 1.35, ang = Math.atan2(h, run); for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const f = (k + .5) / n, g = box(len, .035, d * (1 - (k % 2) * .012)); g.rotateZ(-s * ang + s * .09); out.push([g, k % 2 ? color : mixc(color, '#1d1712', .14), s * run * (1 - f), h * f + .03, 0]); } return out; }

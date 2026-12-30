@@ -40,5 +40,5 @@ export function act(p, out, cv, moving, dist, dt, rate, clock, size) {
   a.walk = !!C.stride; if (go) a.t = Math.max(0, clock - go.t); else if (C.stride) { a.t += Math.min(dist / (C.stride * size * 1.14), sdt / C.dur * 2.3) * C.dur * (p.fgt?.back ? -1 : 1); if (a.t < 0) a.t += C.dur * 8; a.ph = a.t / C.dur % 1; } else a.t += dt * Math.min(rate, 3); a.b = Math.max(0, a.b - dt * (go ? 9 : 5.5) * Math.max(1, Math.min(3, rate)));
   a.col = column(c, a.t); out[0] = a.col; out[1] = a.old; const u = a.b; out[2] = u * u * (3 - 2 * u); out[3] = p.me.lost || 0; return out;
 }
-export function dead(b, out, clock) { const k = CLIPS[b.fall] ? b.fall : 'dieBack', t = b.skip ? 99 : clock - b.t; out[0] = column(k, t); out[1] = out[2] = 0; out[3] = b.lost || 0; return out; }
+export function dead(b, out, clock) { const k = CLIPS[b.fall] ? b.fall : 'dieBack', t = b.skip ? 99 : clock - b.t; out[0] = column(k, t); out[1] = out[2] = 0; out[3] = (b.lost || 0) + (b.bd || 0); return out; }
 export { PS };

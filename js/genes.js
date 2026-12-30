@@ -1,8 +1,9 @@
 // What people are born with. Everyone carries two sets of instructions, one from each parent, and hands on a shuffled half.
+import { lend, OWN } from './newlands.js';
 export const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 // the places in the code: skin, warmth, darkness of hair, red, eyes, height, build, curl, baldness, beard, jaw, greying, nose
 export const LOCI = 13; export const enc = v => AB[clamp(Math.round(v * 63), 0, 63)], dec = c => AB.indexOf(c) / 63;
-const DARK = [.6, .36, .12, .84, .24], LAND = { snow: [2, 4, 1], pine: [2, 4, 2], mountain: [4, 1, 2], desert: [1, 0, 3], savanna: [3, 0, 3], plains: [4, 2, 1], forest: [2, 4, 1], jungle: [0, 3, 1], marsh: [1, 0, 4], coast: [1, 4, 0] };
+const DARK = [.6, .36, .12, .84, .24], LAND = lend({ snow: [2, 4, 1], pine: [2, 4, 2], mountain: [4, 1, 2], desert: [1, 0, 3], savanna: [3, 0, 3], plains: [4, 2, 1], forest: [2, 4, 1], jungle: [0, 3, 1], marsh: [1, 0, 4], coast: [1, 4, 0] });
 const hex = v => '#' + v.map(q => clamp(Math.round(q), 0, 255).toString(16).padStart(2, '0')).join(''), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * t)); }, ramp = (L, t) => { for (let i = 1; i < L.length; i++) if (t <= L[i][0]) return blend(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; };
 export const TONE = [[0, '#f6d8bf'], [.16, '#eec4a0'], [.32, '#d9a57a'], [.5, '#b97f56'], [.68, '#93603f'], [.84, '#6d432d'], [1, '#482a1e']], LOCK = [[0, '#ecdcae'], [.2, '#d3b06a'], [.38, '#a87b45'], [.55, '#7a4a26'], [.72, '#4b2f1d'], [.88, '#2a1c14'], [1, '#120e0d']];
 export const EYES = [['brown', '#3a2114'], ['hazel', '#7a5a2a'], ['green', '#3f7a4a'], ['blue', '#3a6ea8'], ['grey', '#7d8b94'], ['amber', '#b0752a']];

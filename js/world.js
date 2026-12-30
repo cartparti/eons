@@ -51,6 +51,13 @@ export class World {
     else l = .5 * G.size - Math.pow(d, 2.6) * .95;
     return Math.min(l + n * (G.shape === 'isles' ? .55 : 1), (.8 - Math.hypot(Math.max(0, Math.abs(u) - .3), Math.max(0, Math.abs(v) - .3)) * 1.32 - .05) * 2.4 + n * .75);
   }
+  // where the red canyons lie: a dry, warm stretch. Their ground stands in steps
+  canyons() {
+    const N = this.n, V = N + 1, G = this.G, s = this.seed, m = noise(s + 404), t = noise(s + 505), u = noise(s + 808), p = noise(s + 809), M = this.red = new Float32Array(V * V), ax = Math.cos(G.axis), az = Math.sin(G.axis), L = [];
+    const fit = (i, j) => { const tp = .5 + ((i / N - .5) * ax + (j / N - .5) * az) * 1.25 * G.span + G.temp + (t(i * .018, j * .018, 3) - .5) * .5, mo = (m(i * .017, j * .017, 4) - .5) * 2.3 + .5 + G.damp; return Math.min(ss(.46, .56, tp), 1 - ss(.44, .58, mo)); };
+    for (let j = 4; j < V - 4; j += 5) for (let i = 4; i < V - 4; i += 5) if (this.h[j * V + i] > .5 && this.h[j * V + i] < 12 && fit(i, j) > .5) L.push(u(i * .013, j * .013, 3)); if (L.length < 20) return; L.sort((a, b) => b - a); const cut = L[Math.floor(L.length * .34)];
+    for (let j = 1; j < V - 1; j++) for (let i = 1; i < V - 1; i++) { const a = j * V + i, y = this.h[a]; if (y < .3) continue; const k = Math.min(ss(cut - .02, cut + .035, u(i * .013, j * .013, 3)), fit(i, j)) * ss(.3, 1.1, y); if (k <= 0) continue; M[a] = k; const q = p(i * .052, j * .052, 3), up = ss(.5, .57, q) * 2.6 + ss(.6, .66, q) * 2.8, st = 1.5, f = y / st, g = Math.floor(f), step = (g + ss(.45, .95, f - g)) * st; this.h[a] = Math.min(MAXH, y + ((y < 12 ? step : y) - y) * k * .8 + up * k); }
+  }
   shapeLand() {
     const N = this.n, V = N + 1;
     if (this.G) return this.newLand();
@@ -83,6 +90,7 @@ export class World {
       const range = ss(G.range, G.range + .17, r(wx * G.grain + 3, wz * G.grain + 8, 3)) * ss(.08, isle ? .24 : .34, land); if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * G.peaks) * (isle ? .72 : 1);
       const edge = Math.min(i, j, N - i, N - j); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .55), -7, MAXH);
     }
+    if (this.opts?.nb) this.canyons();
   }
   // Fill hollows from the sea inward, send rain downhill, then cut smooth valleys where enough of it gathers.
   runRivers() {
@@ -140,6 +148,14 @@ export class World {
     const h = this.h, wl = this.wl;
     for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) { const a = j * V + i, k = j * N + i, p = h[a], q = h[a + 1], r = h[a + V], s = h[a + V + 1]; this.th[k] = (p + q + r + s) / 4; this.ts[k] = Math.max(p, q, r, s) - Math.min(p, q, r, s); this.wd[k] = Math.max(0, -this.th[k], Math.max(wl[a], wl[a + 1], wl[a + V], wl[a + V + 1]) - this.th[k]); }
   }
+  // the vales of blossom, the canyons, and black ground around one or two old volcanoes
+  newlands(B, m) {
+    const N = this.n, V = N + 1, T = N * N, s = this.seed, u = noise(s + 818), r = rng(s + 819), set = (k, id) => { const P = BIOMES[B[id]], i = k % N, j = k / N | 0; this.biome[k] = B[id]; this.base[k] = this.wet[k] = clamp(P.wet + (this.wet[k] - .5) * .25, .05, 1); this.tree[k] = this.wd[k] < .05 && this.th[k] > .3 && this.ts[k] < 1.7 && hash(k, 1) < P.trees * clamp((m(i * .11 + 60, j * .11, 2) - .27) * 3.4, 0, 1.35) ? .55 + hash(k, 2) * .45 : 0; };
+    if (this.red) for (let k = 0; k < T; k++) { const i = k % N, j = k / N | 0; if (this.red[j * V + i] > .45 && this.th[k] > .3 && this.biome[k] !== B.snow && this.biome[k] !== B.marsh && this.biome[k] !== B.beach) set(k, 'mesa'); }
+    const L = [], ok = k => { const b = this.biome[k], t = this.temp[k]; return (b === B.forest || b === B.plains) && t > .36 && this.th[k] < 9; }; for (let k = 7; k < T; k += 23) if (ok(k)) L.push(u((k % N) * .014, (k / N | 0) * .014, 3)); if (L.length > 30) { L.sort((a, b) => b - a); const cut = L[Math.floor(L.length * .27)]; for (let k = 0; k < T; k++) if (ok(k) && u((k % N) * .014, (k / N | 0) * .014, 3) + (hash(k, 77) - .5) * .012 > cut) set(k, 'blossom'); }
+    const C = []; for (let n = 0; n < 5000 && C.length < 2; n++) { const k = r() * T | 0, i = k % N, j = k / N | 0; if (i < 25 || j < 25 || i > N - 25 || j > N - 25 || this.th[k] < (n < 3000 ? 14 : 6) || this.temp[k] < .02 || C.some(q => Math.hypot(q[0] - i, q[1] - j) < 130)) continue; C.push([i, j, 17 + r() * 8]); }
+    this.vents = C; for (const [x, z, R] of C) this.each(x, z, R * 1.4, (i, j, k, d) => { if (this.th[k] > .3 && this.biome[k] !== B.beach && this.biome[k] !== B.marsh && (d + (u(i * .07, j * .07, 3) - .5) * 26) < R) set(k, 'ash'); });
+  }
   climate() {
     const N = this.n, V = N + 1;
     const s = this.seed, m = noise(s + 404), t = noise(s + 505), T = N * N, dist = new Float32Array(T).fill(99), q = this.queue; let a = 0, b = 0;
@@ -155,6 +171,7 @@ export class World {
       const grove = clamp((m(i * .11 + 60, j * .11, 2) - .27) * 3.4, 0, 1.35), dens = P.trees * grove + (id === 'desert' || id === 'savanna' || id === 'plains' ? river * .16 : 0);
       if (this.wd[k] < .05 && y > .3 && sl < 1.7 && hash(k, 1) < dens) this.tree[k] = .55 + hash(k, 2) * .45;
     }
+    if (this.opts?.nb) this.newlands(B, m);
     this.tree0.set(this.tree);
   }
   y(x, z) {
@@ -193,7 +210,7 @@ export class World {
   }
   // ground lifted out of the sea takes the climate of its latitude; ground sunk below it becomes sea
   suit(k) { const y = this.th[k], b = this.biome[k]; if (y > .05 && b === 0) { const t = this.temp[k]; this.dye(k, y < .4 && t > .1 ? 1 : t < .02 ? 11 : t < .2 ? 8 : t < .4 ? 7 : t < .7 ? 2 : 6); } else if (y < -.05 && b !== 0) this.dye(k, 0); }
-  dye(k, b) { const t = [null, .5, .5, .52, .82, .86, .68, .28, .12, .5, .35, -.15][b]; this.biome[k] = b; this.dyed[k] = b + 1; if (t !== null) this.temp[k] = t; this.base[k] = this.wet[k] = BIOMES[b].wet; }
+  dye(k, b) { const t = [null, .5, .5, .52, .82, .86, .68, .28, .12, .5, .35, -.15, .52, .76, .5][b]; this.biome[k] = b; this.dyed[k] = b + 1; if (t !== null) this.temp[k] = t; this.base[k] = this.wet[k] = BIOMES[b].wet; }
   // brush: pull the ground toward a height, or toward the average around it
   toward(x, z, r, to, k = .5) { if (to === undefined) { let s = 0, n = 0; for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) if (Math.hypot(i - x, j - z) < r) { s += this.h[j * V + i]; n++; } to = s / Math.max(1, n); } for (let j = Math.max(1, Math.ceil(z - r)); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(1, Math.ceil(x - r)); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i - x, j - z) / r, a = j * V + i; if (d < 1) this.h[a] += (to - this.h[a]) * k * (1 - ss(.45, 1, d)); } this.touched(x, z, r); }
   // what the player has changed, packed small: height differences and repainted climate

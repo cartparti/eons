@@ -1,5 +1,6 @@
 // The days a people remembers. How they marry, how they say goodbye, what they give to their gods, how they dance,
 // and all the small things they do every day without thinking about it. Every faith has its own way.
+import { lend, OWN, STONY } from './newlands.js';
 import { YEAR } from './config.js';
 import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], cap = t => t[0].toUpperCase() + t.slice(1), low = t => t[0].toLowerCase() + t.slice(1), list = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
@@ -19,7 +20,7 @@ export const VOWS = {
 export const GIVE = {
   beast: ['They give their best animal to the gods.', 1], grain: ['They burn the first grain of the year.', 0], light: ['They light a hundred small flames.', 0], gold: ['They bury gold and jewels for the gods.', 0], smoke: ['They burn sweet herbs, and pray into the smoke.', 0],
 };
-const HERD = { snow: 'caribou', pine: 'goat', mountain: 'goat', desert: 'camel', savanna: 'cow', plains: 'sheep', forest: 'pig', jungle: 'pig', marsh: 'cow', coast: 'goat' }, LAST = { snow: ['pyre', 'cairn', 'boat', 'sky'], pine: ['pyre', 'grave', 'boat', 'cairn'], mountain: ['sky', 'cairn', 'pyre'], desert: ['cairn', 'grave', 'pyre'], savanna: ['grave', 'sky', 'pyre'], plains: ['sky', 'pyre', 'grave', 'cairn'], forest: ['grave', 'pyre', 'cairn'], jungle: ['pyre', 'grave', 'boat'], marsh: ['boat', 'pyre', 'grave'], coast: ['boat', 'boat', 'pyre', 'grave'] };
+const HERD = lend({ snow: 'caribou', pine: 'goat', mountain: 'goat', desert: 'camel', savanna: 'cow', plains: 'sheep', forest: 'pig', jungle: 'pig', marsh: 'cow', coast: 'goat' }), LAST = { snow: ['pyre', 'cairn', 'boat', 'sky'], pine: ['pyre', 'grave', 'boat', 'cairn'], mountain: ['sky', 'cairn', 'pyre'], desert: ['cairn', 'grave', 'pyre'], savanna: ['grave', 'sky', 'pyre'], plains: ['sky', 'pyre', 'grave', 'cairn'], forest: ['grave', 'pyre', 'cairn'], jungle: ['pyre', 'grave', 'boat'], marsh: ['boat', 'pyre', 'grave'], coast: ['boat', 'boat', 'pyre', 'grave'] };
 // small things done every day: [who they suit, when, how many, where, what they do, what is written down, what they say]
 export const DAILY = [
   ['dawn', 6, 'east', ['raise', 'pray', 'stretch'], 'They greet the sunrise together.', ['There it is.', 'Another one. Thank you.', 'Good morning, light.']],

@@ -1,10 +1,11 @@
 // How warm it is, anywhere and at any moment: from how far north a place lies, how high, how near the sea, the time of the year,
 // the hour, and the weather passing over. Warm lands have a rainy and a dry season, the rest have four. Everything that
 // grows, freezes, melts or gets dressed asks here.
+import { lend, OWN, STONY } from './newlands.js';
 import { N, YEAR, BIOMES, ANIMALS } from './config.js';
 import { WET } from './weather.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
-const ID = BIOMES.map(b => b.id), COASTAL = new Set(['sea', 'beach', 'marsh']), DAILY = { desert: 8, savanna: 6, jungle: 2.5, sea: 1.5, beach: 3, marsh: 3 };
+const ID = BIOMES.map(b => b.id), COASTAL = new Set(['sea', 'beach', 'marsh']), DAILY = lend({ desert: 8, savanna: 6, jungle: 2.5, sea: 1.5, beach: 3, marsh: 3 });
 // the year's middle temperature, and how far summer and winter swing away from it, in degrees Celsius
 export const mean = t => t < .88 ? -10 + 44 * t : 28.7 + (t - .88) * 7;
 export const swing = (t, b) => clamp(18.5 - 15.5 * t, 2.2, 18.5) * (COASTAL.has(b) ? .72 : 1) + (b === 'desert' ? 4.5 : 0);
@@ -14,7 +15,7 @@ export const tilt = s => Math.cos((s - .375) * 6.2832);
 // how far into the rains it is, 0 to 1
 export const rains = s => .5 + .5 * Math.cos((s - .4) * 6.2832);
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-export const FOLKCOLD = { snow: 1, mountain: 1, pine: 1 }, FOLKHOT = { desert: 1, jungle: 1, savanna: 1, coast: 1 };
+export const FOLKCOLD = lend({ snow: 1, mountain: 1, pine: 1 }), FOLKHOT = lend({ desert: 1, jungle: 1, savanna: 1, coast: 1 });
 const HOT = ['I should have left the furs at home.', 'Off with this coat. How do people live here?', 'It is so warm here. I packed all wrong. No, I packed right.'], CHILL = ['Wait. I need my warm things.', 'I knew I would need the thick one.', 'Nobody told me it would be this cold.'];
 export function climate(Sim, Weather, Fauna) {
   const P = Sim.prototype, W = Weather.prototype;

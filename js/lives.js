@@ -1,4 +1,6 @@
 // Every person is someone: looks, temper, craft, family, friends, feuds, memories and thoughts.
+import { bmi } from './form.js';
+import { lend, OWN } from './newlands.js';
 import { word } from './culture.js';
 import { YEAR } from './config.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
@@ -32,7 +34,7 @@ export const GOALS = [
 ];
 const HABITS = ['hums while working', 'counts everything twice', 'talks to birds', 'never eats alone', 'collects smooth stones', 'sleeps in on cold days', 'tells the same joke every winter', 'whittles tiny animals', 'always walks the long way home', 'gives everyone a nickname', 'cannot stand silence', 'keeps a pebble from every place they visit', 'laughs too loudly', 'is afraid of deep water', 'wakes before the sun', 'remembers every insult', 'sings badly and often', 'names the clouds', 'steals the best seat by the fire', 'cries at weddings'];
 export const HAIRS = ['#2a1c14', '#4b2f1d', '#17110e', '#7a4a26', '#a87b45', '#b5532a', '#d3b06a'], SKINS = 5;
-const SKIN = { snow: [2, 4, 1], pine: [2, 4, 2], mountain: [4, 1, 2], desert: [1, 0, 3], savanna: [3, 0, 3], plains: [4, 2, 1], forest: [2, 4, 1], jungle: [0, 3, 1], marsh: [1, 0, 4], coast: [1, 4, 0] };
+const SKIN = lend({ snow: [2, 4, 1], pine: [2, 4, 2], mountain: [4, 1, 2], desert: [1, 0, 3], savanna: [3, 0, 3], plains: [4, 2, 1], forest: [2, 4, 1], jungle: [0, 3, 1], marsh: [1, 0, 4], coast: [1, 4, 0] });
 export const him = (p, a = 'he', b = 'she') => p.me.sex ? b : a;
 
 export class Lives {
@@ -90,6 +92,6 @@ export class Lives {
     for (let n = part; n < P.length; n += 5) { const p = P[n], c = S.civ(p.civ), rest = (is(p, 'cheerful') ? .4 : is(p, 'gloomy') ? -.15 : .15) + (c.food < 1 ? -.5 : 0) + (p.sick ? -.4 : 0) + (p.me.mate ? .12 : 0); p.me.mood += (rest - p.me.mood) * .035; this.strive(p); if (p.age < 14 && (p.me.care ?? .5) < .1 && R() < .05) this.feel(p, 'Nobody has time for me', -.15); if (p.age >= 14 && !p.me.craft) this.apprentice(p, c); if (p.me.craft === 'healer' && !p.army) { const q = P.find(q => q.civ === p.civ && (q.sick || q.hp < .7) && hyp(q.x - p.x, q.z - p.z) < 5); if (q) { if (q.sick) q.sick = Math.max(1, q.sick - 12); q.hp = Math.min(1, q.hp + .1); } } if (R() < .13) this.mull(p); }
   }
   about(p) {
-    const S = this.sim, c = S.civ(p.civ), m = p.me, near = (min, max) => Object.entries(m.ties).filter(([i, v]) => v >= min && v <= max && +i !== m.mate?.[0] && !m.kids.some(k => k[0] === +i) && +i !== m.mom?.[0] && +i !== m.dad?.[0]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([i]) => S.byId.get(+i)).filter(Boolean).slice(0, 4), cm = Math.round((p.age < 17 ? 50 + p.age * 6.9 : 168) * m.h * (m.sex ? .955 : 1.03)), kg = Math.round((cm / 100) ** 2 * 22 * m.w * m.w * (p.age < 14 ? .82 : 1)); return { craft: this.craft(p, c), traits: m.tr.map(i => TRAITS[i]), cm, kg, dream: DREAMS[m.dream], goal: m.goal != null && GOALS[m.goal] ? [GOALS[m.goal].t, GOALS[m.goal].at(p, S)] : null, care: p.age < 14 ? m.care ?? .5 : null, habit: HABITS[m.habit], friends: near(.35, 1), rivals: near(-1, -.35), mood: m.mood < -.4 ? 'Miserable' : m.mood < -.1 ? 'Troubled' : m.mood < .2 ? 'Getting by' : m.mood < .5 ? 'Content' : 'Joyful' };
+    const S = this.sim, c = S.civ(p.civ), m = p.me, near = (min, max) => Object.entries(m.ties).filter(([i, v]) => v >= min && v <= max && +i !== m.mate?.[0] && !m.kids.some(k => k[0] === +i) && +i !== m.mom?.[0] && +i !== m.dad?.[0]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([i]) => S.byId.get(+i)).filter(Boolean).slice(0, 4), cm = Math.round((p.age < 17 ? 50 + p.age * 6.9 : 168) * m.h * (m.sex ? .955 : 1.03)), kg = Math.round((cm / 100) ** 2 * bmi(p) * (.9 + m.w * .1) * (p.age < 14 ? .8 : 1)); return { craft: this.craft(p, c), traits: m.tr.map(i => TRAITS[i]), cm, kg, dream: DREAMS[m.dream], goal: m.goal != null && GOALS[m.goal] ? [GOALS[m.goal].t, GOALS[m.goal].at(p, S)] : null, care: p.age < 14 ? m.care ?? .5 : null, habit: HABITS[m.habit], friends: near(.35, 1), rivals: near(-1, -.35), mood: m.mood < -.4 ? 'Miserable' : m.mood < -.1 ? 'Troubled' : m.mood < .2 ? 'Getting by' : m.mood < .5 ? 'Content' : 'Joyful' };
   }
 }

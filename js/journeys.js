@@ -1,13 +1,14 @@
 // Nobody just walks off across the world. A long trip is decided on, packed for and only then begun: food for the road, goods tied down, a tame animal
 // fetched from the pen, a word with the family. Animals have to be caught and bred first. And nobody is a trader overnight:
 // it starts behind a stall at home, goes on with short rounds to the neighbours, and only the experienced take the long roads.
+import { lend, OWN } from './newlands.js';
 import { BIOMES, ANIMALS, YEAR } from './config.js';
 import { GOODS } from './bazaar.js';
 import { LIGHT } from './happen.js';
 import { WHY } from './society.js';
 import { TRAITS } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], is = (p, t) => p.me.tr.some(i => TRAITS[i] === t);
-const LONG = new Set(['travel', 'tour', 'pilgrim', 'embassy9']), KINDS = { desert: 'camel', snow: 'caribou', tundra: 'caribou', taiga: 'caribou' }, BEAST = { horse: ['horse', 'horses'], camel: ['camel', 'camels'], caribou: ['reindeer', 'reindeer'] };
+const LONG = new Set(['travel', 'tour', 'pilgrim', 'embassy9']), KINDS = lend({ desert: 'camel', snow: 'caribou', tundra: 'caribou', taiga: 'caribou' }), BEAST = { horse: ['horse', 'horses'], camel: ['camel', 'camels'], caribou: ['reindeer', 'reindeer'] };
 export const RANK = ['Apprentice trader', 'Peddler', 'Merchant', 'Master merchant'], REACH = [0, 115, 190, 999], NEEDS = [3, 7, 14, 1e9];
 const FOOTSORE = 125; // further than this nobody goes without an animal to carry the load
 const SAY = {

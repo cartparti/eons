@@ -1,12 +1,13 @@
 // Weather drifts with the wind and belongs to its place: blizzards in the cold, sandstorms in the desert, monsoons in
 // the jungle, hurricanes born on warm seas. Every system has a power p from 0, barely there, to 1, the worst of a lifetime.
+import { lend, OWN } from './newlands.js';
 import { N, YEAR, BIOMES } from './config.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 export const WET = new Set(['drizzle', 'rain', 'storm', 'monsoon', 'hurricane', 'hail']);
 // what falls where. sum: extra in summer, win: extra in winter
-const SKY = {
+const SKY = lend({
   cold: [['cloud', 4], ['snow', 5], ['fog', 1], ['blizzard', .5, 0, 2]], desert: [['cloud', 2], ['heat', 1.6, 3], ['sand', 3.2], ['rain', .3, 0, .6], ['storm', .2]], savanna: [['cloud', 3], ['heat', 1, 2.4], ['rain', 1, 1], ['storm', .8, 1.6], ['monsoon', .1, .7]], jungle: [['cloud', 2], ['drizzle', 2], ['rain', 3], ['storm', 1.6, 1], ['monsoon', .7, 1.6], ['fog', 1.2]], marsh: [['cloud', 2], ['fog', 3, 0, 1], ['drizzle', 2], ['rain', 2], ['storm', .8, .8]], plains: [['cloud', 4], ['drizzle', 1.4], ['rain', 2.4], ['storm', .9, 1.8], ['hail', .4, .8], ['heat', 0, 1], ['fog', .8, 0, 1]], forest: [['cloud', 3.4], ['drizzle', 2], ['rain', 2.6], ['storm', .9, 1], ['fog', 1.4, 0, .8], ['hail', .2, .4]], taiga: [['cloud', 3.4], ['drizzle', 2], ['rain', 1.6], ['fog', 1.6], ['storm', .5, .6]], rock: [['cloud', 3], ['fog', 1.6], ['rain', 1.4], ['storm', 1.4], ['hail', .8]], beach: [['cloud', 3], ['drizzle', 1.6], ['rain', 1.8], ['storm', 1.2, .6], ['fog', 1.2]], sea: [['cloud', 3], ['rain', 1.6], ['storm', 1.5, .5], ['fog', 1]],
-};
+});
 const SEVERE = { blizzard: 1, hail: .9, storm: .55, sand: .8, monsoon: .55, hurricane: 1.15, heat: .5, snow: .3, rain: .22 };           // how much people fear it
 const HARM = { blizzard: [.009, 'the blizzard'], hail: [.011, 'giant hail'], sand: [.0016, 'a sandstorm'], heat: [.0018, 'the heat'], hurricane: [.006, 'the hurricane'] };
 const NAME = { cloud: ['Thin cloud', 'Drifting cloud', 'Grey skies'], fog: ['Mist', 'Fog', 'Blinding fog'], drizzle: ['A few drops', 'Drizzle', 'Steady drizzle'], rain: ['Light rain', 'Rain', 'Downpour'], storm: ['Distant thunder', 'Thunderstorm', 'Violent thunderstorm'], hail: ['Light hail', 'Hail', 'Giant hail'], snow: ['Flurries', 'Snowfall', 'Heavy snow'], blizzard: ['Driving snow', 'Blizzard', 'Deadly blizzard'], sand: ['Blowing dust', 'Sandstorm', 'Black sandstorm'], heat: ['Warm spell', 'Heatwave', 'Killing heat'], monsoon: ['Monsoon rain', 'Monsoon', 'Drowning monsoon'], hurricane: ['Tropical storm', 'Hurricane', 'Monster hurricane'] };

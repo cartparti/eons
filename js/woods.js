@@ -5,7 +5,7 @@ import { hash } from './world.js';
 import { SPECIES } from './plants.js';
 import { trunk, TALL, FALL } from './timber.js';
 import { merge, cyl, block } from './shapes.js';
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), K = new THREE.Color(), BARK = { birch: '#d9d3c4', palm: '#a5815a', cactus: '#6f8f4a', jungle: '#7a6248', acacia: '#8a6f50' };
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), K = new THREE.Color(), BARK = { birch: '#d9d3c4', palm: '#a5815a', cactus: '#6f8f4a', jungle: '#7a6248', acacia: '#8a6f50', cherry: '#5e4038', char: '#2f2a2b' };
 export class Woods {
   constructor(v, smooth) {
     this.v = v; this.fall = v.plants.map(p => { const m = v.inst(p[0].geometry, 14, p[0].material); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(14 * 3).fill(1), 3); return m; }); const m = smooth({ roughness: .85 }), W = '#ffffff@bark';

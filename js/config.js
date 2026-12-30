@@ -5,7 +5,7 @@ export const N = 400;             // the world is N x N tiles. A person stands a
 export const STEP = .42;
 export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one brings home more
 export const YEAR = 170;          // seconds of simulated time in a year
-export const VERSION = 36;        // shown in the menu, raised with every release
+export const VERSION = 37;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats
@@ -27,26 +27,29 @@ export const BIOMES = [
   { id: 'marsh',   name: 'Marsh',      color: '#6d8a4c', wet: .95, trees: .2,  kinds: ['bush', 'bush', 'oak'] },
   { id: 'rock',    name: 'Mountains',  color: '#978c80', wet: .25, trees: .03, kinds: ['pine'] },
   { id: 'snow',    name: 'Snowfields', color: '#f6f6f2', wet: .3,  trees: 0,   kinds: ['pine'] },
+  { id: 'blossom', name: 'Blossom vale', color: '#93b566', wet: .66, trees: .62, kinds: ['cherry', 'cherry', 'cherry', 'cherry', 'birch', 'bush'] },
+  { id: 'mesa',    name: 'Red canyons',  color: '#c9764c', wet: .16, trees: .07, kinds: ['cactus', 'bush', 'char', 'bush'] },
+  { id: 'ash',     name: 'Ashlands',     color: '#565153', wet: .34, trees: .2,  kinds: ['char', 'char', 'char', 'bush'] },
 ];
 
 // herd: animals in a group. cap: most of them in the world. eats: prey hunted. meat: food a hunter brings home.
 export const ANIMALS = [
-  { id: 'deer', name: 'Deer', home: ['forest'], herd: 6, cap: 34, speed: 1.9, meat: 7 },
-  { id: 'rabbit', name: 'Rabbit', home: ['plains', 'forest'], herd: 5, cap: 30, speed: 2, meat: 2 },
+  { id: 'deer', name: 'Deer', home: ['forest', 'blossom'], herd: 6, cap: 34, speed: 1.9, meat: 7 },
+  { id: 'rabbit', name: 'Rabbit', home: ['plains', 'forest', 'blossom'], herd: 5, cap: 30, speed: 2, meat: 2 },
   { id: 'bison', name: 'Bison', home: ['plains'], herd: 9, cap: 36, speed: 1.4, meat: 12 },
-  { id: 'horse', name: 'Wild horse', home: ['plains'], herd: 6, cap: 24, speed: 2.4, meat: 8 },
-  { id: 'boar', name: 'Boar', home: ['forest', 'jungle', 'marsh'], herd: 4, cap: 20, speed: 1.6, meat: 6 },
-  { id: 'gazelle', name: 'Gazelle', home: ['savanna'], herd: 8, cap: 34, speed: 2.4, meat: 5 },
+  { id: 'horse', name: 'Wild horse', home: ['plains', 'mesa'], herd: 6, cap: 24, speed: 2.4, meat: 8 },
+  { id: 'boar', name: 'Boar', home: ['forest', 'jungle', 'marsh', 'blossom', 'ash'], herd: 4, cap: 20, speed: 1.6, meat: 6 },
+  { id: 'gazelle', name: 'Gazelle', home: ['savanna', 'mesa'], herd: 8, cap: 34, speed: 2.4, meat: 5 },
   { id: 'elephant', name: 'Elephant', home: ['savanna', 'jungle'], herd: 4, cap: 14, speed: 1, meat: 25 },
   { id: 'camel', name: 'Camel', home: ['desert'], herd: 5, cap: 20, speed: 1.3, meat: 9 },
   { id: 'caribou', name: 'Caribou', home: ['tundra', 'taiga', 'snow'], herd: 8, cap: 32, speed: 1.8, meat: 8 },
-  { id: 'goat', name: 'Mountain goat', home: ['rock', 'tundra'], herd: 5, cap: 22, speed: 1.4, meat: 5 },
-  { id: 'wolf', name: 'Wolf', home: ['taiga', 'forest', 'tundra'], herd: 4, cap: 14, speed: 2.2, meat: 3, eats: ['deer', 'caribou', 'rabbit', 'boar', 'goat'] },
-  { id: 'bear', name: 'Bear', home: ['taiga', 'forest'], herd: 1, cap: 7, speed: 1.8, meat: 10, eats: ['deer', 'caribou', 'boar'] },
-  { id: 'lion', name: 'Lion', home: ['savanna'], herd: 4, cap: 12, speed: 2.5, meat: 4, eats: ['gazelle', 'horse', 'bison', 'zebra'] },
+  { id: 'goat', name: 'Mountain goat', home: ['rock', 'tundra', 'mesa', 'ash'], herd: 5, cap: 22, speed: 1.4, meat: 5 },
+  { id: 'wolf', name: 'Wolf', home: ['taiga', 'forest', 'tundra', 'ash'], herd: 4, cap: 14, speed: 2.2, meat: 3, eats: ['deer', 'caribou', 'rabbit', 'boar', 'goat'] },
+  { id: 'bear', name: 'Bear', home: ['taiga', 'forest', 'blossom'], herd: 1, cap: 7, speed: 1.8, meat: 10, eats: ['deer', 'caribou', 'boar'] },
+  { id: 'lion', name: 'Lion', home: ['savanna', 'mesa'], herd: 4, cap: 12, speed: 2.5, meat: 4, eats: ['gazelle', 'horse', 'bison', 'zebra'] },
   { id: 'tiger', name: 'Tiger', home: ['jungle'], herd: 1, cap: 5, speed: 2.3, meat: 5, eats: ['boar', 'deer'] },
   { id: 'croc', name: 'Crocodile', home: ['marsh'], herd: 2, cap: 8, speed: .9, meat: 6, eats: ['boar', 'gazelle', 'rabbit'] },
-  { id: 'fox', name: 'Fox', home: ['forest', 'plains', 'taiga'], herd: 2, cap: 12, speed: 2, meat: 2, eats: ['rabbit'] },
+  { id: 'fox', name: 'Fox', home: ['forest', 'plains', 'taiga', 'blossom', 'mesa'], herd: 2, cap: 12, speed: 2, meat: 2, eats: ['rabbit'] },
   { id: 'moose', name: 'Moose', home: ['taiga', 'marsh'], herd: 2, cap: 16, speed: 1.5, meat: 14 },
   { id: 'zebra', name: 'Zebra', home: ['savanna'], herd: 9, cap: 34, speed: 2.3, meat: 8 },
   { id: 'giraffe', name: 'Giraffe', home: ['savanna'], herd: 4, cap: 14, speed: 1.5, meat: 15 },
@@ -85,7 +88,7 @@ export const POWERS = [
   { id: 'drain', tab: 'land', name: 'Remove water', radius: 6, brush: true, hint: 'Dry up rivers, lakes and sea' },
   { id: 'level', tab: 'land', name: 'Level', radius: 6, brush: true, hint: 'Press where the height is right, then drag' },
   { id: 'peak', tab: 'land', name: 'Mountain', radius: 11, hint: 'A whole mountain at once' },
-  paint('plains', 'Plains', 'Open grassland'), paint('forest', 'Forest', 'Old mixed forest'), paint('jungle', 'Jungle', 'Hot, wet and thick'), paint('savanna', 'Savanna', 'Dry grass and acacias'), paint('desert', 'Desert', 'Sand and cactus'), paint('beach', 'Beach', 'Pale sand and palms'), paint('marsh', 'Marsh', 'Reeds and wet ground'), paint('taiga', 'Pines', 'Cool pine woods'), paint('tundra', 'Tundra', 'Cold, bare moorland'), paint('snow', 'Snow', 'Snow all year'),
+  paint('plains', 'Plains', 'Open grassland'), paint('forest', 'Forest', 'Old mixed forest'), paint('jungle', 'Jungle', 'Hot, wet and thick'), paint('savanna', 'Savanna', 'Dry grass and acacias'), paint('desert', 'Desert', 'Sand and cactus'), paint('beach', 'Beach', 'Pale sand and palms'), paint('marsh', 'Marsh', 'Reeds and wet ground'), paint('taiga', 'Pines', 'Cool pine woods'), paint('tundra', 'Tundra', 'Cold, bare moorland'), paint('snow', 'Snow', 'Snow all year'), paint('blossom', 'Blossom', 'Soft hills of pink cherry trees'), paint('mesa', 'Canyon', 'Banded red rock and juniper'), paint('ash', 'Ashland', 'Black, rich soil under an old volcano'),
   { id: 'forest', tab: 'nature', name: 'Grow trees', radius: 4, brush: true, hint: 'Trees that suit the ground spring up' },
   { id: 'clear', tab: 'nature', name: 'Clear trees', radius: 4, brush: true, hint: 'Strip the ground of trees' },
   { id: 'soak', tab: 'nature', name: 'Fertile soil', radius: 5, brush: true, hint: 'Rich wet earth. Fields and forests grow faster' },

@@ -1,7 +1,8 @@
 // Small gifts and small burdens. What a people is good at, and what it never quite learns, comes from its land and its ways.
+import { lend, OWN } from './newlands.js';
 
 // name, what it means, what it changes
-const LAND = {
+const LAND = lend({
   snow: [['Children of the cold', 'Snow and frost hardly slow them', { cold: 1 }], ['Long dark winters', 'Fields give 12% less', { veg: .88 }]],
   pine: [['Born with an axe', '15% more timber', { wood: 1.15 }], ['Few words', 'Envoys are 10% less convincing', { word: -.1 }]],
   mountain: [['Stone in their bones', '15% more stone, and they climb with ease', { stone: 1.15, climb: 1 }], ['Thin soil', 'Fields give 12% less', { veg: .88 }]],
@@ -12,7 +13,7 @@ const LAND = {
   jungle: [['Know every leaf', 'Sickness catches them 25% less often', { sick: .75 }], ['Everything rots', 'Buildings take 10% longer to put up', { build: .9 }]],
   marsh: [['Mud between the toes', '15% more fish, and sickness finds them less', { fish: 1.15, sick: .9 }], ['Soft ground', '12% less stone', { stone: .88 }]],
   coast: [['Salt in the blood', '15% more fish and faster ships', { fish: 1.15, sail: 1.15 }], ['Eyes on the horizon', '10% less from hunting and gathering', { wild: .9 }]],
-};
+}, OWN.perks);
 const WAYS = [ // what in their culture brings it, the gift, the burden
   [q => q.arm === 'spear', ['Wall of spears', 'They take 6% less harm in battle', { tough: .94 }]], [q => q.arm === 'axe', ['Heavy hands', '6% harder blows', { hit: 1.06 }]], [q => q.arm === 'hammer', ['Hammer and anvil', 'Buildings go up 10% faster', { build: 1.1 }]], [q => q.arm === 'glaive', ['Long reach', '6% harder blows', { hit: 1.06 }]], [q => q.arm === 'club', ['Thick skulls', 'They take 6% less harm in battle', { tough: .94 }]],
 ];
