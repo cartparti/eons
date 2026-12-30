@@ -2,7 +2,7 @@
 import { YEAR } from './config.js';
 import { is, him } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
-const PAY = { banker: 3.2, trader: 2.7, smith: 2, weaponsmith: 2.4, healer: 2.2, priest: 1.4, envoy: 2.4, teacher: 1.6, butcher: 1.7, baker: 1.7, cook: 1.6, rancher: 1.5, builder: 1.4, mason: 1.5, warrior: 1.5, archer: 1.4, farmer: 1.15, fisher: 1.15, weaver: 1.2, worker: 1.05, hunter: 1.15, cutter: 1, forager: .85, teller: .9 };
+const PAY = { potter: 1.4, apothecary: 2.1, stablehand: 1.15, tailor: 1.8, innkeeper: 1.9, trainer: 1.5, barber: 1.3, dealer: 2, carer: 1.2, printer: 1.9, keeper: 1.4, host: 2.8, banker: 3.2, trader: 2.7, smith: 2, weaponsmith: 2.4, healer: 2.2, priest: 1.4, envoy: 2.4, teacher: 1.6, butcher: 1.7, baker: 1.7, cook: 1.6, rancher: 1.5, builder: 1.4, mason: 1.5, warrior: 1.5, archer: 1.4, farmer: 1.15, fisher: 1.15, weaver: 1.2, worker: 1.05, hunter: 1.15, cutter: 1, forager: .85, teller: .9 };
 const BREW = ['fermented berries', 'honey mead', 'barley beer', 'dark ale', 'wine and ale', 'gin', 'whiskey', 'beer'], DRUG = ['dream root', 'dream root', 'poppy milk', 'poppy milk', 'poppy smoke', 'laudanum', 'morphine', 'hard drugs'];
 export const brewName = c => BREW[c.age], drugName = c => DRUG[c.age];
 export const wealth = p => { const g = p.me.gold; return g === undefined ? '' : p.me.street ? 'Homeless' : g < 2 ? 'Penniless' : g < 9 ? 'Poor' : g < 26 ? 'Gets by' : g < 60 ? 'Comfortable' : g < 130 ? 'Well off' : 'Rich'; };

@@ -5,7 +5,7 @@ export const N = 400;             // the world is N x N tiles. A person stands a
 export const STEP = .42;
 export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one brings home more
 export const YEAR = 215;          // seconds of simulated time in a year
-export const VERSION = 41;        // shown in the menu, raised with every release
+export const VERSION = 42;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats

@@ -60,22 +60,36 @@ export class Beat {
 }
 
 // Sharpness. A phone saving power shows exactly 30 frames a second however little there is to draw, so a steady 30 is not a reason to blur the picture.
+// Who can be in the picture. Half a town stands behind the camera or beside it; they live on, but nobody has to dress them, pose them or draw them.
+// A generous edge stays, for shadows that reach into the picture and for a camera that is turning.
+const FR = new THREE.Frustum(), PV = new THREE.Matrix4(), BALL = new THREE.Sphere();
+export class Sight {
+  look(v, near) {
+    const l = v.look, w = v.sim.world, c = v.cam, o = this.o; this.o = { x: l.x, z: l.z, yaw: l.yaw, d: l.d };
+    if (v.eyes || !o || v.deep?.id || !v.tick) return () => true;
+    const go = Math.hypot(l.x - o.x, l.z - o.z) + Math.abs(l.d - o.d), turn = Math.abs(l.yaw - o.yaw); if (go > 4 + l.d * .2 || turn > .3) return () => true;
+    c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const r = 2.4 * near + l.d * .06 + go * 2.5 + turn * l.d * 3; FR.planes[5].constant += 1; // the near side, a little closer still
+    return (x, z) => { BALL.center.set(x, w.surface(x, z) + .3, z); BALL.radius = r; return FR.intersectsSphere(BALL); };
+  }
+}
+
 export class Pacer {
-  constructor() { this.scale = 1; this.clear(); this.top = 1; this.wait = 0; this.half = false; this.rest = 0; this.nap = 40; this.deaf = false; this.was = 0; }
+  constructor() { this.scale = 1; this.clear(); this.top = 1; this.wait = 0; this.half = false; this.rest = 0; this.nap = 40; this.deaf = false; this.was = 0; this.over = 9; this.calm = 0; }
   clear() { this.n = 0; this.sum = 0; this.late = 0; this.skip = 0; }
   // returns true when the picture should be made again at a new size
   add(dt, max = 1) {
     if (dt <= 0 || dt >= .1) return false; this.n++; this.sum += dt; if (dt > .039) this.late++; if (dt > .0245) this.skip++; if (this.rest > 0 && (this.rest -= dt) <= 0) { this.half = false; this.wait = 3; this.clear(); return false; } if (this.wait > 0) this.wait -= dt; if (this.sum < 2.5) return false;
     const avg = this.sum / this.n, late = this.late / this.n, skip = this.skip / this.n, was = this.scale; this.clear();
-    if (avg > .0385 || late > .3) { if (this.scale > .7) { this.top = Math.max(.7, this.scale * .93); this.scale = Math.max(.7, this.scale * .86); this.wait = 40; } }
+    if (avg > .0385 || late > .3) { if (this.scale > .7) { this.over = this.scale; this.calm = 0; this.top = Math.max(.7, this.scale * .93); this.scale = Math.max(.7, this.scale * .86); this.wait = 40; } }
     // between thirty and sixty: some pictures stay twice as long as others, which looks worse than either. First try to make sixty by drawing a touch fewer dots;
     // if dots were not the trouble give them back, and show an even thirty for a while
     else if (!this.half && skip > .12 && skip < .9) {
-      if (this.was && skip > this.was * .8) { this.deaf = true; this.scale = Math.min(1, this.scale / .9); } this.was = 0;
-      if (!this.deaf && this.scale > .85) { this.was = skip; this.scale = Math.max(.82, this.scale * .9); this.top = this.scale; this.wait = 45; }
+      if (this.was && skip > this.was * .8) { this.deaf = true; this.over = 9; this.scale = Math.min(1, this.scale / .9); } this.was = 0;
+      if (!this.deaf && this.scale > .85) { this.was = skip; this.over = this.scale; this.calm = 0; this.scale = Math.max(.82, this.scale * .9); this.top = this.scale; this.wait = 45; }
       else if (skip > .34) { this.half = true; this.rest = this.nap; this.nap = Math.min(240, this.nap * 1.7); this.deaf = false; }
     }
-    else if (!this.half && (this.was = 0, skip < .05) && this.wait <= 0 && late < .06 && (avg < .0185 || Math.abs(avg - .0333) < .0012)) { if (this.scale >= this.top) { this.top = Math.min(max, this.top * 1.08); this.wait = 20; } this.scale = Math.min(max, this.top, this.scale * 1.12); }
+    else if (!this.half && (this.was = 0, skip < .05) && this.wait <= 0 && late < .06 && (avg < .0185 || Math.abs(avg - .0333) < .0012)) { // a sharpness that was too much once is left alone for some minutes: every new try is a stumble
+      if (++this.calm > 100) { this.over = 9; this.calm = 0; } max = Math.min(max, Math.max(.7, this.over * .95)); if (this.scale >= this.top) { this.top = Math.min(max, this.top * 1.08); this.wait = 20; } this.scale = Math.min(max, this.top, this.scale * 1.12); }
     return Math.abs(was - this.scale) > .01;
   }
 }

@@ -12,7 +12,7 @@ export function supplies(War) {
       return { food: f, med: n * (EACH.med * (has('healer') || has('clinic') ? 1.5 : 1)) * short, arms: n * EACH.arms * made * short, armor: c.age ? made : 0 };
     },
     raise(c, foe, aim, x, z) {
-      const home = aim === 'defend'; if (!home && aim !== 'raid' && c.food < (c.pop || 9) * .45) return null; const a = old.raise.call(this, c, foe, aim, x, z); if (!a || home) return a; a.kit = this.provision(c, a.n); a.full = { food: a.n * EACH.food, med: Math.max(1, a.kit.med), arms: a.n * EACH.arms }; a.wag = [c.x, c.z, a.dir]; return a;
+      const home = aim === 'defend'; if (!home && aim !== 'raid' && c.food < (c.pop || 9) * .45) return null; const a = old.raise.call(this, c, foe, aim, x, z); if (!a || home) return a; a.kit = this.provision(c, a.n); { const far = Math.min(1.1, Math.hypot(foe.x - c.x, foe.z - c.z) / 110), more = Math.min(c.food * .3, a.kit.food * far); c.food -= more; a.kit.food += more; a.far9 = far; } a.full = { food: a.n * EACH.food * (1 + a.far9), med: Math.max(1, a.kit.med), arms: a.n * EACH.arms }; a.wag = [c.x, c.z, a.dir]; return a;
     },
     command(a, dt) {
       const was = a.state; old.command.call(this, a, dt); const K = a.kit; if (!K || !this.armies.includes(a)) return; const S = this.sim, c = S.civ(a.civ); if (!c || a.sea) return;
