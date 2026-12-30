@@ -1,4 +1,5 @@
 // Draws the world with three.js. Reads the sim, never changes it.
+import { arenas } from './arenas.js';
 import { grown } from './soul.js';
 import { boxOf, inside, rise, stepRun } from './ground.js';
 import * as THREE from '../vendor/three.module.min.js';
@@ -344,7 +345,7 @@ export class View {
     this.dolls.upload(); this.wreck.frame(dt, rate);     for (const t of s.twisters) { const y = Math.max(0, w.y(t.x, t.z)); for (let k = 0; k < 7; k++) { const h = Math.random() * 7, r = .35 + h * h * .045, a = T * 9 + h * 1.4 + Math.random() * 6.28; this.spark(t.x + Math.cos(a) * r, y + h, t.z + Math.sin(a) * r, { color: ['#8d8779', '#a59d8c', '#6f6a5f', '#b8a88a'][k % 4], vx: -Math.sin(a) * r * 5, vz: Math.cos(a) * r * 5, vy: 1.2, life: .5, size: 1.2 + h * .45 }); } }
 this.rides(T, near, reach); (this.omens || (this.omens = new Omens(this, smooth))).frame(s, w, l, T, dt); (this.stones16 || (this.stones16 = new OldStones(this, smooth))).frame(s, w, l, reach, T); (this.surge9 || (this.surge9 = new Surge(this))).frame(s, w, l, T, dt); (this.finds || (this.finds = new Finds(this, smooth))).frame(s, w, l, Math.min(reach, 60)); (this.props || (this.props = new Props(this, smooth))).frame(s, w, l, reach); (this.woods || (this.woods = new Woods(this, smooth))).frame(s, w, l, reach); (this.settings || (this.settings = new Settings(this, smooth))).frame(s, (x, z) => Math.abs(x - l.x) < reach && Math.abs(z - l.z) < reach); (this.farmyard || (this.farmyard = new Farmyard(this, smooth))).frame(s, w, l, reach, clock); if (this.terrSeen !== s.terrV) { this.terrSeen = s.terrV; this.borders(); } if (this.edge) this.edge.material.opacity = clamp((l.d - 26) / 60, 0, .55) * (1 - Math.min(1, U.uField.value * 4));
     let gv = 0; for (const c of s.civs) if (c.graves) for (const g of c.graves) if (gv < 700 && Math.abs(g[0] - l.x) < reach && Math.abs(g[1] - l.z) < reach) this.put(this.stones, gv++, g[0], w.y(g[0], g[1]) - .02, g[1], (g[0] * 7 % 1) * .3, .68); this.done(this.stones, gv);
-    this.wearDone(); this.standards(T, near); 
+    this.wearDone(); this.standards(T, near); this.playground9(T, near); 
     // arrows in flight and stuck in the ground, and what the fighting leaves behind
     let sh = 0; for (let k = this.flights.length - 1; k >= 0; k--) { const f = this.flights[k]; f.t += dt; if (f.t > f.len + (f.ok ? .4 : 14)) { this.flights.splice(k, 1); continue; } if (sh >= 260) continue; const u = Math.min(1, f.t / f.len), x = lerp(f.x, f.x1, u), z = lerp(f.z, f.z1, u), y = lerp(w.y(f.x, f.z) + (f.y0 || 0) + .22, w.y(f.x1, f.z1) + (f.y1 || 0) + (f.ok ? .17 : .05), u) + Math.sin(u * 3.1416) * f.d * .16, ry = Math.atan2(f.x1 - f.x, f.z1 - f.z), rx = -Math.cos(u * 3.1416) * .55 * (u < 1 ? 1 : 1.3); this.e1 = this.e1 || new THREE.Euler(); this.shafts.setMatrixAt(sh++, M.compose(P3.set(x, y, z), Q.setFromEuler(this.e1.set(rx, ry, 0, 'YXZ')), S3.setScalar(near * .68))); } this.done(this.shafts, sh);
     for (let k = this.gibs.length - 1; k >= 0; k--) { const g = this.gibs[k]; g.t += dt; if (g.t > 75) { this.gibs.splice(k, 1); continue; } if (!g.rest) { g.vy -= 5 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.a += dt * 11; const y = w.y(g.x, g.z) + .02; if (this.gore9.near) { if (Math.random() < dt * 40) this.gore9.drop(g.x, g.y, g.z, g.vx * .5, g.vy * .4, g.vz * .5, .007); } else if (Math.random() < .5) this.spark(g.x, g.y, g.z, { color: '#a10d16', g: -4, life: .5, size: .12 }); if (g.y < y) { g.y = y; g.vy *= -.3; g.vx *= .5; g.vz *= .5; if (Math.abs(g.vy) < .5) { g.rest = 1; g.a = 1.57; s.war.spill(g.x, g.z, .1); } } } }
@@ -386,4 +387,4 @@ const slim = (a, c) => { a.clearUpdateRanges(); if (c) { a.addUpdateRange(0, c *
     const S0 = this.r.shadowMap; S0.autoUpdate = this.q === 'high'; if (!S0.autoUpdate && this.tick % (this.q === 'low' ? 3 : 2) === 0) S0.needsUpdate = true; this.post.render(this.scene, this.cam);
   }
 }
-soldiery(View); View.prototype.yearly = yearly;
+soldiery(View); arenas(View); View.prototype.yearly = yearly;

@@ -18,7 +18,7 @@ const SUITS = { jungle: ['rice', 'corn', 'beans'], marsh: ['rice', 'potato'], de
 const HERD = { desert: 'camel', snow: 'caribou', tundra: 'caribou', rock: 'goat', beach: 'goat' };
 export const STOCK = { cow: ['Cattle', 7, .016], sheep: ['Sheep', 4.5, .011], pig: ['Pigs', 6, 0], goat: ['Goats', 4, .012], camel: ['Camels', 8, .012], caribou: ['Reindeer', 6, .012] };
 // where people sit: tables in front of the kitchen, sideways and outwards
-export const COSTS = { field: [4, 0], orchard: [6, 0], ranch: [7, 0], coop: [5, 0], cookhouse: [7, 1] };
+export const COSTS = { field: [4, 0], orchard: [6, 0], ranch: [7, 0], coop: [5, 0], cookhouse: [7, 1], arena: [16, 7] };
 export const SEATS = { center: [.6, 1.3, 1.95, 2.7, 3.55, 4.3, 5, 5.7].map(a => [Math.sin(a) * .82, Math.cos(a) * .82, a + 3.1416]), restaurant: [-.52, 0, .52].flatMap(u => [[u - .17, .88, 1.5708], [u + .17, .88, -1.5708], [u, 1.06, 3.1416]]), cookhouse: [-.45, -.15, .15, .45].flatMap(u => [[u, .72, 0], [u, 1.06, 3.1416]]) };
 const WORKS = new Set(['field', 'herd', 'pick', 'kitchen', 'bakes']), SAY = {
   field: ['Straight rows. My mother taught me straight rows.', 'The soil is good this year.', 'Mind the seedlings!', 'If the rain holds off we finish today.', 'My back will remember this field.'],

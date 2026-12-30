@@ -21,7 +21,7 @@ export function siting(Sim, Society, War) {
     crest(x, z) { const w = this.world; let s = 0; for (let a = 0; a < 12; a++) s += w.y(x + Math.sin(a * .5236) * 5, z + Math.cos(a * .5236) * 5); return w.y(x, z) - s / 12; },
     // the best place for a landmark within reach of its town
     landmark(c, kind, want) {
-      const w = this.world, R = this.rand, P = this.plan(c), reg = w.region[w.tile(c.x, c.z)], mine = this.builds.filter(b => b.civ === c.id), great = mine.filter(b => b.kind.startsWith('w:') || b.kind === 'stadium' || b.kind === 'lighthouse'), sz = SIZE[kind] || 1, homes = mine.filter(b => b.kind === 'house'), port = c.port, C = []; let b = null, bs = -1e9;
+      const w = this.world, R = this.rand, P = this.plan(c), reg = w.region[w.tile(c.x, c.z)], mine = this.builds.filter(b => b.civ === c.id), great = mine.filter(b => b.kind.startsWith('w:') || b.kind === 'stadium' || b.kind === 'arena' || b.kind === 'lighthouse'), sz = SIZE[kind] || 1, homes = mine.filter(b => b.kind === 'house'), port = c.port, C = []; let b = null, bs = -1e9;
       if (want === 'gate') { // over the main road, just inside or outside the wall
         for (const p of P.roads) for (let i = 1; i < p.length - 1; i++) { const [x, z] = p[i], e = P.where(x, z), r = hyp(x, z); if (r < 4.2 || r > 21 || e.wall < 1 || e.wall > 4.5) continue; const dx = p[i + 1][0] - p[i - 1][0], dz = p[i + 1][1] - p[i - 1][1], bend = i > 3 && i < p.length - 4 ? Math.abs(Math.sin(Math.atan2(p[i + 3][0] - x, p[i + 3][1] - z) - Math.atan2(x - p[i - 3][0], z - p[i - 3][1]))) : 1; C.push([c.x + x, c.z + z, Math.atan2(dx, dz), 4 - e.wall - bend * 4 - r * .12]); }
         for (const [x, z, f, v0] of C) { const k = w.tile(x, z), v = v0 - w.ts[k] * 2 - Math.max(0, w.ts[k] - .9) * 9 + R(); if (v > bs && w.region[k] === reg && this.clear(c, kind, x, z, f, { roads: 1 })) { bs = v; b = [x | 0, z | 0, f, x, z]; } } return b;
@@ -37,7 +37,7 @@ export function siting(Sim, Society, War) {
     },
     wonderSite(c, k) { const a = ADDRESS[k] || 'heart'; return this.landmark(c, 'w:' + k, a) || (a === 'shore' ? this.landmark(c, 'w:' + k, 'hill') : null); },
     site(c, kind) {
-      if (kind === 'lighthouse') { if (!this.harbour?.(c)) return null; const s = this.landmark(c, kind, 'shore'); return s; } if (kind === 'stadium') return this.landmark(c, kind, 'edge'); if (kind === 'observatory') return this.landmark(c, kind, 'hill') || old.site.call(this, c, kind); if (kind === 'power') return this.landmark(c, kind, 'edge') || old.site.call(this, c, kind); return old.site.call(this, c, kind);
+      if (kind === 'lighthouse') { if (!this.harbour?.(c)) return null; const s = this.landmark(c, kind, 'shore'); return s; } if (kind === 'stadium' || kind === 'arena') return this.landmark(c, kind, 'edge'); if (kind === 'observatory') return this.landmark(c, kind, 'hill') || old.site.call(this, c, kind); if (kind === 'power') return this.landmark(c, kind, 'edge') || old.site.call(this, c, kind); return old.site.call(this, c, kind);
     },
     // a statue wants eyes on it: a square, the hall steps, the road through the gate, a temple court, a hill, the harbour
     statueSpot(c, t) {
