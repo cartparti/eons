@@ -7,7 +7,7 @@ export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one b
 // children grow up twice as fast as grown people grow old: a town needs its young, and a childhood should be seen through to the end
 export const grow = a => a < 18 ? 2 : 1;
 export const YEAR = 215;          // seconds of simulated time in a year
-export const VERSION = 47;        // shown in the menu, raised with every release
+export const VERSION = 48;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats
@@ -59,14 +59,14 @@ export const ANIMALS = [
 
 // Peoples move through these at their own pace, one discovery at a time. `need` is the learning that opens each era.
 export const AGES = [
-  { name: 'Caveman era',     need: 0,    news: '', tech: ['Tending fire', 'Flint blades', 'Sewn hides', 'Spoken stories', 'The spear thrower'] },
-  { name: 'Tribal era',      need: 55,   news: 'They leave their shelters and raise real homes around a chosen leader.', tech: ['Pottery', 'Weaving', 'The bow', 'Planting seeds', 'Tamed animals'] },
-  { name: 'Late tribal era', need: 170,  news: 'Fields and fences spread. Tribes begin to draw borders.', tech: ['The wheel', 'Ditches for water', 'Writing', 'Sails', 'Bronze'] },
-  { name: 'Early kingdoms',  need: 380,  news: 'Markets open, roads are paved and walls rise.', tech: ['Iron', 'Coins', 'The stone arch', 'Written law', 'Riding horses'] },
-  { name: 'High kingdoms',   need: 720,  news: 'Banks, schools and great halls stand behind tall walls.', tech: ['The printing press', 'Gunpowder', 'The compass', 'The scientific method', 'The steam engine'] },
-  { name: 'Victorian era',   need: 1250, news: 'Chimneys smoke, gas lamps glow and carriages fill the streets.', tech: ['Railways', 'The telegraph', 'Photography', 'Electric light', 'The petrol engine'] },
-  { name: 'Early 1900s',     need: 2100, news: 'Motor cars rattle past picture houses. The first aircraft take off.', tech: ['Radio', 'Powered flight', 'Antibiotics', 'Plastics', 'The transistor'] },
-  { name: 'The 1980s',       need: 3300, news: 'Neon, concrete and synth music. Jets draw lines across the sky.', tech: ['Home computers', 'Video tape', 'Satellites', 'Mobile phones', 'The compact disc'] },
+  { name: 'Caveman era',     need: 0,    news: '', tech: ['Tending fire', 'Flint blades', 'Bone needles', 'Sewn hides', 'Fish hooks', 'Spoken stories', 'Cave painting', 'Smoked meat', 'The spear thrower', 'The tame wolf'] },
+  { name: 'Tribal era',      need: 55,   news: 'They leave their shelters and raise real homes around a chosen leader.', tech: ['Pottery', 'Basket making', 'Weaving', 'Herb lore', 'The bow', 'Grinding stones', 'Planting seeds', 'Dugout canoes', 'Tamed animals', 'The calendar'] },
+  { name: 'Late tribal era', need: 170,  news: 'Fields and fences spread. Tribes begin to draw borders.', tech: ['The wheel', 'Fired brick', 'Ditches for water', 'The plough', 'Writing', 'Weights and measures', 'Sails', 'Copper', 'Bronze', 'The potter\'s wheel'] },
+  { name: 'Early kingdoms',  need: 380,  news: 'Markets open, roads are paved and walls rise.', tech: ['Iron', 'Paved roads', 'Coins', 'Glass', 'The stone arch', 'Water mills', 'Written law', 'Healing houses', 'Riding horses', 'The horse collar'] },
+  { name: 'High kingdoms',   need: 720,  news: 'Banks, schools and great halls stand behind tall walls.', tech: ['Windmills', 'The printing press', 'Steel', 'Gunpowder', 'Crop rotation', 'The compass', 'Clockwork', 'The scientific method', 'Spectacles', 'The steam engine'] },
+  { name: 'Victorian era',   need: 1250, news: 'Chimneys smoke, gas lamps glow and carriages fill the streets.', tech: ['Railways', 'Canned food', 'The telegraph', 'Clean water', 'Photography', 'The sewing machine', 'Painless surgery', 'Electric light', 'The telephone', 'The petrol engine'] },
+  { name: 'Early 1900s',     need: 2100, news: 'Motor cars rattle past picture houses. The first aircraft take off.', tech: ['Radio', 'Assembly lines', 'Powered flight', 'Refrigeration', 'Tractors', 'Antibiotics', 'Vaccines', 'Plastics', 'Television', 'The transistor'] },
+  { name: 'The 1980s',       need: 3300, news: 'Neon, concrete and synth music. Jets draw lines across the sky.', tech: ['Home computers', 'Video tape', 'Microwave ovens', 'Satellites', 'Gene science', 'Mobile phones', 'Fast trains', 'Arcade machines', 'The compact disc', 'The early internet'] },
 ];
 export const ERA_SPAN = 1300; // learning it takes to exhaust the last era
 // what people believe and enjoy, era by era
