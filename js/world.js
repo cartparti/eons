@@ -16,11 +16,14 @@ function noise(seed) {
 class Heap { constructor(n) { this.k = new Float32Array(n); this.v = new Int32Array(n); this.n = 0; } push(k, v) { let i = this.n++; while (i) { const p = (i - 1) >> 1; if (this.k[p] <= k) break; this.k[i] = this.k[p]; this.v[i] = this.v[p]; i = p; } this.k[i] = k; this.v[i] = v; } pop() { const top = this.v[0], k = this.k[--this.n], v = this.v[this.n], n = this.n; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && this.k[c + 1] < this.k[c]) c++; if (this.k[c] >= k) break; this.k[i] = this.k[c]; this.v[i] = this.v[c]; i = c; } this.k[i] = k; this.v[i] = v; return top; } }
 
 // How a world is laid out. Everything not chosen is drawn from the seed, so no two are alike.
-export const SHAPES = [['continent', 'Great continent'], ['twins', 'Two continents'], ['isles', 'Archipelago'], ['ring', 'Inland sea'], ['coast', 'Long coast'], ['shards', 'Shattered lands'], ['highlands', 'Highlands'], ['cross', 'Four corners']];
+export const SHAPES = [['continent', 'Great continent'], ['twins', 'Two continents'], ['isles', 'Archipelago'], ['ring', 'Inland sea'], ['coast', 'Long coast'], ['shards', 'Shattered lands'], ['highlands', 'Highlands'], ['cross', 'Four corners'],
+  ['crescent', 'Crescent bay'], ['spiral', 'Great spiral'], ['bridge', 'Land bridge'], ['crater', 'Giant crater'], ['spine', 'Mountain spine'], ['fjords', 'Fjord coast'], ['star', 'Five peninsulas'], ['lakes', 'Thousand lakes'], ['chain', 'Volcano chain'], ['heart', 'Island in a ring'], ['delta', 'River delta'], ['serpent', 'Winding land']];
+const OLD9 = 8, NOISE9 = { isles: .55, spiral: .5, bridge: .8, crater: .45, fjords: .55, star: .6, lakes: .7, chain: .3, heart: .55, delta: .5, serpent: .5, crescent: .7 }, FLAT9 = { delta: [.35, .5, .09], lakes: [.7, .6, .05], spine: [1, 1, .05], crater: [.8, .9, .07] }; // worlds from before the new shapes (no ws in their options) keep choosing from the first eight
 export const CLIMES = [['mild', 'Every climate'], ['cold', 'Ice age'], ['hot', 'Hot world'], ['dry', 'Dry world'], ['wet', 'Green world']];
+const link9 = q => { const t = (q[4] - 4) / 4; return [t * .8 + (q[0] - .5) * .04, .62 * Math.cos(t * 2.5) - .14 + (q[1] - .5) * .1]; };
 export function layout(seed, o = {}) {
-  const r = rng(seed + 77), any = (l, v) => l.some(q => q[0] === v) ? v : l[r() * l.length | 0][0], shape = any(SHAPES, o.shape), roll = r(), clime = CLIMES.some(q => q[0] === o.clime) ? o.clime : roll < .52 ? 'mild' : CLIMES[1 + (r() * 4 | 0)][0], v = (a, b) => a + r() * (b - a);
-  return { shape, clime, turn: r() * 6.283, bend: v(.012, .026), warp: v(30, 66), rough: v(.55, .95), hills: v(5, 14) * (shape === 'highlands' ? 1.5 : 1), peaks: v(26, 48) * (shape === 'highlands' ? 1.12 : 1), range: v(.44, .56) - (shape === 'highlands' ? .1 : 0), grain: v(.0095, .0165), need: v(420, 900), axis: r() * 6.283, temp: v(-.06, .06) + { mild: 0, cold: -.36, hot: .3, dry: .12, wet: .1 }[clime], span: v(.85, 1.3) * (clime === 'mild' ? 1 : .7), damp: v(-.08, .08) + { mild: 0, cold: .02, hot: -.02, dry: -.36, wet: .34 }[clime], size: v(.88, 1.12), cores: Array.from({ length: shape === 'isles' ? 15 : shape === 'shards' ? 9 : shape === 'cross' ? 4 : 2 }, (_, k) => [r(), r(), r(), r(), k]) };
+  const r = rng(seed + 77), any = (l, v) => l.some(q => q[0] === v) ? v : l[r() * l.length | 0][0], shape = SHAPES.some(q => q[0] === o.shape) ? o.shape : any(o.ws ? SHAPES : SHAPES.slice(0, OLD9), 0), roll = r(), clime = CLIMES.some(q => q[0] === o.clime) ? o.clime : roll < .52 ? 'mild' : CLIMES[1 + (r() * 4 | 0)][0], v = (a, b) => a + r() * (b - a);
+  const g = { shape, clime, turn: r() * 6.283, bend: v(.012, .026), warp: v(30, 66), rough: v(.55, .95), hills: v(5, 14) * (shape === 'highlands' ? 1.5 : 1), peaks: v(26, 48) * (shape === 'highlands' ? 1.12 : 1), range: v(.44, .56) - (shape === 'highlands' ? .1 : 0), grain: v(.0095, .0165), need: v(420, 900), axis: r() * 6.283, temp: v(-.06, .06) + { mild: 0, cold: -.36, hot: .3, dry: .12, wet: .1 }[clime], span: v(.85, 1.3) * (clime === 'mild' ? 1 : .7), damp: v(-.08, .08) + { mild: 0, cold: .02, hot: -.02, dry: -.36, wet: .34 }[clime], size: v(.88, 1.12), cores: Array.from({ length: shape === 'isles' ? 15 : shape === 'shards' ? 9 : shape === 'cross' ? 4 : shape === 'lakes' ? 30 : shape === 'chain' ? 9 : 2 }, (_, k) => [r(), r(), r(), r(), k]) }, f = FLAT9[shape]; if (f) { g.hills *= f[0]; g.peaks *= f[1]; g.range += f[2]; } return g;
 }
 export class World {
   // n0: how wide the world was when it was first drawn. An older, smaller one keeps every stone of its land, and new islands rise beyond its old shores
@@ -48,8 +51,30 @@ export class World {
     else if (G.shape === 'ring') { const e = Math.hypot(x * 1.05, y * .95); l = .42 - Math.abs(e - .58) * 1.5 - (Math.abs(Math.atan2(y, x)) < .16 && x > 0 ? .5 : 0); }
     else if (G.shape === 'coast') l = .42 + x * .95 - Math.pow(Math.max(0, d - .55), 2) * 1.6 - (x < -.35 ? .1 : 0);
     else if (G.shape === 'cross') { const gap = Math.min(Math.abs(x + G.cores[0][0] * .2 - .1), Math.abs(y + G.cores[1][0] * .2 - .1)); l = Math.min(.5 - Math.pow(d, 3) * .8, gap * 2.4 - .2); }
+    else if (G.shape === 'crescent') l = (.17 - .25 * x / Math.max(d, .1) - Math.abs(d - .5)) * 1.7;
+    else if (G.shape === 'spiral') l = Math.max(.34 * Math.cos(Math.atan2(y, x) + d * 10.5) + .05, .5 - d * 2.6) - Math.pow(d, 5) * .5;
+    else if (G.shape === 'bridge') l = Math.max(blob(-.52, .1, .5) * .85, blob(.52, -.1, .5) * .85, Math.abs(x) < .7 ? .22 - Math.abs(y + x * .2 - Math.sin(x * 5) * .07) * 2 : -1);
+    else if (G.shape === 'crater') l = Math.max(.5 - Math.abs(d - .56) * 1.75 - (x > 0 && Math.abs(y) < .055 ? .75 : 0), blob(0, 0, .2) * .5);
+    else if (G.shape === 'spine') l = .52 - Math.abs(y + Math.sin(x * 3) * .12) * 1.2 - Math.pow(Math.abs(x) * 1.08, 4) * .9;
+    else if (G.shape === 'fjords') { const f = y * 3.1 + G.cores[0][0], g = Math.abs(f - Math.floor(f) - .5) / 3.1; l = .5 + x * .85 - Math.pow(Math.max(0, d - .6), 2) * 1.5; if (x < .34) l = Math.min(l, (g - .018 - (.34 - x) * .055) * 4.5); }
+    else if (G.shape === 'star') l = (.27 + .56 * Math.pow(Math.abs(Math.cos(Math.atan2(y, x) * 2.5)), 1.5) - d) * 1.35;
+    else if (G.shape === 'lakes') { l = .6 - Math.pow(d, 3) * .85; for (const q of G.cores) { const a = q[4] * 2.4 + q[0] * .7, R = Math.sqrt((q[4] + .6) / G.cores.length) * .78; l = Math.min(l, (Math.hypot(x - Math.cos(a) * R, y - Math.sin(a) * R) - .03 - q[2] * q[2] * .075) * 3.2); } }
+    else if (G.shape === 'chain') { l = -1; for (const q of G.cores) { const [px, py] = link9(q); l = Math.max(l, blob(px, py, .13 + q[2] * .06) * .7); } }
+    else if (G.shape === 'heart') l = Math.max(.34 - Math.abs(d - .7) * 2 - (Math.abs(y) < .06 ? .6 : 0), blob(0, 0, .37) * .75);
+    else if (G.shape === 'delta') { l = .52 - Math.pow(d, 2.8) * .95; const X = x + .42, e = Math.hypot(X, y), t = Math.atan2(y, X) / .3 + .5 + Math.sin(e * 6 + G.cores[0][0] * 6) * .22; if (X > 0) l = Math.min(l, (Math.abs(t - Math.floor(t) - .5) * .3 * e - .008 - e * .012) * 5 + Math.max(0, .12 - e) * 9 + Math.max(0, .06 - X) * 9); }
+    else if (G.shape === 'serpent') l = .36 - Math.abs(y - .43 * Math.sin(x * 4.6)) / Math.hypot(1, 1.5 * Math.cos(x * 4.6)) * 1.9 - Math.pow(Math.abs(x) * 1.1, 6) * .8;
     else l = .5 * G.size - Math.pow(d, 2.6) * .95;
-    return Math.min(l + n * (G.shape === 'isles' ? .55 : 1), (.8 - Math.hypot(Math.max(0, Math.abs(u) - .3), Math.max(0, Math.abs(v) - .3)) * 1.32 - .05) * 2.4 + n * .75);
+    return Math.min(l + n * (NOISE9[G.shape] || 1), (.8 - Math.hypot(Math.max(0, Math.abs(u) - .3), Math.max(0, Math.abs(v) - .3)) * 1.32 - .05) * 2.4 + n * .75);
+  }
+  // the mountains some shapes are made of: a wall along the middle, the rim of a crater, a cone on every island. Gives 0 to 1
+  crest(u, v, wob) {
+    const G = this.G, c = Math.cos(G.turn), s = Math.sin(G.turn), x = u * c - v * s, y = u * s + v * c, bell = (e, w) => Math.exp(-e * e / (w * w));
+    if (G.shape === 'spine') return bell(y + Math.sin(x * 3) * .12 + (wob - .5) * .12, .1) * (1 - bell(((x + 4.17) % .56) - .28, .045) * .9) * ss(.9, .7, Math.abs(x));
+    if (G.shape === 'crater') return bell(Math.hypot(x, y) - .47 + (wob - .5) * .06, .062) * (.25 + .75 * ss(.0, .16, Math.abs(((Math.atan2(y, x) + 6.283) % 1.257) - .628) - .1)); return 0;
+  }
+  cones(h) {
+    const N = this.n, V = N + 1, G = this.G, a = noise(this.seed + 717), c = Math.cos(G.turn), s = Math.sin(G.turn);
+    for (const q of G.cores) { const [x, y] = link9(q), u = x * c + y * s, v = y * c - x * s, X = (u + 1) * N / 2, Z = (v + 1) * N / 2, R = 10 + q[2] * 6, top = 9 + q[3] * 15; for (let j = Math.max(1, Z - R * 1.3 | 0); j < Math.min(N, Z + R * 1.3); j++) for (let i = Math.max(1, X - R * 1.3 | 0); i < Math.min(N, X + R * 1.3); i++) { const e = Math.hypot(i - X, j - Z) / R + (a(i * .08, j * .08, 3) - .5) * .4, k = j * V + i; if (e >= 1 || h[k] < .1) continue; const p = Math.max(0, e); h[k] = Math.min(MAXH, h[k] + (p < .16 ? top * .66 * (.62 + p / .16 * .38) : top * Math.pow(1 - p, 1.9) * .92)); } }
   }
   // where the red canyons lie: a dry, warm stretch. Their ground stands in steps
   canyons() {
@@ -83,13 +108,14 @@ export class World {
   }
   newLand() {
     const N = this.n, V = N + 1;
-    const G = this.G, s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5), isle = ['isles', 'shards', 'cross'].includes(G.shape), extra = Array.from({ length: isle ? 9 : 5 }, () => { const q = r0() * 6.28, d = c * (.45 + r0() * .4); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 7 + r0() * 13]; });
+    const G = this.G, s = this.seed, a = noise(s), b = noise(s + 101), m = noise(s + 202), r = noise(s + 303), c = N / 2, r0 = rng(s + 5), isle = ['isles', 'shards', 'cross', 'chain'].includes(G.shape), fresh = SHAPES.findIndex(q => q[0] === G.shape) >= OLD9, extra = Array.from({ length: fresh ? 2 : isle ? 9 : 5 }, () => { const q = r0() * 6.28, d = c * (.45 + r0() * .4); return [c + Math.cos(q) * d, c + Math.sin(q) * d, 7 + r0() * 13]; });
     for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
       const wx = i + (b(i * G.bend, j * G.bend, 3) - .5) * G.warp, wz = j + (b(i * G.bend + 40, j * G.bend + 9, 3) - .5) * G.warp; let land = this.shelf((wx - c) / c, (wz - c) / c, a, wx, wz); for (const q of extra) { const e = Math.hypot(wx - q[0], wz - q[1]) / q[2]; if (e < 1.6) land = Math.max(land, .3 - e * .28); }
       const inl = ss(.02, isle ? .2 : .3, land), hill = ss(.42, .7, m(i * .016, j * .016, 3)) * inl; let y = land > 0 ? .1 + Math.min(land, .9) * 7 : land * (isle ? 20 : 16); y += (a(i * .06, j * .06, 4) - .5) * 2.4 * inl + Math.pow(a(i * .045 + 7, j * .045, 4), 1.5) * G.hills * hill;
-      const range = ss(G.range, G.range + .17, r(wx * G.grain + 3, wz * G.grain + 8, 3)) * ss(.08, isle ? .24 : .34, land); if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * G.peaks) * (isle ? .72 : 1);
+      const range = ss(G.range, G.range + .17, r(wx * G.grain + 3, wz * G.grain + 8, 3)) * ss(.08, isle ? .24 : .34, land); if (fresh && land > 0) { const q = this.crest((wx - c) / c, (wz - c) / c, a(i * .05, j * .05, 2)); if (q > .02) y += q * ss(.05, .3, land) * (8 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.1) * 30); } if (range > 0) y += range * (3 + Math.pow(r.ridge(wx * .024, wz * .024, 5), 1.25) * G.peaks) * (isle ? .72 : 1);
       const edge = Math.min(i, j, N - i, N - j); this.h[j * V + i] = clamp(Math.min(y, -7 + edge * .55), -7, MAXH);
     }
+    if (G.shape === 'chain') this.cones(this.h);
     if (this.opts?.nb) this.canyons();
   }
   // Fill hollows from the sea inward, send rain downhill, then cut smooth valleys where enough of it gathers.
