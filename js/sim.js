@@ -136,7 +136,7 @@ export class Sim {
     return out;
   }
   addCiv(i, j, count, from, road) {
-    const alive = this.civs.filter(c => !c.gone); if (alive.length >= MAX_VILLAGES) return null; const used = new Set(alive.map(c => c.color)), color = from ? from.color : COLORS.find(x => !used.has(x)) || COLORS[this.rand() * COLORS.length | 0], culture = seal(makeCulture(this.world.biome[j * N + i], this.rand, alive.filter(c => !from || c.color !== from.color), from && from.culture));
+    const alive = this.civs.filter(c => !c.gone); if (alive.length >= MAX_VILLAGES) return null; const used = new Set(alive.map(c => c.color)), color = from ? from.color : COLORS.find(x => !used.has(x)) || COLORS[this.rand() * COLORS.length | 0], culture = seal(makeCulture(this.world.biome[j * N + i], this.rand, alive.filter(c => !from || c.color !== from.color), from && from.culture, this.want9));
     let name; do name = from ? this.townName(from) : word(culture, this.rand, 2) + ['i', 'an', 'ar', 'en', 'u'][this.rand() * 5 | 0]; while (this.civs.some(c => c.name === name));
     const c = { id: this.next++, culture, child: !!from, name, color, x: i + .5, z: j + .5, food: 26, wood: 14, stone: 0, know: 0, age: 0, quiet: 12 + this.rand() * 15, gone: false, best: count, turn: Math.round(this.rand() * 62) / 10, walls: [0, 0] };
     this.civs.push(c); if (road) { [c.x, c.z] = road; return c; } this.place(c, 'center', i, j, 1); this.terr[(j / G | 0) * TN + (i / G | 0)] = c.id; this.terrV++;

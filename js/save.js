@@ -21,7 +21,7 @@ export async function drop(id) { if (local()?.id === id) try { localStorage.remo
 
 // ---- the player's own storage on claude.ai
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), pipe = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
-const pack = async d => { const s = JSON.stringify(d); if (!window.CompressionStream) return { json: s }; return { gz: b64(await pipe(new TextEncoder().encode(s), new CompressionStream('gzip'))) }; }, unpack = async q => JSON.parse(q.json || new TextDecoder().decode(await pipe(un64(q.gz), new DecompressionStream('gzip'))));
+export const pack = async d => { const s = JSON.stringify(d); if (!window.CompressionStream) return { json: s }; return { gz: b64(await pipe(new TextEncoder().encode(s), new CompressionStream('gzip'))) }; }; export const unpack = async q => JSON.parse(q.json || new TextDecoder().decode(await pipe(un64(q.gz), new DecompressionStream('gzip'))));
 async function pull(m) { const c = store.cloud; if (!c) throw new Error('not signed in'); const s = await c.db.doc(c.root + (m.old ? '/world' : '/w-' + m.id)).get(); if (!s.exists) throw new Error('gone'); return unpack(s.data()); }
 export async function connect(onReady) {
   try {

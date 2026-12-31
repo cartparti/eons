@@ -3,6 +3,7 @@
 // To add more variety, add rows to these tables.
 import { BIOMES } from './config.js';
 import { lend, OWN } from './newlands.js';
+import { STYLES, choose9, remember9, wear9 } from './styles.js';
 const REGION = { snow: 'snow', tundra: 'snow', taiga: 'pine', rock: 'mountain', desert: 'desert', savanna: 'savanna', plains: 'plains', forest: 'forest', jungle: 'jungle', marsh: 'marsh', beach: 'coast', sea: 'coast' };
 export const REGION_NAME = { snow: 'the frozen north', pine: 'the pine woods', mountain: 'the high mountains', desert: 'the deep desert', savanna: 'the savanna', plains: 'the open plains', forest: 'the old forest', jungle: 'the jungle', marsh: 'the marshes', coast: 'the coast' };
 // what they build with, what they farm, and a crop colour and height
@@ -59,16 +60,19 @@ for (const [T, k] of [[REGION, 'region'], [REGION_NAME, 'name'], [LIVING, 'livin
 // how men and women dress. Most peoples tell them apart; some have ideas of their own
 export const NORMS = ['Men wear trousers and short tunics, women wear dresses and long hair', 'Men wear skirts and grow their hair as long as the women do', 'Women wear trousers and crop their hair like the men', 'Men and women dress alike and wear any hair they like'];
 export const normOf = rand => { const r = rand(); return r < .76 ? 0 : r < .84 ? 1 : r < .92 ? 2 : 3; };
-export function makeCulture(biomeIndex, rand, others, parent) {
+export function makeCulture(biomeIndex, rand, others, parent, want) {
   const biome = BIOMES[biomeIndex].id, region = REGION[biome], near = others.map(o => o.culture).filter(Boolean), pick = (list, key, id = x => x) => { const used = new Set(near.map(c => c[key])), free = list.filter(x => !used.has(id(x))); const from = free.length ? free : list; return from[rand() * from.length | 0]; };
   const h = pick(HOMES[region], 'home', x => x[0]), i = HOMES[region].indexOf(h), pal = pick(PALETTE[region], 'wall', x => x[0]), living = LIVING[region];
   const base = { region, home: h[0], homeText: h[1], base: h[2], roof: h[3], extras: h[4].split(' '), tall: h[5] * (.88 + rand() * .3), wide: h[6] * (.92 + rand() * .14), wall: pal[0], wall2: pal[1], roofC: pal[2], twist: rand(), stuff: living[0], crops: living[1], cropC: living[2], cropH: living[3] };
   // settlers keep who they are, but build with what the new land gives them
   base.plan = pick(Object.keys(PLANS), 'plan');
+  const sty = parent ? parent.sty || 'native' : choose9(region, rand, near, want), Y = sty !== 'native' && STYLES[sty]; if (Y) Object.assign(base, wear9(sty, region, rand, pal)); if (!parent) remember9(sty);
   if (parent) return region === parent.region ? { ...parent } : { ...parent, ...base };
   const dress = pick(DRESS[region], 'dressText', x => x[1]), t = pick(SUITS[region], 'temple'), temple = SUITS[region].includes(t) && !near.some(c => c.temple === t) ? t : pick(TEMPLES, 'temple', x => x[0])[0] || t, loves = pick(LOVES[region], 'loves'), fears = pick(FEARS.filter(f => f !== loves), 'fears');
   const c1 = pick(CLOTH[region], 'cloth'), rest = CLOTH[region].filter(c => c !== c1); const hatUsed = new Set(near.map(c => c.hat)), hats = [dress[2], 'hood', 'brim', 'headband', 'topknot', 'crest', 'plume', 'turban', 'straw', 'horns', 'mask', 'furcap', 'veil', 'antlers'];
-  return { ...base, dress: dress[0], dressText: dress[1], hat: hats.find(x => !hatUsed.has(x)) || dress[2], cloth: c1, cloth2: rest[rand() * rest.length | 0], armour: pick(ARMOUR[region], 'armour'), metal: METAL[region], shield: pick(['round', 'tall', 'kite', 'square', 'oval'], 'shield'), arm: pick(['spear', 'axe', 'glaive', 'hammer', 'club'], 'arm'), god: pick(GOD[region], 'god'), temple, templeText: TEMPLES.find(x => x[0] === temple)[1], norm: normOf(rand), rite: pick(RITES, 'rite'), custom: pick(CUSTOMS, 'custom'), gift: pick(Object.keys(GIFTS), 'gift'), loves, fears, tongue: TONGUES.indexOf(pick(TONGUES, 'tongueKey', x => x.join())), tongueKey: '' };
+  const made = { ...base, dress: dress[0], dressText: dress[1], hat: hats.find(x => !hatUsed.has(x)) || dress[2], cloth: c1, cloth2: rest[rand() * rest.length | 0], armour: pick(ARMOUR[region], 'armour'), metal: METAL[region], shield: pick(['round', 'tall', 'kite', 'square', 'oval'], 'shield'), arm: pick(['spear', 'axe', 'glaive', 'hammer', 'club'], 'arm'), god: pick(GOD[region], 'god'), temple, templeText: TEMPLES.find(x => x[0] === temple)[1], norm: normOf(rand), rite: pick(RITES, 'rite'), custom: pick(CUSTOMS, 'custom'), gift: pick(Object.keys(GIFTS), 'gift'), loves, fears, tongue: TONGUES.indexOf(pick(TONGUES, 'tongueKey', x => x.join())), tongueKey: '' };
+  if (Y) { const d = Y.dress[rand() * Y.dress.length | 0], c = rand() * Y.cloth.length | 0, H = Y.hats[0], T = Y.temples.filter(k => !near.some(o => o.temple === k)); Object.assign(made, { dress: d[0], dressText: d[1], hat: H[rand() * H.length | 0], cloth: Y.cloth[c], cloth2: Y.cloth[(c + 1 + (rand() * (Y.cloth.length - 1) | 0)) % Y.cloth.length], armour: Y.armour, metal: Y.metal, shield: Y.shield, arm: Y.arm }); if (T.length) { made.temple = T[rand() * T.length | 0]; made.templeText = TEMPLES.find(x => x[0] === made.temple)[1]; } const G = Y.gods.filter(g => !near.some(o => o.god === g)); if (G.length && rand() < .65) made.god = G[rand() * G.length | 0]; }
+  return made;
 }
 export function seal(c) { c.tongueKey = TONGUES[c.tongue].join(); return c; }
 export function word(c, rand, n = 2) { const T = c.t2 !== undefined && rand() < .45 ? TONGUES[c.t2] : TONGUES[c.tongue]; let s = ''; for (let k = 0; k < n; k++) { let q; do q = T[rand() * T.length | 0]; while (s.endsWith(q)); s += q; } return s[0].toUpperCase() + s.slice(1); }

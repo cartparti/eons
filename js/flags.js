@@ -5,6 +5,7 @@ import { COLORS } from './culture.js';
 import { SIGNS, CUTS, clash, say } from './heraldry.js';
 import { RULE } from './realm.js';
 import { AGES } from './config.js';
+import { STYLES } from './styles.js';
 const LAND = lend({ // signs, fields and colours that belong to a kind of country
   snow: [['snow', 'bear', 'wolf', 'stag', 'moon'], ['cross', 'plain', 'saltire', 'peaks', 'band'], '#bfe0f0', [6, 5, 3, 12]], pine: [['pine', 'stag', 'wolf', 'axes'], ['chevron', 'teeth', 'hoist', 'plain', 'half'], '#2f5d46', [11, 7, 8, 13]], mountain: [['peak', 'hawk', 'hammer', 'bolt'], ['peaks', 'steps', 'bend', 'quarters'], '#7f8894', [2, 13, 6, 10]], desert: [['sun', 'drop', 'star', 'snake'], ['dunes', 'rays', 'bars', 'half', 'border'], '#e3b060', [1, 9, 0, 3]],
   savanna: [['lion', 'elephant', 'spears', 'sun'], ['bars', 'chevron', 'rays', 'stripes', 'teeth'], '#c98a2e', [9, 1, 0, 8]], plains: [['wheat', 'horse', 'bull', 'sun'], ['half', 'cross', 'bend', 'hoist', 'stripes'], '#7faa4a', [7, 1, 6, 0]], forest: [['oak', 'leaf', 'stag', 'boar'], ['pales', 'saltire', 'quarters', 'border', 'plain'], '#3f7a45', [11, 7, 8, 2]], jungle: [['flower', 'snake', 'leaf', 'flame'], ['steps', 'teeth', 'rays', 'border', 'chevron'], '#1f8a5a', [3, 4, 9, 7]],
@@ -20,7 +21,7 @@ export function flags(Sim, War) {
   const S0 = Sim.prototype, old = { add: S0.addCiv, second: S0.second };
   Object.assign(S0, {
     flagOf(c) { return c.flag9 || (c.flag9 = this.civs.find(q => q !== c && !q.gone && q.color === c.color && q.flag9)?.flag9 || this.sew9(c)); },
-    sign9s(c) { const C = c.culture, L = LAND[C.region] || LAND.plains, F = FAITH.find(q => q[0].test(C.god || ''))?.[1]; return [...L[0], ...L[0].slice(0, 2), ...(F ? [F, F, F] : []), ARM[C.arm] || 'shield', ...(GIFT[C.gift] ? [GIFT[C.gift]] : []), ...(c.gov?.kind === 'temple' && F ? [F, F, F, F] : BOSS[c.gov?.kind] || []), ...(c.age > 5 ? ['gear', 'star'] : [])]; },
+    sign9s(c) { const C = c.culture, L = LAND[C.region] || LAND.plains, F = FAITH.find(q => q[0].test(C.god || ''))?.[1]; const Y = STYLES[C.sty]?.sign; return [...L[0], ...(Y ? [Y, Y, Y, Y] : L[0].slice(0, 2)), ...(F ? [F, F, F] : []), ARM[C.arm] || 'shield', ...(GIFT[C.gift] ? [GIFT[C.gift]] : []), ...(c.gov?.kind === 'temple' && F ? [F, F, F, F] : BOSS[c.gov?.kind] || []), ...(c.age > 5 ? ['gear', 'star'] : [])]; },
     // think of a flag. `keep` is what the people would not let go of
     sew9(c, keep = {}) {
       const R = this.rand, L = LAND[c.culture.region] || LAND.plains, used = new Set(this.civs.filter(q => q.flag9 && !q.gone && q.color !== c.color).map(q => q.flag9.p + q.flag9.s)), pool = c.age < 2 ? [...EARLY.filter(p => L[1].includes(p) || R() < .3), ...L[1].filter(p => p !== 'canton')] : c.age > 4 ? [...LATE, ...L[1].slice(0, 2)] : [...L[1], ...L[1], 'quarters', 'cross', 'saltire', 'border', 'chevron'];

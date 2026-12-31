@@ -2,6 +2,7 @@
 import { N, BIOMES, AGES } from './config.js';
 import { World, SHAPES, CLIMES } from './world.js';
 import { prefs, savePrefs, list, fetchWorld, drop, shelf, store } from './save.js';
+import { toFile, fromFile, adopt, give } from './carry.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, any = l => l[Math.random() * l.length | 0];
 const RGB = BIOMES.map(b => [1, 3, 5].map(i => parseInt(b.color.slice(i, i + 2), 16)));
 export function landMap(w) {
@@ -14,7 +15,7 @@ export const RULES = {
 };
 export const pick = (label, opts, value, fn) => { const l = el('label', 'fact'), s = el('select'); for (const [v, t] of opts) { const o = el('option', '', t); o.value = v; s.append(o); } s.value = value; s.onchange = () => fn(s.value); l.append(el('span', '', label), s); return l; };
 const field = (label, value, more) => { const l = el('label', 'fact'), i = el('input'); i.value = value; Object.assign(i, more); l.append(el('span', '', label), i); return [l, i]; };
-export function front({ ask, play, enter, sim, view, saveNow, leaveTitle, onDrop }) {
+export function front({ ask, play, enter, sim, view, saveNow, leaveTitle, onDrop, check }) {
   const box = $('panel'), show = (title, body) => { $('panelT').textContent = title; $('panelB').replaceChildren(...body); box.hidden = false; $('panelB').scrollTop = 0; }, close = () => { box.hidden = true; clearTimeout(drawT); }; let drawT = 0, busy = false; $('panelX').onclick = () => { play.tap(); close(); };
   const button = (t, fn, c = '') => { const b = el('button', c, t); b.onclick = () => { play.tap(); fn(b); }; return b; };
   // ---- a new world: draw it, look at it, change it, then step in
@@ -29,13 +30,20 @@ export function front({ ask, play, enter, sim, view, saveNow, leaveTitle, onDrop
   const rules = live => Object.entries(RULES).map(([k, [t, L]]) => pick(t, L, live && sim()?.rules?.[k] || prefs[k], v => { prefs[k] = v; savePrefs(); if (live && sim()) sim().rules = { ...sim().rules, [k]: v }; }));
   // ---- the library
   async function worlds() {
-    const d = el('div', 'towns'); show('Worlds', [d]); d.append(el('p', 'lead', 'Looking for your worlds')); const L = await list(); if (box.hidden) return; d.replaceChildren(...L.map(m => { const r = el('div', 'slot'), b = button('', () => open(m, b)), t = el('span', '', m.name), x = button('Delete', () => ask(`Delete ${m.name}?`, `Year ${m.year}, ${m.people} people. This cannot be undone.`, 'Delete', async () => { const now = sim()?.id === m.id; await drop(m.id); if (now) { dropped = m.id; onDrop(); } worlds(); }), 'ghost'); t.append(el('small', '', `Year ${m.year}, ${m.people} people${m.era ? `, ${m.era}` : ''}`), el('small', '', `Saved ${new Date(m.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${m.cloud ? ', on your account' : ''}`)); b.append(t); r.append(b, x); return r; })); if (!L.length) d.append(el('p', 'lead', 'No worlds yet.')); d.append(button('New world', make, 'main wide'));
+    const d = el('div', 'towns'); show('Worlds', [d]); d.append(el('p', 'lead', 'Looking for your worlds')); const L = await list(); if (box.hidden) return; d.replaceChildren(...L.map(m => { const r = el('div', 'slot'), b = button('', () => open(m, b)), t = el('span', '', m.name), x = button('Delete', () => ask(`Delete ${m.name}?`, `Year ${m.year}, ${m.people} people. This cannot be undone.`, 'Delete', async () => { const now = sim()?.id === m.id; await drop(m.id); if (now) { dropped = m.id; onDrop(); } worlds(); }), 'ghost'); t.append(el('small', '', `Year ${m.year}, ${m.people} people${m.era ? `, ${m.era}` : ''}`), el('small', '', `Saved ${new Date(m.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${m.cloud ? ', on your account' : ''}`)); b.append(t); r.append(b, button('Copy', () => carry(m), 'ghost'), x); return r; })); if (!L.length) d.append(el('p', 'lead', 'No worlds yet.')); d.append(button('New world', make, 'main wide'), button('Bring in a world', bring, 'wide ghost'), el('p', 'small', 'Copy turns a world into a file. Bring in opens such a file, so you can move a world between the app on your phone and the page on claude.ai.'));
   }
+  // ---- a world as a file. It is made ready first, so the save itself starts right from a tap
+  async function carry(m) {
+    const say = el('p', 'lead', 'Getting the file ready'), go = button('Save the file', async () => { go.disabled = true; try { const r = await give(m.name, text); say.textContent = r ? 'Done. On the other side, open Worlds and tap Bring in a world.' : 'Not saved. You can try again.'; } catch (e) { say.textContent = e.message; } go.disabled = false; }, 'main wide'); let text = ''; go.disabled = true; show(`Copy ${m.name}`, [say, go, button('Back', worlds, 'wide ghost')]);
+    try { if (sim()?.id === m.id && dropped !== m.id) saveNow(true); const d = await fetchWorld(m); text = await toFile(d); say.textContent = `${m.name}, year ${m.year}, ${Math.max(.1, text.length / 1e6).toFixed(1)} MB. This world stays here too.`; go.disabled = false; } catch (e) { console.warn(e); say.textContent = 'This world could not be read just now. Nothing has been changed.'; }
+  }
+  function bring() { const i = el('input'); i.type = 'file'; i.accept = '.json,application/json'; i.style.display = 'none'; document.body.append(i); const end = () => i.remove(); i.addEventListener('cancel', end); i.onchange = async () => { const f = i.files[0]; end(); if (f) await take(f); }; i.click(); }
+  async function take(f) { try { const d = await fromFile(f); await check(d); saveNow(true); await adopt(d); await worlds(); ask(`${d.name} is here`, 'It is now in your worlds, next to the ones you had.', 'Play it', () => open({ id: d.id, saved: d.saved })); } catch (e) { ask('That did not work', e.message, 'OK', () => {}); } }
   let dropped = null;
   async function open(m, b) { if (busy) return; busy = true; b?.classList.add('wait'); try { if (sim()?.id === m.id && !m.cloud && dropped !== m.id) { close(); leaveTitle(); return; } const d = await fetchWorld(m); saveNow(true); close(); enter({ data: d }); } catch (e) { console.warn(e); ask('That world would not open', 'It may be damaged, or you may be offline. Nothing has been deleted.', 'OK', () => {}); } finally { busy = false; b?.classList.remove('wait'); } }
   // ---- settings
   function settings(live) {
     const set = (k, fn) => v => { prefs[k] = v; savePrefs(); fn?.(v); }; show('Settings', [el('h3', 'first', 'This device'), pick('Graphics', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], prefs.quality, set('quality', v => view.quality(v))), pick('Sound', [['1', 'On'], ['', 'Off']], prefs.sound ? '1' : '', v => { prefs.sound = !!v; savePrefs(); play.tap(); }), pick('Blood', [['full', 'Full'], ['less', 'Less'], ['none', 'None']], prefs.blood, set('blood')), pick('Temperature', [['F', '°F'], ['C', '°C']], prefs.deg === 'C' ? 'C' : 'F', set('deg')), pick('Speech over heads', [['1', 'On'], ['', 'Off']], prefs.speech ? '1' : '', v => { prefs.speech = !!v; savePrefs(); }), el('h3', '', live ? 'This world' : 'Worlds'), ...rules(true), el('p', 'small', 'A slower pace gives every era more years to grow up in. Bigger populations need a stronger phone or computer.')]);
   }
-  return { make, worlds, settings, open, close, get dropped() { return dropped; }, clear() { dropped = null; } };
+  return { make, worlds, take, settings, open, close, get dropped() { return dropped; }, clear() { dropped = null; } };
 }
