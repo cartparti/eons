@@ -37,7 +37,7 @@ export function rivals(Sim, War, Lives) {
     },
     second() {
       old.second.call(this); const N = this.nem, R = this.rand; if (!N?.length) return; for (const r of N) { const a = this.byId.get(r.a), b = this.byId.get(r.b); if (!a || !b) continue; if (r.k === 'owe' || a.army) continue; // they train for it
-        if (a.id !== this.me && a.age > 16 && a.age < 52 && R() < .02) { if (!a.guard && a.hp > .6 && !(a.me.lost & 12) && R() < .3) { a.guard = true; this.lives.log(a, `Took up arms because of ${b.name}`); } if (a.me.sol) a.me.sol.xp = Math.min(1, a.me.sol.xp + .035); if (R() < .3) this.lives.feel(a, `One day I will stand in front of ${b.name} again`, 0); } }
+        if (a.id !== this.me && a.age > 16 && a.age < 52 && R() < .02) { if (!a.guard && a.age < 40 && a.hp > .6 && !(a.me.lost & 12) && R() < .3 && this.civ(a.civ)?.age && this.war.bent9(a) >= 0) this.war.enrol9(a, this.civ(a.civ), `Became a soldier because of ${b.name}`); if (a.me.sol) a.me.sol.xp = Math.min(1, a.me.sol.xp + .035); if (R() < .3) this.lives.feel(a, `One day I will stand in front of ${b.name} again`, 0); } }
       if (R() < .2) this.nem = N.filter(r => this.byId.has(r.a) && this.byId.has(r.b));
     },
     options(p, o) {

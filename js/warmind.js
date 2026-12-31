@@ -5,7 +5,7 @@ import { YEAR } from './config.js';
 import { is } from './lives.js';
 import { boxOf, inside } from './ground.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0], r2 = v => Math.round(v * 100) / 100, turn = (a, b) => Math.abs(((a - b) % 6.2832 + 9.4248) % 6.2832 - 3.1416);
-const FAR = 66, NEEDED = new Set(['healer', 'teacher', 'priest', 'baker', 'cook', 'smith', 'weaponsmith', 'banker', 'midwife', 'medic']), HARDY = new Set(['hunter', 'cutter', 'mason', 'builder', 'rancher', 'miner', 'logger', 'forager']);
+const CARE = new Set(['healer', 'medic', 'midwife', 'priest', 'weaponsmith', 'trader']), FAR = 66, NEEDED = new Set(['healer', 'teacher', 'priest', 'baker', 'cook', 'smith', 'weaponsmith', 'banker', 'midwife', 'medic']), HARDY = new Set(['hunter', 'cutter', 'mason', 'builder', 'rancher', 'miner', 'logger', 'forager']);
 const SAY = { dig: ['Deeper. They will come fast.', 'Point them outward. Outward!', 'One more row.', 'My hands are bleeding. Keep going.', 'Leave a gap for our own people.'], hold: ['Stay behind the line!', 'Let them come to us.', 'Nobody runs out there. Nobody.', 'Wait for it.'], home: ['I want to sleep for a month.', 'Never again. Until the next time.', 'Where do we put the wounded?'] };
 const WORD = c => c.age < 3 ? 'sharpened stakes' : c.age < 5 ? 'logs and earth' : 'sandbags and wire';
 export function warmind(Sim, War, Society, DO) {
@@ -16,24 +16,37 @@ export function warmind(Sim, War, Society, DO) {
     // ---- who goes
     // below zero: this person stays at home. Otherwise, how sensible it is to call on them
     serve9(p, c, aim) {
-      const S = this.sim, away = aim !== 'defend', m = p.me.mate && S.byId.get(p.me.mate[0]), mine = p.guard; if (p.id === S.me) return mine || p.id === c.gov?.id || this.bid9 === c.id ? 9 : -1; if (m && m.id === S.me && !(mine && p.want9)) return -1;
+      const S = this.sim, away = aim !== 'defend', m = p.me.mate && S.byId.get(p.me.mate[0]), mine = p.guard; if (p.id === S.me) return mine || p.id === c.gov?.id || this.bid9 === c.id ? 9 : -1; if (!this.may9(p)) return -1; if (m && m.id === S.me && !(mine && p.want9)) return -1;
       const kids = (p.me.kids || []).map(k => S.byId.get(k[0])).filter(Boolean), small = kids.some(k => k.age < 12); if (small && (!m || m.army || p.me.sex && !(m.age > 59))) return -1; if (away && kids.some(k => k.age < 1.5)) return -1; if (m && m.me.due && away) return -1; if (!mine && m?.army) return -1;
-      if (mine) return 3 + (is(p, 'brave') ? 1 : 0) - (is(p, 'timid') ? .8 : 0) + (p.me.sol?.xp || 0) * 2; if (p.age > (away ? 44 : 54) || is(p, 'timid') || NEEDED.has(p.me.craft) && away) return -1; if (p.me.sex && away && !is(p, 'brave') && !p.me.hate) return -1; if (away && is(p, 'kind') && !is(p, 'loyal')) return -1;
-      return (is(p, 'brave') ? 1.2 : 0) + (HARDY.has(p.me.craft) ? .7 : 0) + (is(p, 'loyal') ? .4 : 0) + (p.me.hate ? .5 : 0) - (small ? .8 : 0) - (p.me.sex ? .5 : 0) + p.me.w * .3;
+      if (away && mine && p.me.rec9 > S.t) return -1;
+      // only soldiers march. The one exception is a ruler who leads them himself, and a people too young to have soldiers at all
+      if (away && !mine && c.age > 0 && !(p.id === c.gov?.id && (is(p, 'brave') || is(p, 'proud') || is(p, 'hot-tempered')))) return -1; if (mine) return 3 + (is(p, 'brave') ? 1 : 0) - (is(p, 'timid') ? .8 : 0) + (p.me.sol?.xp || 0) * 2; if (p.age > (away ? 44 : 54) || is(p, 'timid') || NEEDED.has(p.me.craft) && away) return -1; if (p.me.sex && away && !is(p, 'brave') && !p.me.hate) return -1; if (away && is(p, 'kind') && !is(p, 'loyal')) return -1;
+      return (is(p, 'brave') ? 1.2 : 0) + (HARDY.has(p.me.craft) ? .7 : 0) + (is(p, 'loyal') ? .4 : 0) + (p.me.hate ? .5 : 0) - (small ? .8 : 0) + p.me.w * .3;
     },
-    // how much of the grown town stands under arms: a third in quiet times, up to half in a war or among a warlike people
-    share9(c) { return Math.min(.5, .3 + (c.mind?.war || 0) * .1 + (this.foes(c).length ? .15 : 0) + (c.fell ? .05 : 0) - (c.food < (c.pop || 1) * .5 ? .1 : 0)); },
-    // who takes it up for good: willing, whole, not needed elsewhere, and never the second parent of small children
-    joins9(p, c) { const m = p.me.mate && this.sim.byId.get(p.me.mate[0]); return this.serve9(p, c, 'defend') >= 0 && !NEEDED.has(p.me.craft) && !p.me.due && !(is(p, 'kind') && !is(p, 'loyal') && !this.foes(c).length) && !(p.me.sex && !is(p, 'brave') && !is(p, 'loyal') && !p.me.hate) && !(m?.guard && p.me.kids?.length); },
+    // soldiering is a trade of its own, and it is the men who take it up. Only someone the player made a soldier is an exception
+    may9(p) { return !p.me.sex || p.id === this.sim.me || !!p.me.vow9; },
+    // how many of the grown men serve: somewhat more than half in quiet times, up to four in five in a war. Between drills and watches they work like everyone else
+    share9(c) { return clamp(.58 + (c.mind?.war || 0) * .1 + (this.foes(c).length ? .15 : 0) + (c.fell ? .05 : 0) - (c.food < (c.pop || 1) * .5 ? .15 : 0), .4, .8); },
+    // what makes a soldier: nerve, temper, strength, a father who served, someone to pay back. Below zero: not a soldier, however fit
+    bent9(p) {
+      const S = this.sim, dad = p.me.dad && S.byId.get(p.me.dad[0]); if (!this.may9(p) || is(p, 'timid') || CARE.has(p.me.craft)) return -1;
+      return (is(p, 'brave') ? 1.2 : 0) + (is(p, 'hot-tempered') ? .6 : 0) + (is(p, 'loyal') ? .6 : 0) + (is(p, 'proud') ? .5 : 0) + (is(p, 'ambitious') ? .4 : 0) + (is(p, 'cruel') ? .5 : 0) + (is(p, 'stubborn') ? .2 : 0) + (p.me.hate ? .7 : 0) + (p.me.craft === 'hunter' ? .4 : NEEDED.has(p.me.craft) ? -.3 : 0) + (dad?.guard ? .6 : 0) + (p.me.w - .95) * 2 - (is(p, 'kind') ? .4 : 0) - (is(p, 'lazy') ? .3 : 0) - Math.max(0, p.age - 28) * .03;
+    },
+    // the town takes the best suited first, and looks further only while its ranks are thin
+    joins9(p, c, n = 1, want = 1) { const kids = (p.me.kids || []).map(k => this.sim.byId.get(k[0])).filter(k => k && k.age < 12), m = p.me.mate && this.sim.byId.get(p.me.mate[0]); if (kids.length && !m) return false; return this.bent9(p) >= (n < want * .65 ? -.9 : n < want * .9 ? 0 : .4); },
+    // he puts down his old tools. The first months are spent learning, and nobody sends him anywhere until then
+    enrol9(p, c, why) { const S = this.sim, bow = p.me.craft === 'hunter' || p.me.craft === 'archer'; p.guard = true; p.me.craft = bow ? 'archer' : 'warrior'; p.me.rec9 = Math.round(S.t + YEAR * .5); this.soldier0(p, c); S.lives.log(p, why || `Began training as a soldier of ${c.name}`); S.lives.feel(p, 'They gave me a weapon and told me to stand straight', .1); },
     // everyone who could be sent, best first. Never both halves of a couple with a home to look after
     levy9(c, aim, F = this.sim.folk(c)) {
       const S = this.sim, L = []; for (const p of F) { if (p.age < 18 || p.age > 55 || p.me.due || p.babe || p.army || p.mission || p.haul || p.down || p.me.jail || p.me.pow || p.plot && (p.plot.k === 'travel' || p.plot.k === 'held') || p.me.lost & 12 || p.hp <= (aim === 'defend' ? .5 : .68) || p.sick || aim === 'defend' && hyp(p.x - c.x, p.z - c.z) > 45) continue; const v = this.serve9(p, c, aim); if (v >= 0) L.push([v + (p.id % 9) * .01, p]); }
-      L.sort((a, b) => b[0] - a[0]); const o = [], had = new Set(); for (const [, p] of L) { const m = p.me.mate?.[0]; if (m && had.has(m) && (aim !== 'defend' || p.me.kids?.length)) continue; had.add(p.id); o.push(p); } return o;
+      L.sort((a, b) => b[0] - a[0]); const o = [], had = new Set(); for (const [, p] of L) { const m = p.me.mate?.[0]; if (m && had.has(m) && (aim !== 'defend' || p.me.kids?.length)) continue; had.add(p.id); o.push(p); }
+      // at home the soldiers hold the line. Other men only take up a spear when there are too few of them
+      if (aim !== 'defend' || !c.age) return o; const G = o.filter(p => p.guard), E = this.armies.reduce((n, a) => n + (a.foe === c.id && a.aim !== 'defend' && !['back', 'rout'].includes(a.state) ? a.men.length : 0), 0), more = E ? Math.max(0, Math.ceil(E * 1.15) - G.length, 5 - G.length) : Math.max(3, Math.round(G.length * .3)); return [...G, ...o.filter(p => !p.guard).slice(0, more)];
     },
     // ---- whether to go
     // null when an army could march today, otherwise what they are waiting for
     wait9(c, foe, small) {
-      const S = this.sim, F = S.folk(c), L = this.levy9(c, 'raid', F), pop = F.length, need = small ? 5 : Math.max(8, Math.round(pop * .14)), at = c.x | 0, k = S.world.tile(c.x, c.z); if (c.rest9 > S.t) return ['rest', 'Healing and making new weapons']; if (L.length < need) return ['men', 'Not enough people fit to fight'];
+      const S = this.sim, F = S.folk(c), L = this.levy9(c, 'raid', F), pop = F.length, need = small ? 5 : Math.max(6, Math.round(pop * .12)), at = c.x | 0, k = S.world.tile(c.x, c.z); if (c.rest9 > S.t) return ['rest', 'Healing and making new weapons']; if (L.length < need) return ['men', 'Not enough trained soldiers'];
       const hurt = F.filter(p => p.guard && p.hp < .65).length, G = F.filter(p => p.guard).length; if (G && hurt > G * .3) return ['hurt', 'Too many soldiers are still wounded']; if (c.food < pop * (small ? .5 : .75 + (foe ? Math.min(.6, hyp(foe.x - c.x, foe.z - c.z) / 200) : 0))) return ['food', 'Not enough food for a march'];
       if (this.armies.some(a => a.foe === c.id && a.aim !== 'defend' && !['back', 'rout'].includes(a.state))) return ['home', 'The enemy is on the way here']; const n = small ? 6 : Math.min(L.length, Math.round(pop * .36)); if (c.age) { const own = L.slice(0, n).filter(p => p.me.arm && p.me.arm.n !== 'Wooden club').length, all = own + (S.rack(c).n || 0); if (all < n * .6) return ['arms', `Only ${all} good weapons for ${n} fighters`]; }
       if (!small && S.chill && S.chill(k) > .72) return ['cold', 'Waiting for the winter to pass']; if (!small && foe) { const might = (o, L) => L.reduce((s, p) => s + (p.guard ? 1.5 : .8) * p.hp, 0) * (1 + o.age * .4), us = might(c, L.slice(0, n)), E = this.levy9(foe, 'defend'), them = might(foe, E.slice(0, Math.round((foe.pop || 9) * .4))) * (walled(foe) ? 1.35 : 1.15), l = S.realm.ruler(c); if (us < them * (l && (is(l, 'brave') || is(l, 'proud')) ? .6 : l && is(l, 'timid') ? 1.05 : .82)) return ['weak', `The ${foe.name} are too strong right now`]; }
@@ -49,7 +62,9 @@ export function warmind(Sim, War, Society, DO) {
       return old.disband.call(this, a);
     },
     // the drums do not take two parents from the same small children
-    muster(c, F) { const L = old.muster.call(this, c, F), S = this.sim; for (const p of L) { if (p.id === S.me || p.army || p.want9 || S.rand() > .2) continue; const m = p.me.mate && S.byId.get(p.me.mate[0]); if (!m || !(m.id === S.me ? p.me.craft !== 'warrior' && p.me.craft !== 'archer' : m.guard && !(this.merit(m) < this.merit(p)) && p.me.kids.some(k => S.byId.get(k[0])?.age < 12))) continue; p.guard = false; if (p.me.craft === 'warrior' || p.me.craft === 'archer') p.me.craft = p.me.craft === 'archer' ? 'hunter' : c.age ? 'farmer' : 'forager'; S.lives.log(p, 'Laid down their weapons for the sake of the family'); } return L.filter(p => p.guard); },
+    muster(c, F) {
+      { const S = this.sim, out = p => p.me.craft === 'archer' ? 'hunter' : c.age ? 'farmer' : 'forager'; for (const p of F) { if (p.id === S.me || p.army) continue; const pro = p.me.craft === 'warrior' || p.me.craft === 'archer'; if (!this.may9(p)) { if (p.guard || pro) { if (p.guard) S.lives.log(p, 'Laid down her weapons and went back to civil life'); p.guard = false; if (pro) p.me.craft = out(p); p.want9 = 0; if (p.plot?.k === 'drill' || p.plot?.k === 'watch') S.society.end(p); } } else if (p.guard && !pro) { if (CARE.has(p.me.craft)) p.guard = false; else p.me.craft = p.me.craft === 'hunter' ? 'archer' : 'warrior'; } else if (p.guard && p.me.rec9 && p.me.rec9 <= S.t) { delete p.me.rec9; this.soldier0(p, c); p.me.sol.xp = Math.min(1, p.me.sol.xp + .12); S.lives.log(p, `Sworn in as a soldier of ${c.name}`); S.lives.feel(p, 'I am a soldier now. My father would not believe it', .15); } } }
+      const L = old.muster.call(this, c, F), S = this.sim; for (const p of L) { if (p.id === S.me || p.army || p.want9 || S.rand() > .2) continue; const m = p.me.mate && S.byId.get(p.me.mate[0]); if (!m || !(m.id === S.me ? p.me.craft !== 'warrior' && p.me.craft !== 'archer' : m.guard && !(this.merit(m) < this.merit(p)) && p.me.kids.some(k => S.byId.get(k[0])?.age < 12))) continue; p.guard = false; if (p.me.craft === 'warrior' || p.me.craft === 'archer') p.me.craft = p.me.craft === 'archer' ? 'hunter' : c.age ? 'farmer' : 'forager'; S.lives.log(p, 'Laid down their weapons for the sake of the family'); } return L.filter(p => p.guard); },
     // ---- holding the town
     // the line across the road the enemy will use, or the walls
     line9(c, x, z) {
