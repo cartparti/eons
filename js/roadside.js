@@ -1,6 +1,6 @@
 // What happens when people cross paths out in the open. Travellers, envoys, pilgrims, settlers, hunters, supply wagons and armies
 // notice each other from afar, stop, and deal with each other the way their peoples and their tempers would have it.
-import { YEAR } from './config.js';
+import { YEAR, grow } from './config.js';
 import { is } from './lives.js';
 import { ANIMALS } from './config.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
@@ -180,7 +180,7 @@ export function roadside(Sim, War, Society) {
   S0.live = function (p, dt) {
     if (p.bolt && !p.army && !p.mission && !p.down && !p.sea) { if (this.t > p.bolt[2] || p.hp <= 0) p.bolt = null; else { p.meet = 0; p.mover = 1; p.anim = null; this.war.steer(p, p.bolt[0], p.bolt[1], 2.1, dt); if (!p.mv && p.stuck > .5) p.bolt = null; if (!p.bolt && !p.plot) p.mover = 0; return; } if (!p.plot) p.mover = 0; }
     if (p.gaze && !p.meet) { if (this.t > p.gaze[2] || p.down || p.army || p.sea) { p.gaze = null; p.anim = null; if (!p.plot && !p.mission) p.mover = 0; } else { p.mover = 1; p.mv = 0; p.dir = Math.atan2(p.gaze[0] - p.x, p.gaze[1] - p.z); p.anim = p.gaze[3]; return; } }
-    if (p.meet) { const E = this.meets?.find(e => e.id === p.meet); if (!E || p.down || p.sea || p.hp <= 0 || this.world.fire[this.world.tile(p.x, p.z)]) { p.meet = 0; p.at = 0; } else { p.age += dt / YEAR; return this.taking(p, E, dt); } }
+    if (p.meet) { const E = this.meets?.find(e => e.id === p.meet); if (!E || p.down || p.sea || p.hp <= 0 || this.world.fire[this.world.tile(p.x, p.z)]) { p.meet = 0; p.at = 0; } else { p.age += dt / YEAR * grow(p.age); return this.taking(p, E, dt); } }
     return old.live.call(this, p, dt);
   };
   const step = S0.step; S0.step = function (dt) { step.call(this, dt); if (this.meets?.length) for (const E of [...this.meets]) { if (E.ending) { E.t += dt; if (E.t > E.bye) this.endMeet(E); } else this.scene(E, dt); } };

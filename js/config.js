@@ -4,8 +4,10 @@ export const N = 400;             // the world is N x N tiles. A person stands a
 // how much ground a pace covers. Speeds elsewhere are written against 1; this turns them into a human walk for someone 0.3 tall
 export const STEP = .42;
 export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one brings home more
+// children grow up twice as fast as grown people grow old: a town needs its young, and a childhood should be seen through to the end
+export const grow = a => a < 18 ? 2 : 1;
 export const YEAR = 215;          // seconds of simulated time in a year
-export const VERSION = 42;        // shown in the menu, raised with every release
+export const VERSION = 43;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats

@@ -21,6 +21,10 @@ export function warmind(Sim, War, Society, DO) {
       if (mine) return 3 + (is(p, 'brave') ? 1 : 0) - (is(p, 'timid') ? .8 : 0) + (p.me.sol?.xp || 0) * 2; if (p.age > (away ? 44 : 54) || is(p, 'timid') || NEEDED.has(p.me.craft) && away) return -1; if (p.me.sex && away && !is(p, 'brave') && !p.me.hate) return -1; if (away && is(p, 'kind') && !is(p, 'loyal')) return -1;
       return (is(p, 'brave') ? 1.2 : 0) + (HARDY.has(p.me.craft) ? .7 : 0) + (is(p, 'loyal') ? .4 : 0) + (p.me.hate ? .5 : 0) - (small ? .8 : 0) - (p.me.sex ? .5 : 0) + p.me.w * .3;
     },
+    // how much of the grown town stands under arms: a third in quiet times, up to half in a war or among a warlike people
+    share9(c) { return Math.min(.5, .3 + (c.mind?.war || 0) * .1 + (this.foes(c).length ? .15 : 0) + (c.fell ? .05 : 0) - (c.food < (c.pop || 1) * .5 ? .1 : 0)); },
+    // who takes it up for good: willing, whole, not needed elsewhere, and never the second parent of small children
+    joins9(p, c) { const m = p.me.mate && this.sim.byId.get(p.me.mate[0]); return this.serve9(p, c, 'defend') >= 0 && !NEEDED.has(p.me.craft) && !p.me.due && !(is(p, 'kind') && !is(p, 'loyal') && !this.foes(c).length) && !(p.me.sex && !is(p, 'brave') && !is(p, 'loyal') && !p.me.hate) && !(m?.guard && p.me.kids?.length); },
     // everyone who could be sent, best first. Never both halves of a couple with a home to look after
     levy9(c, aim, F = this.sim.folk(c)) {
       const S = this.sim, L = []; for (const p of F) { if (p.age < 18 || p.age > 55 || p.me.due || p.babe || p.army || p.mission || p.haul || p.down || p.me.jail || p.me.pow || p.plot && (p.plot.k === 'travel' || p.plot.k === 'held') || p.me.lost & 12 || p.hp <= (aim === 'defend' ? .5 : .68) || p.sick || aim === 'defend' && hyp(p.x - c.x, p.z - c.z) > 45) continue; const v = this.serve9(p, c, aim); if (v >= 0) L.push([v + (p.id % 9) * .01, p]); }

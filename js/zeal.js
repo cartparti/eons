@@ -3,7 +3,7 @@ const hyp = Math.hypot;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const WORK = new Set(['construct', 'field', 'fell', 'fish', 'plant', 'pick', 'herd', 'dig', 'kitchen', 'bakes', 'lode', 'quarry', 'pave', 'homework']);
 const LEISURE = new Set(['social', 'chatter', 'habit9', 'fun', 'gawk', 'tour', 'honor', 'visitplace', 'pave', 'home', 'dine']);
-const BUSY = new Set([...WORK, 'hunt', 'spoil', 'gamehand', 'crew', 'mine', 'load9']);
+const BUSY = new Set([...WORK, 'hunt', 'spoil', 'gamehand', 'crew', 'mine', 'load9', 'wall9']);
 const CALL = ['A roof before the rain. Come on!', 'Many hands! Who can hold a hammer?', 'We are not sleeping outside another winter.', 'Leave that for tonight. The walls first.', 'One more house and nobody is cold.', 'You two, that beam. On three.'];
 export function zeal(Sim, War, Society) {
   const S0 = Sim.prototype, P = Society.prototype, W0 = War.prototype, old = { town: P.town, depart: P.depart, idle: P.idle, goDate: P.goDate, social: P.social, send: W0.send };

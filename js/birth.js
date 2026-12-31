@@ -1,6 +1,6 @@
 // Carrying a child, giving birth, and the first year of a life. A child is on its way for most of a year, comes into the world on a bed with people around it,
 // and is carried in arms or on a back until it can sit up and crawl.
-import { YEAR } from './config.js';
+import { YEAR, grow } from './config.js';
 import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), pickOf = (l, r) => l[r() * l.length | 0];
 export const TERM = YEAR * .75, BABE = 1.15;
@@ -34,7 +34,7 @@ export function births(Sim, Lives, Society, DO) {
   S0.live = function (p, dt) {
     if (p.age >= BABE) { if (p.arms) { const h = this.byId.get(p.arms); if (h?.babe === p.id) h.babe = 0; p.arms = 0; p.x += .16; p.job = 'idle'; p.timer = 3; } if (p.babe && !(this.byId.get(p.babe)?.arms === p.id)) p.babe = 0; return old.live.call(this, p, dt); }
     if (p.hp <= 0) return old.live.call(this, p, dt); const h = this.bearer(p); if (!h) { p.arms = 0; return old.live.call(this, p, dt); }
-    const was = p.arms; if (was !== h.id) { const o = this.byId.get(was); if (o?.babe === p.id) o.babe = 0; p.arms = h.id; } h.babe = p.id; p.age += dt / YEAR; p.x = h.x; p.z = h.z; p.dir = h.dir; p.path = null; p.plot = null; p.job = 'idle'; p.sea = 0; p.mv = 0; p.me.care = Math.min(1, (p.me.care ?? .5) + dt * .004); if (this.rand() < dt * .006) this.lives.say(p, pickOf(SAY.cry, this.rand), 3);
+    const was = p.arms; if (was !== h.id) { const o = this.byId.get(was); if (o?.babe === p.id) o.babe = 0; p.arms = h.id; } h.babe = p.id; p.age += dt / YEAR * grow(p.age); p.x = h.x; p.z = h.z; p.dir = h.dir; p.path = null; p.plot = null; p.job = 'idle'; p.sea = 0; p.mv = 0; p.me.care = Math.min(1, (p.me.care ?? .5) + dt * .004); if (this.rand() < dt * .006) this.lives.say(p, pickOf(SAY.cry, this.rand), 3);
   };
   Object.assign(P, {
     // where a mother lies down: the doctor's, her own door, or a quiet corner near the fire

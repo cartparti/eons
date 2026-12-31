@@ -22,7 +22,7 @@ export function dynasties(Sim, War, Society, Lives, DO) {
   const S0 = Sim.prototype, W = War.prototype, P = Society.prototype, old = { second: S0.second, save: S0.save, load: Sim.load, die: S0.die, arrive: P.arrive, triumph: W.triumph }; WHY.match = 'to be married';
   Object.assign(S0, {
     // ---- the book of the dead: enough to draw a face and follow the blood
-    enroll(p) { const m = p.me, K = this.kin || (this.kin = new Map()); K.set(p.id, { id: p.id, n: p.name, c: p.civ, s: m.sex ? 1 : 0, b: this.year - Math.floor(p.age), d: this.year, a: Math.floor(p.age), mo: m.mom || 0, da: m.dad || 0, ma: m.mate || m.widow || 0, h: m.house || '', f: [m.skin, hairNow(m, p.age), m.cut || 0, p.age > 17 ? m.brd || 0 : 0, m.eye || 0], t: m.tr || [], w: m.craft || '', x: p.how1 || '', ...(m.led ? { l: m.led } : {}) }); if (K.size > MAX) this.weed(); },
+    enroll(p) { const m = p.me, K = this.kin || (this.kin = new Map()); K.set(p.id, { id: p.id, n: p.name, c: p.civ, s: m.sex ? 1 : 0, b: m.y0 ?? this.year - Math.floor(p.age), d: this.year, a: Math.floor(p.age), mo: m.mom || 0, da: m.dad || 0, ma: m.mate || m.widow || 0, h: m.house || '', f: [m.skin, hairNow(m, p.age), m.cut || 0, p.age > 17 ? m.brd || 0 : 0, m.eye || 0], t: m.tr || [], w: m.craft || '', x: p.how1 || '', ...(m.led ? { l: m.led } : {}) }); if (K.size > MAX) this.weed(); },
     // when the book is full, lines that ended long ago go first
     weed() {
       const K = this.kin, keep = new Set(), Q = this.people.flatMap(p => [p.me.mom?.[0], p.me.dad?.[0]]).filter(Boolean); while (Q.length) { const i = Q.pop(); if (keep.has(i)) continue; const r = K.get(i); if (!r) continue; keep.add(i); if (r.mo) Q.push(r.mo[0]); if (r.da) Q.push(r.da[0]); }
@@ -30,7 +30,7 @@ export function dynasties(Sim, War, Society, Lives, DO) {
     },
     // anyone, living or dead, in one shape
     soulOf(id, name) {
-      const p = this.byId.get(id); if (p) { const m = p.me; return { id, n: p.name, p, live: 1, c: p.civ, s: m.sex ? 1 : 0, b: this.year - Math.floor(p.age), a: Math.floor(p.age), mo: m.mom || 0, da: m.dad || 0, ma: m.mate || m.widow || 0, h: m.house || '', t: m.tr || [], w: m.craft, l: m.led }; }
+      const p = this.byId.get(id); if (p) { const m = p.me; return { id, n: p.name, p, live: 1, c: p.civ, s: m.sex ? 1 : 0, b: m.y0 ?? this.year - Math.floor(p.age), a: Math.floor(p.age), mo: m.mom || 0, da: m.dad || 0, ma: m.mate || m.widow || 0, h: m.house || '', t: m.tr || [], w: m.craft, l: m.led }; }
       const r = this.kin?.get(id); return r ? { ...r } : name ? { id, n: name, lost: 1, t: [] } : null;
     },
     // who has whom for a child, worked out when a tree is opened
