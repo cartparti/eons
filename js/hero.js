@@ -1,5 +1,5 @@
 // Being one person. A thumb to walk, a thumb to act, and one button for everything else.
-import { duelui } from './duelui.js';
+import { boardui } from './boardui.js'; import { duelui } from './duelui.js';
 import { WORKS8, PLAY8 } from './epochlist.js';
 import { CRAFTS } from './lives.js';
 import { SCREEN } from './perf.js';
@@ -140,4 +140,4 @@ export class Hero {
     X.view.goto(p.x, p.z, 6); X.openSheet('ended', p.life49 ? p.name : 'Your life is over', [...(p.life49 ? [(() => { const t = el('div', 'who'), a = el('div'), b = el('div'); a.innerHTML = X.portrait(p); b.append(el('b', '', p.name), el('span', '', `Year ${s.year - Math.floor(p.age)} to year ${s.year}`)); t.append(a, b); return t; })()] : []), el('p', 'lead', `${p.name} died at the age of ${Math.floor(p.age)}. The cause: ${d?.how || p.dead || 'unknown'}.`), ...(d ? [btn('How it happened', () => X.death(d), 'wide')] : []), ...(p.life49 ? lifePage(X, p.life49, { head: t => el('h3', '', t), stats: L => { const d = el('div', 'stats'); for (const [b, t] of L) { const q = el('div'); q.append(el('b', '', String(b)), el('span', '', t)); d.append(q); } return d; } }) : []), ...(L.length ? [el('h3', '', 'Live on as'), ...(kids.length && p.life49?.aims.at(-1)?.[1] === 0 ? [el('p', 'small', 'Your children can finish what you began.')] : []), list] : [el('p', 'none', 'There is no family left to carry on.')]), row(btn('Go back to watching', () => X.close(), 'main'))]);
   }
 }
-satchel(Hero); orders(Hero); duelui(Hero); trainer(Hero); wayfind(Hero);
+satchel(Hero); orders(Hero); duelui(Hero); trainer(Hero); wayfind(Hero); boardui(Hero);
