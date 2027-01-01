@@ -1,0 +1,13 @@
+// How the restless dead look: a pale shape without feet that drifts, turns and thins out toward morning.
+import * as THREE from '../vendor/three.module.min.js';
+export function wraiths(View) {
+  const old = View.prototype.frame;
+  View.prototype.frame = function (dt, a) {
+    const s = this.sim, L = s?.ghosts58, W = this.wr58, on = L?.length && !this.deep?.id && s.society.night; if (!on && !(W && W.k > .01)) { if (W) for (const g of W.G) g.visible = false; return old.call(this, dt, a); }
+    const w = W || (this.wr58 = { G: [], k: 0 }); w.k += ((on ? 1 : 0) - w.k) * Math.min(1, dt * .8); let n = 0; if (L) for (const g of L) { if (g.rest && s.t - g.rest > 5 || Math.abs(g.x - this.look.x) > 55 || Math.abs(g.z - this.look.z) > 55 || n > 3) continue; let o = w.G[n]; if (!o) { o = w.G[n] = make(); this.scene.add(o); } n++; const T = s.t * .35 + g.id, up = g.rest ? (s.t - g.rest) * .25 : 0, x = g.x + Math.sin(T) * .5, z = g.z + Math.sin(T * .73) * .5; o.visible = true; o.position.set(x, s.world.surface(x, z) + .03 + Math.sin(s.t * 1.3 + g.id) * .018 + up, z); o.rotation.y = Math.sin(T * .6) * 1.6 + Math.atan2(this.look.x - x, this.look.z - z) * (s.hero ? 1 : 0); o.userData.m.opacity = .68 * w.k * (.75 + Math.sin(s.t * 2.1 + g.id) * .25) * (g.rest ? Math.max(0, 1 - (s.t - g.rest) / 5) : 1); o.userData.e.opacity = Math.min(1, o.userData.m.opacity * 2); for (const q of o.userData.a) q.rotation.x = -.5 + Math.sin(s.t * .9 + g.id) * .25; } for (let i = n; i < w.G.length; i++) w.G[i].visible = false; return old.call(this, dt, a);
+  };
+}
+function make() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#cfe6f2', emissive: '#7fb4d4', emissiveIntensity: .85, transparent: true, opacity: 0, depthWrite: false, roughness: 1 }), e = new THREE.MeshBasicMaterial({ color: '#0b1720', transparent: true, opacity: 0, depthWrite: false }), add = (q, x, y, z, M = m) => { const o = new THREE.Mesh(q, M); o.position.set(x, y, z); g.add(o); return o; };
+  const P = []; for (const [r, y] of [[.012, .01], [.04, .045], [.05, .1], [.052, .15], [.06, .2], [.03, .222]]) P.push(new THREE.Vector2(r, y)); add(new THREE.LatheGeometry(P, 9), 0, 0, 0); add(new THREE.BoxGeometry(.074, .078, .07), 0, .268, 0); const a = [-1, 1].map(s => { const q = new THREE.BoxGeometry(.022, .12, .024); q.translate(0, -.055, 0); return add(q, s * .07, .205, 0); }); for (const s of [-1, 1]) add(new THREE.BoxGeometry(.014, .018, .004), s * .017, .272, .037, e); add(new THREE.BoxGeometry(.014, .022, .004), 0, .243, .037, e); g.userData = { m, e, a }; g.visible = false; g.traverse(o => { o.castShadow = false; o.renderOrder = 3; }); return g;
+}

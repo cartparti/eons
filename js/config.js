@@ -7,7 +7,7 @@ export const ARMFUL = 1.9;        // slower legs make fewer trips, so each one b
 // children grow up twice as fast as grown people grow old: a town needs its young, and a childhood should be seen through to the end
 export const grow = a => a < 18 ? 2 : 1;
 export const YEAR = 215;          // seconds of simulated time in a year
-export const VERSION = 57;        // shown in the menu, raised with every release
+export const VERSION = 58;        // shown in the menu, raised with every release
 export const MEAL = 48;           // how long one share of food lasts a person
 export const MAX_PEOPLE = 920;    // the most that can ever be drawn at once
 // how full the world gets: people in all, in one town, who arrive with a new people, extra beds in a house, births, how much each one eats

@@ -33,7 +33,7 @@ import { Deep } from './delve.js';
 import { Omens } from './omens.js';
 import { Surge } from './surge.js';
 import { Gore } from './gore.js';
-import { OldStones } from './oldstones.js';
+import { OldStones } from './oldstones.js'; import { wraiths } from './wraith.js'; import { tracks } from './raceview.js';
 import { PLANTS, SPECIES } from './plants.js';
 import { Farmyard } from './herds.js';
 import { LAND } from './larder.js';
@@ -418,4 +418,4 @@ const slim = (a, c) => { a.clearUpdateRanges(); if (c) { a.addUpdateRange(0, c *
     const S0 = this.r.shadowMap; S0.autoUpdate = this.q === 'high' && l.d < 90; const old = this.shAge = (this.shAge || 0) + 1, due = l.d > 150 ? 4 : this.q === 'low' || l.d > 60 ? 3 : 2; if (!S0.autoUpdate && old >= due && (!this.worked || old > due)) { S0.needsUpdate = true; this.shAge = 0; } this.post.render(this.scene, this.cam);
   }
 }
-soldiery(View); arenas(View); warworks(View); looseGear(View); petGear(View); View.prototype.yearly = yearly;
+soldiery(View); arenas(View); warworks(View); looseGear(View); petGear(View); wraiths(View); tracks(View); View.prototype.yearly = yearly;
