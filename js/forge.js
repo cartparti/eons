@@ -18,7 +18,7 @@ export function forges(Sim, War, Society, DO, CIVIC, GOODS) {
     armsWant(c) { const g = this.folk(c).filter(p => p.guard).length, war = this.war.foes(c).length; return Math.round(4 + g * (war ? 2 : 1.2) + (c.pop || 0) * .06); },
     // what comes off the anvil: the hand, the ore, and luck
     smithing(p, c, extra = 0) {
-      const R = this.rand, m = p.me, s = Math.min(1, (m.forged || 0) / 26) * .5 + (is(p, 'hard-working') ? .12 : 0) + (is(p, 'stubborn') || is(p, 'dreamy') ? .06 : 0) - (is(p, 'lazy') ? .12 : 0) + ((c.mk?.s?.iron || 0) > 1 || (c.ore || 0) > 1 ? .1 : 0) + extra + R() * .62, q = s > 1.05 ? 4 : s > .72 ? 3 : s > .36 ? 2 : 1, a = { n: pickOf(ARMS[c.age], R), q, a: c.age, by: p.name, y: this.year }; m.forged = (m.forged || 0) + 1;
+      const R = this.rand, m = p.me, s = Math.min(1, (m.forged || 0) / 26) * .5 + (is(p, 'hard-working') ? .12 : 0) + (is(p, 'stubborn') || is(p, 'dreamy') ? .06 : 0) - (is(p, 'lazy') ? .12 : 0) + ((c.mk?.s?.iron || 0) > 1 || (c.ore || 0) > 1 ? .1 : 0) + extra + R() * .62, q = Math.min(this.cap9q || 4, s > 1.05 ? 4 : s > .72 ? 3 : s > .36 ? 2 : 1), a = { n: pickOf(ARMS[c.age], R), q, a: c.age, by: p.name, y: this.year }; m.forged = (m.forged || 0) + 1;
       if (q === 4) { a.nm = pickOf(FIRST, R) + pickOf(LAST, R); this.rack(c).log.unshift([this.year, `${a.nm}, ${an(a.n)} by ${p.name}`]); c.arms.log.length = Math.min(6, c.arms.log.length); this.lives.log(p, `Made ${a.nm}, ${an(a.n)} people talk about`); this.lives.feel(p, `I made ${a.nm}. If I never do anything else, I did that`, .4); this.note(`${p.name} of ${c.name} finishes ${an(a.n)} so fine it gets a name: ${a.nm}.`, c, p.x, p.z, 'tech'); }
       return a;
     },

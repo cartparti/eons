@@ -15,7 +15,7 @@ export function skipper(X) {
     fav: ['News of a favorite', YEAR * 10, () => () => run.fav && 'News of a favorite'],
   };
   function start(k) {
-    if (X.hero.on || run) return; const s = S(), [name, most, make] = UNTIL[k]; X.closeSheet(); X.still(); run = { s, k, name, t: s.t, most, y: s.year, born: s.stats.born, died: s.stats.died, pop: new Map(alive().map(c => [c.id, [c.name, s.folk(c).length, c.age]])), news: [], n: 0 }; run.hit = make(); bar.hidden = false; $('hud').classList.add('skipping');
+    if (X.hero.on || run) return; const s = S(), [name, most, make] = UNTIL[k]; X.closeSheet(); X.still(); X.saved(); run = { s, k, name, t: s.t, most, y: s.year, born: s.stats.born, died: s.stats.died, pop: new Map(alive().map(c => [c.id, [c.name, s.folk(c).length, c.age]])), news: [], n: 0 }; run.hit = make(); bar.hidden = false; $('hud').classList.add('skipping');
   }
   function drop() { run = null; bar.hidden = true; $('hud').classList.remove('skipping'); }
   function done(why, e) {
