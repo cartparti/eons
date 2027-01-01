@@ -1,4 +1,5 @@
 // Being one person. A thumb to walk, a thumb to act, and one button for everything else.
+import { duelui } from './duelui.js';
 import { WORKS8, PLAY8 } from './epochlist.js';
 import { CRAFTS } from './lives.js';
 import { SCREEN } from './perf.js';
@@ -68,7 +69,7 @@ export class Hero {
   do(b) { const s = this.X.sim, p = this.p; if (b[1] === 'talk') return this.talk(b[3]); if (b[1] === 'shop') return this.shop(b[3]); if (b[1] === 'train9g') return this.trainMenu(); s.auto = false; this.tip(s.deed(p, b[1], b[3])); this.ui(); }
   // ---- fight mode: in, out, and what the hands do meanwhile
   fight(on = !this.X.sim.fight) {
-    const { X } = this, s = X.sim, v = X.view, p = this.p; if (!p) return; if (on) s.down9(p); X.play.tap(); s.auto = false; this.goal = null; if (on) { X.close(); if (!this.tip(s.fightMode(true))) return;  if (!X.prefs.fightHint) { X.prefs.fightHint = 1; X.savePrefs(); X.news(matchMedia('(pointer:coarse)').matches ? 'Tap to strike. With a bow or gun, hold to aim and let go to shoot. Raise your guard just before a blow lands.' : 'Click to strike, hold to aim, right button blocks, C crouches, F ends the fight.', null, true); } }
+    const { X } = this, s = X.sim, v = X.view, p = this.p; if (!p) return; if (on) s.down9(p); X.play.tap(); s.auto = false; this.goal = null; if (on) { X.close(); if (!this.tip(s.fightMode(true))) return;  if (!X.prefs.fightHint) { X.prefs.fightHint = 1; X.savePrefs(); X.news(matchMedia('(pointer:coarse)').matches ? 'Tap to strike, keep holding for a heavy blow. Block or dodge just before they hit, then strike back. With a bow or gun, hold to aim and let go to shoot.' : 'Click to strike, hold for a heavy blow or to aim. Right button blocks, X dodges, C crouches, F ends the fight.', null, true); } }
     else { s.fightMode(false);  try { document.exitPointerLock?.(); } catch {} } this.fightUi(); this.ui();
   }
   trig(on) { const F = this.X.sim.fight; if (!F) return; if (on) { F.trig = true; if (!F.far) F.tap = 1; F.t0 = performance.now(); } else { F.trig = false; if (F.far && performance.now() - F.t0 < 220) F.tap = 1; } this.strikeB.classList.toggle('held', on); }
@@ -139,4 +140,4 @@ export class Hero {
     X.view.goto(p.x, p.z, 6); X.openSheet('ended', p.life49 ? p.name : 'Your life is over', [...(p.life49 ? [(() => { const t = el('div', 'who'), a = el('div'), b = el('div'); a.innerHTML = X.portrait(p); b.append(el('b', '', p.name), el('span', '', `Year ${s.year - Math.floor(p.age)} to year ${s.year}`)); t.append(a, b); return t; })()] : []), el('p', 'lead', `${p.name} died at the age of ${Math.floor(p.age)}. The cause: ${d?.how || p.dead || 'unknown'}.`), ...(d ? [btn('How it happened', () => X.death(d), 'wide')] : []), ...(p.life49 ? lifePage(X, p.life49, { head: t => el('h3', '', t), stats: L => { const d = el('div', 'stats'); for (const [b, t] of L) { const q = el('div'); q.append(el('b', '', String(b)), el('span', '', t)); d.append(q); } return d; } }) : []), ...(L.length ? [el('h3', '', 'Live on as'), ...(kids.length && p.life49?.aims.at(-1)?.[1] === 0 ? [el('p', 'small', 'Your children can finish what you began.')] : []), list] : [el('p', 'none', 'There is no family left to carry on.')]), row(btn('Go back to watching', () => X.close(), 'main'))]);
   }
 }
-satchel(Hero); orders(Hero); trainer(Hero); wayfind(Hero);
+satchel(Hero); orders(Hero); duelui(Hero); trainer(Hero); wayfind(Hero);

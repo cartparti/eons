@@ -1,0 +1,18 @@
+// The battle as something you can read: a strip while it rages, and the whole story afterwards.
+import { FORMS, beats } from './battles.js';
+import { TACTICS } from './war.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
+export function battleui(X) {
+  const { $, el, fact, btn, row } = X, card = el('button', 'btl50'); card.type = 'button'; card.hidden = true; const A = el('b'), B = el('b'), V = el('i'), T = el('span'); V.append(el('i'), el('i')); card.append(A, B, V, T); $('hud').append(card); let cur = null, t = 0; card.onclick = () => { X.play.tap(); if (cur) open(cur); };
+  const will = (v, c) => { const o = el('i', 'will50'), i = el('i'); i.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; i.style.background = c; o.append(i); return o; };
+  const S = () => X.sim, two = (B, f) => { const L = el('div', 'two50'); for (const i of [0, 1]) { const d = el('div'), n = el('b', '', i ? B.bn : B.an); n.style.setProperty('--c', i ? B.bc : B.ac); d.append(n, ...f(i)); L.append(d); } return L; }, tac = k => FORMS[k]?.[0] || { hill: 'High ground', feint: 'False retreat', gate: 'On the walls' }[k] || (TACTICS[k] ? 'Line' : 'Line');
+  const won = B => !B.t1 ? 'Still being fought' : B.win ? `${B.win === B.a ? B.an : B.bn} won` : 'Nobody won';
+  function open(B) {
+    const box = el('div'), live = () => { const go = !B.t1, adv = beats(B.tac[0], B.tac[1]), h = B.hero && S().byId.get(B.hero[0]); box.replaceChildren(el('p', 'lead', `${won(B)}. Year ${Math.max(1, Math.round(B.y))}.`), two(B, i => [el('strong', '', go ? B.now[i] : B.n[i]), el('span', '', go ? 'fighting' : 'fought'), el('strong', 'dead50', B.dead[i]), el('span', '', 'dead'), ...(go ? [will(B.will[i], i ? B.bc : B.ac), el('span', '', B.will[i] > .7 ? 'Full of courage' : B.will[i] > .45 ? 'Holding on' : B.will[i] > .3 ? 'Wavering' : 'About to break')] : []), el('span', 'fm50', tac(B.tac[i]))]),
+      ...(adv ? [el('p', 'count', `${tac(B.tac[adv > 0 ? 0 : 1])} works well against ${tac(B.tac[adv > 0 ? 1 : 0]).toLowerCase()}.`)] : []), ...(B.hero ? [X.head('Fiercest fighter'), h ? X.list([X.line({ pic: X.portrait?.(h), t: h.name, s: `${B.hero[2]} enemies` }, () => X.showPerson(h))]) : fact(B.hero[1], `${B.hero[2]} enemies, now dead`)] : []), X.head('How it went'), Object.assign(el('ol', 'turn50'), {}) , row(btn('Show me the place', () => { X.close(); X.view.follow = null; X.view.goto(B.x, B.z, 14); }, go ? 'main' : ''))); const ol = box.querySelector('.turn50'); ol.append(...B.turn.map(([, t]) => el('li', '', t)), ...(B.t1 ? [el('li', '', B.win ? `The ${B.win === B.a ? B.an : B.bn} hold the field` : 'Both sides drag themselves home')] : [])); };
+    live(); X.openSheet('battle', B.name, [box], B.t1 ? null : live);
+  }
+  const of = c => (S().war50 || []).filter(B => !c || B.a === c.id || B.b === c.id).slice().reverse();
+  return { open, of, line: (B, c) => X.line({ dot: B.win === B.b ? B.bc : B.ac, t: B.name, s: `${c ? B.t1 ? B.win === c.id ? 'Won' : B.win ? 'Lost' : 'Undecided' : 'Being fought' : won(B)}. Year ${Math.max(1, Math.round(B.y))}`, v: B.dead[0] + B.dead[1], u: 'dead' }, () => open(B)),
+    frame(dt, quiet) { if ((t -= dt) > 0) return; t = .4; const l = X.view.look, L = S()?.war50; let b = null; if (L && !quiet && l.td < 60) { let bd = 24; for (const q of L) if (!q.t1) { const d = hyp(q.x - l.x, q.z - l.z); if (d < bd) { bd = d; b = q; } } } cur = b; if (card.hidden === !!b) card.hidden = !b; if (!b) return; const n = b.now[0] + b.now[1] || 1, w = Math.round(b.now[0] / n * 100); A.textContent = `${b.an} ${b.now[0]}`; B.textContent = `${b.now[1]} ${b.bn}`; V.style.background = `linear-gradient(90deg,${b.ac} ${w}%,${b.bc} 0)`; const s = b.turn.at(-1)?.[1] || ''; if (T.textContent !== s) T.textContent = s; } };
+}

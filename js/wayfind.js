@@ -24,7 +24,7 @@ export function steer49(T, w, p, dt) {
   const q = T.L[0], a = Math.atan2(q[0] - p.x, q[1] - p.z) + (T.still > 1 ? (T.tries + (T.still * .7 | 0)) % 2 ? 1.1 : -1.1 : 0); return { x: Math.sin(a), z: Math.cos(a) };
 }
 // where the camera can stand behind the walker without a house in between
-function behind49(w, p, far) { const at = p.dir + 3.1416, shut = a => { let n = 0; for (let r = .7; r < Math.min(far, 7); r += .45) { const k = w.tile(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r); if (w.block[k] || w.at[k] && !w.at[k].yd) n += r < 3 ? 2 : 1; } return n; }; let o = at, bv = 1e9; for (const d of [0, .45, -.45, .9, -.9, 1.4, -1.4, 2, -2]) { const v = shut(at + d) * 1.2 + Math.abs(d) * .8; if (v < bv) { bv = v; o = at + d; } } return o; }
+export function behind49(w, p, far, at = p.dir + 3.1416) { const shut = a => { let n = 0; for (let r = .7; r < Math.min(far, 7); r += .45) { const k = w.tile(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r); if (w.block[k] || w.at[k] && !w.at[k].yd) n += r < 3 ? 2 : 1; } return n; }; let o = at, bv = 1e9; for (const d of [0, .45, -.45, .9, -.9, 1.4, -1.4, 2, -2]) { const v = shut(at + d) * 1.2 + Math.abs(d) * .8; if (v < bv) { bv = v; o = at + d; } } return o; }
 export function wayfind(Hero) {
   const P = Hero.prototype, old = { end: P.end, fight: P.fight, tap: P.tap };
   Object.assign(P, {
