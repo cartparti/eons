@@ -1,6 +1,7 @@
 // The inside of a house: floor, walls, beds, a table, a fire. What stands there depends on the age they live in and on who owns the place.
 import { cone, cyl, smoothBall, block, box } from './shapes.js';
 import { PAINTS, ACCENT } from './homes.js';
+import { fittings } from './fittings.js';
 const FLOOR = ['#8a7350@dirt', '#7a5c3c@plank', '#86643f@plank', '#8a6844@plank', '#6f4e33@plank', '#7d5a3a@plank', '#8d6b48@plank', '#a08a6c@plank'], WALL = ['#8f7a5c@hide', '#9a7f5b@plaster', '#c9b48f@plaster', '#d8c8a6@plaster', '#b98f7a@plaster', '#a9b6a0@plaster', '#d9cfae@plaster', '#c8b79c@plaster'];
 export function furnish(S, c, G) {
   const b = S.builds.find(q => q.id === c.b), o = S.byId.get(b?.own), civ = S.civ(c.civ), age = b?.age ?? civ?.age ?? 0, r = c.room, w = r.w, d = r.d, acc = ACCENT[b?.trim ?? c.b % ACCENT.length] || '#8a5a34', wood = ['#6b4a2e', '#7a5433', '#5f4029', '#8a6238'][c.b % 4] + '@wood', H = 1, s = Math.sin(c.f), k = Math.cos(c.f), rnd = n => { const v = Math.sin((c.b + n) * 91.7) * 43758.5; return v - Math.floor(v); };
@@ -24,5 +25,6 @@ export function furnish(S, c, G) {
   if (age > 6) { P(block(.07, .14, .2, .012), '#5a4632', w - .06, .28, .19); L(box(.004, .1, .15), '#9fd0ff', w - .098, .28, .2); P(block(.1, .11, .26, .01), wood, w - .07, .28, .055); }
   // what tells you whose home it is
   const m = o?.me, wallAt = (g, col, u, y) => P(g, col, u, d - .005, y); if (m) { if (['warrior', 'archer'].includes(m.craft) || (m.arm?.q || 0) > 1) { wallAt(box(.022, .22, .012), '#c6ccd4@metal', .04, .28); wallAt(box(.08, .015, .02), '#8a6238', .04, .19); wallAt(cyl(.07, .07, .015, 14).rotateX(1.57), acc + '@metal', -.12, .27); } if (m.craft === 'hunter') { wallAt(smoothBall(.04), '#7a5a3a@fur', .05, .27); for (const q of [-1, 1]) wallAt(cyl(.005, .009, .1, 5).rotateZ(q * -.5), '#d8cba8', .05 + q * .05, .33); } if (m.kids?.length) { P(smoothBall(.035), '#c84f4f', .18, -.4, .035); P(block(.05, .05, .05, .006), '#3f7ab8', .3, -.32, .025); P(block(.05, .05, .05, .006), '#e0b03a', .26, -.38, .025); } if (m.tr?.includes(10)) { P(block(.12, .16, .08, .01), '#8d877a@stone', .25, d - .08, .08); L(smoothBall(.014), '#ffd27a', .25, d - .1, .18); } if (m.tr?.includes(6) || m.craft === 'teacher') { P(block(.26, .24, .07, .008), wood, .02, d - .05, .12); for (let n = 0; n < 9; n++) P(box(.018, .06, .045), ['#8a3a2e', '#3f6a8a', '#4f7a4a', '#c9a24a'][n % 4], -.08 + n * .025, d - .1, .16); } if (age > 3) { const mate = m.mate; wallAt(box(.11, .14, .01), '#c9a24a@metal', -.3, .27); wallAt(box(.09, .12, .012), mate ? '#d8b9a0' : '#8fa6a0', -.3, .27); } }
+  fittings(b?.fur55, P, L, acc, c.b);
   return at(r.fire[0] - .25, r.fire[1]);
 }
