@@ -254,3 +254,12 @@ button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}:focus-v
 /* 56: school and land */
 #sheetBody .rule54 button.yes56{background:#1f5c34}#sheetBody .rule54 button.no56{background:#6b2620}
 @media(max-width:430px){#hud #when b{font-size:15px}}
+
+/* 57: letters and fishing */
+.paper57{background:#efe6cf;color:#221d15;border-radius:6px;padding:20px 20px 16px;margin:10px 0 14px;font:400 17px/1.5 Georgia,'Times New Roman',serif;box-shadow:inset 0 0 40px rgba(120,90,40,.18)}#sheetBody .paper57 p{margin:0 0 11px;color:#221d15;font:inherit}#sheetBody .paper57 .by{text-align:right;font-style:italic;margin:0}.paper57 small{display:block;margin-top:12px;color:#8a2f22;font:600 13.5px/1.3 var(--body)}
+#sheetBody .own57{display:block;width:100%;box-sizing:border-box;background:#232327;color:#fff;border:0;border-radius:12px;padding:12px 14px;font:400 16px/1.4 var(--body);resize:none;margin:0 0 10px;pointer-events:auto;user-select:text;-webkit-user-select:text}
+.fish57 .met6[hidden],.fish57 .got57[hidden],.fish57 .len57[hidden]{display:none}.fish57 .met6[data-w="2"]{background:#7a241c}.fish57 .met6[data-w="1"]{background:#3b3a24}.len57{height:8px;border-radius:4px;background:#2c2c31;margin-bottom:12px;overflow:hidden}.len57 i{display:block;height:100%;background:#fff;border-radius:4px}#hud .row6 .now57{background:#ffcf3f;animation:now57 .22s infinite alternate}@keyframes now57{to{transform:scale(1.04)}}.pic57 svg{display:block;width:min(260px,80%);margin:4px auto 6px}.tag57{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.tag57 span{background:#ffcf3f;color:#000;font-size:13.5px;font-weight:650;border-radius:8px;padding:3px 9px}
+.fish58{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:12px}.fish58 div{background:#232327;border-radius:12px;padding:8px 8px 10px;text-align:center}.fish58 svg{display:block;width:100%}.fish58 b{display:block;font-size:14px;font-weight:600}.fish58 small{display:block;color:var(--soft);font-size:12.5px;line-height:1.25}.fish58 .no b{color:var(--soft);font-weight:500}
+@media(prefers-reduced-motion:reduce){#hud .row6 .now57{animation:none}}
+.rule54 span{font-size:14px;font-weight:400;line-height:1.35;color:var(--soft)}#sheetBody .rule54 button.on span{color:#444}
+#hud.hero:has(.training) #news{top:calc(174px + var(--st))!important;bottom:auto!important}
