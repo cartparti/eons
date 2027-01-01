@@ -43,6 +43,7 @@ export function cruelties(Sim, War, Society, EVENTS, DO) {
   });
   const pen = (S, c) => S.builds.find(b => b.civ === c.id && b.kind === 'camp' && b.done >= 1) || S.builds.find(b => b.civ === c.id && b.kind === 'jail' && b.done >= 1), place = (S, c, i) => { const b = pen(S, c); return b?.kind === 'camp' ? spot(b, .72 + (i % 3) * .3, -.45 + (i / 3 | 0) % 3 * .42) : b ? spot(b, -.36 + i % 4 * .24, .34) : [c.x + 1.5 + i % 3 * .3, c.z + 1.3 + (i / 3 | 0) * .3]; };
   const free = (S, p, why) => { const c = S.civ(p.me.pow.by); p.me.was = c?.name || 'the enemy'; p.me.pow = 0; p.held = 0; if (p.plot) S.society.end(p); S.society.begin(p, { k: 'freed' }); S.lives.log(p, why); };
+  Sim.prototype.free51 = function (p, why) { if (p.me.pow) free(this, p, why); };
   Object.assign(P, {
     fame(p) { const t = powText(p, this.sim); if (p.me.pow) return t; if (p.me.dark > 1 && p.me.deed) return `The butcher behind ${p.me.deed}`; return oldP.fame.call(this, p); },
     town(c, F) {

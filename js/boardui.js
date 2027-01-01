@@ -18,7 +18,9 @@ export function boardui(Hero) {
       const s = this.X.sim, p = this.p, e = s.mine51(p), { el } = this.X; let b = this.errB; if (!b) { if (!this.tripE) this.tripUi(); if (!this.tripE?.parentNode) return; b = this.errB = this.X.btn('', () => { const e = this.X.sim.mine51(this.p); if (!e) return; const g = this.X.sim.goal51(this.p, e); if (g.need && !g.hunt) return this.say51(); if (hyp(g.to[0] - this.p.x, g.to[1] - this.p.z) < 1.15 && !g.hunt) return this.say51(); this.go9(g.to[0], g.to[1], g.who, { r: g.hunt ? 4 : .8 }); }, 'err51'); this.errT = el('b'); this.errS = el('span'); b.append(this.errT, this.errS); this.tripE.after(b); }
       const on = !!e && !this.trip && !s.fight; if (b.hidden !== !on) b.hidden = !on; if (!on) return; const g = s.goal51(p, e), d = Math.round(hyp(g.to[0] - p.x, g.to[1] - p.z) * 5.8), t = s.name51(e), u = g.need || (d < 7 ? g.act : `${g.who[0].toUpperCase() + g.who.slice(1)}, ${d} m. Tap to walk there`); if (this.errT.textContent !== t) this.errT.textContent = t; if (this.errS.textContent !== u) this.errS.textContent = u;
     },
-    ui(all) { old.ui.call(this, all); if (this.p) this.chip51(); },
+    ui(all) { old.ui.call(this, all); if (this.p) { this.chip51(); this.asked51(); } },
+    // a small voice beside you
+    asked51() { const { X } = this, s = X.sim, p = this.p, a = X.$('ask'); if (X.open || a && !a.hidden || this.trip || s.auto || p.age < 16) return; const w = s.wonder51(p); if (!w) return; X.ask(`${w.k.name}, ${Math.floor(w.k.age)}, looks up at you`, `“${w.q[0]}”`, w.q[1], () => s.reply51(p, w.k, w.q, 0), w.q[3], () => s.reply51(p, w.k, w.q, 1)); },
     end(q) { if (this.errB) this.errB.hidden = true; return old.end.call(this, q); },
   });
 }

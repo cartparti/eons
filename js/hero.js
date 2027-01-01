@@ -1,4 +1,5 @@
 // Being one person. A thumb to walk, a thumb to act, and one button for everything else.
+import { kinWord } from './kinship.js';
 import { boardui } from './boardui.js'; import { duelui } from './duelui.js';
 import { WORKS8, PLAY8 } from './epochlist.js';
 import { CRAFTS } from './lives.js';
@@ -93,7 +94,7 @@ export class Hero {
       box.replaceChildren(...G.find(g => g[0] === tab)[1].map(([c, n]) => c === 'date' ? btn(n, () => { menu = 'date'; live(); }) : c === 'trade' ? btn(n, () => this.shop(o)) : c === 'part' ? btn(n, () => X.ask(`${n}?`, `You and ${o.name} have been through a lot. This ends it.`, n, () => say(c))) : B(c, n)));
       const H = l?.h || []; story.replaceChildren(...(H.length ? [el('h3', '', 'Your story'), (() => { const x = el('ul', 'mem'); x.append(...[...H].reverse().map(([y, w]) => el('li', '', `Year ${y}: ${w}`))); return x; })()] : []));
     }, story = el('div'); s.faceUp(p, o); this.frameTwo(o);
-    t.append(el('span', '', looksText(o))); live(); X.openSheet('talk', o.name, [top, react, cue, segs, box, feel, story, row(btn('About them', () => X.showPerson(o)))]);
+    { const r = kinWord(s, p.id, o.id); t.append(el('span', '', `${r ? `Your ${r}. ` : ''}${looksText(o)}`)); } live(); X.openSheet('talk', o.name, [top, react, cue, segs, box, feel, story, row(btn('About them', () => X.showPerson(o)))]);
   }
   // somebody comes to you with their heart in their hands
   court(e) {
