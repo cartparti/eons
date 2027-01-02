@@ -5,7 +5,7 @@ import { is } from './lives.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
 const rgb = h => typeof h === 'number' ? [h >> 16 & 255, h >> 8 & 255, h & 255] : /^#/.test(h || '') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null;
 // everybody is always busy with something. These are the things people put down when it matters
-const EASY = new Set(['habit9', 'social', 'chatter', 'visitplace', 'act9', 'construct', 'fish', 'pave', 'err51', 'wall9', 'beat', 'attend', 'stall9', 'home', 'fun', 'field', 'errand', 'fan9', 'dig', 'make9', 'quarry', 'fell']);
+const EASY = new Set(['habit9', 'social', 'chatter', 'visitplace', 'act9', 'pave', 'err51', 'wall9', 'beat', 'attend', 'stall9', 'home', 'fun', 'errand', 'fan9', 'dig', 'make9', 'quarry', 'fell']);
 export const spare54 = (so, p) => p.id !== so.sim.me && !p.army && !p.mission && !p.down && !p.haul && !p.tend && !p.run && !p.deep && !p.sea && !p.carry && !p.up && !p.me.jail && !p.hid && !(p.sick && p.me.ill !== 'cold') && p.job !== 'event' && (!p.plot || EASY.has(p.plot.k) && !p.plot.with);
 export const call54 = (so, p, plot) => { if (p.plot) so.end(p); p.job = 'idle'; so.begin(p, plot); };
 // what a person leaves behind, without meaning to

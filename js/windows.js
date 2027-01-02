@@ -1,3 +1,4 @@
+import { homeLine, wardPage } from './wardui.js';
 // The windows for looking things up: the world at a glance, each town, faith and army, every single person, the log and the favorites.
 import { shopsOf } from './ownui.js'; import { curioTab, dreamBits } from './curioui.js'; import { kept57 } from './postui.js'; import { records57 } from './fishui.js'; import { book58, wall58 } from './storyui.js'; import { report56, school56, land56 } from './growui.js';
 import { occupied } from './conquestui.js'; import { crimeTab } from './casesui.js';
@@ -193,7 +194,7 @@ export function windows(X) {
   function belongs(p, c) {
     const r = S().realmOf(c), q = S().rootsOf(p), box = el('div', 'roots'), top = btn('', () => kingdom(c), 'banner'), n = parseInt(c.color.slice(1), 16), dark = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 125; top.style.background = c.color; top.style.color = dark ? '#000' : '#fff'; top.append(MN.flag(c), el('small', '', 'Kingdom'), el('b', '', r.length ? realmName(r) : c.name));
     const cell = (k, v, s, fn) => { const b = fn ? btn('', fn, 'cell') : el('div', 'cell'); b.append(el('small', '', k), el('b', '', v)); if (s) b.append(el('small', '', s)); return b; }, o = q.town;
-    box.append(top, cell('Lives in', c.name, c.trek ? 'Still looking for a home' : r[0] === c ? 'The capital' : '', () => town(c, 'main')), cell('Born in', q.name, q.where, o && o !== c ? () => town(o, o.gone ? 'log' : 'main') : 0), cell('Culture', q.tongue, q.wasTongue ? `Born ${q.wasTongue}` : q.mixed ? cap(q.mixed) : '', () => town(c, 'way')), cell('Religion', `Faith of ${q.god}`, q.wasGod ? `Born into the faith of ${q.wasGod}` : '', () => faith(q.god)));
+    box.append(top, cell('Lives in', c.name, c.trek ? 'Still looking for a home' : r[0] === c ? 'The capital' : '', () => town(c, 'main')), cell('Born in', q.name, q.where, o && o !== c ? () => town(o, o.gone ? 'log' : 'main') : 0), cell('Culture', q.tongue, q.wasTongue ? `Born ${q.wasTongue}` : q.mixed ? cap(q.mixed) : '', () => town(c, 'way')), cell('Religion', `Faith of ${q.god}`, q.wasGod ? `Born into the faith of ${q.wasGod}` : '', () => faith(q.god)), ...(c.trek ? [] : [(() => { const h = S().homeOf(p), d = h && S().district63(c, h.x, h.z), e = cell('Home', homeLine(X, p), '', d ? () => wardPage(X, c, d.key) : 0); e.style.gridColumn = '1 / -1'; return e; })()]));
     if (o && o !== c) { box.children[2].style.boxShadow = `inset 3px 0 0 ${o.color}`; } return box;
   }
   function about(p) {
@@ -210,5 +211,5 @@ export function windows(X) {
   MN = menus(X, { head, list, line, empty, stats, town, lead, person, get redraw() { return M9.redraw; } });
   const Z = chronicles(X, { stats, head, empty, line, chips, list, swap, names, alive, town, person });
   const R = reports(Object.assign(Object.create(X), { town, memorial, tree: (i, n) => Z.tree(i, n) }), { head, list, line, empty, stats });
-  return { kit9: { head, list, line, stats }, self, tale: Z.tale, standing: Z.standing, death: R.death, world, town, person, faith, kingdom, faces, swap, openFav, chronicle: Z };
+  return { ward: (c, k) => wardPage(X, c, k), kit9: { head, list, line, stats }, self, tale: Z.tale, standing: Z.standing, death: R.death, world, town, person, faith, kingdom, faces, swap, openFav, chronicle: Z };
 }

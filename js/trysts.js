@@ -7,7 +7,7 @@ const SAY = { go: ['Come with me. I know a place.', 'Nobody will miss us for an 
 export function trysts(Sim, Lives, Society, DO) {
   const P = Society.prototype, L0 = Lives.prototype, old = { night: P.nightTogether, town: P.town, end: P.end };
   const nm = (S, id) => S.byId.get(id)?.name || 'someone'; DO.tryst9 = (p, q, S) => q.s === 'go' ? `Slipping away with ${nm(S, q.with)}` : q.s === 'in' ? `Making love with ${nm(S, q.with)} ${WHERE[q.at]}` : q.s === 'after' ? `Lying close to ${nm(S, q.with)}` : `Alone with ${nm(S, q.with)}`;
-  const PAUSE = new Set(['construct', 'field', 'fell', 'fish', 'chatter', 'social', 'fun', 'habit9', 'visitplace', 'drop9', 'date', 'woo', 'errand', 'hearth', 'home', 'pave', 'sculpt', 'dig', 'lode', 'drill', 'gawk', 'tour', 'brew', 'herd', 'yarn', 'along']);
+  const PAUSE = new Set(['fell', 'chatter', 'social', 'fun', 'habit9', 'visitplace', 'drop9', 'date', 'woo', 'errand', 'hearth', 'home', 'pave', 'sculpt', 'dig', 'lode', 'drill', 'gawk', 'tour', 'brew', 'yarn', 'along']);
   const able = (S, p) => p && p.age >= 18 && !p.dead && !p.army && !p.mission && !p.down && !p.sea && !p.deep && !p.carry && !p.hid && !p.me.jail && !p.me.pow && !(p.sick && p.me.ill !== 'cold') && p.job !== 'event' && S.byId.has(p.id) && !(p.me.due && p.me.due - S.t < YEAR * .25);
   Object.assign(P, {
     // somewhere with nobody about: water, hay, trees or long grass, or their own four walls

@@ -18,7 +18,7 @@ export const PLEDGE = {
 };
 const OPEN = ['Friends! Listen to me!', 'You all know me.', 'I will keep this short. I promise. Mostly.', 'I did not want to stand up here. Someone has to.', 'My name you know. My mind you do not, yet.', 'Come closer. I do not bite.'], END = ['Stand with me!', 'That is all I have to say.', 'So. What do you say?', 'Give me your voice today!', 'Judge me by what I do.'];
 const CROWD = { yes: ['Yes! Yes!', 'That is the one!', 'Finally someone says it!', 'Hear, hear!', 'You have my voice!'], no: ['Heard it before.', 'And who pays for that?', 'Boo!', 'Sit down!', 'My goat speaks better.'], pick: ['I have made up my mind.', 'It has to be done right.', 'My hand is shaking.', 'For my children.', 'Did you see who that one chose?'], ask: ['And the well? What about the well?', 'Will you remember us afterwards?', 'You said that last time.', 'My roof leaks. Will you fix my roof?', 'I like this one.'] };
-const CALL = new Set(['forge', 'buyarm', 'fun', 'chatter', 'homework', 'dine', 'dig', 'pave', 'field', 'herd', 'pick', 'bakes', 'kitchen', 'heed', 'shop', 'visitplace', 'construct', 'plant', 'fell', 'home']);
+const CALL = new Set(['forge', 'buyarm', 'fun', 'chatter', 'homework', 'dine', 'dig', 'pave', 'bakes', 'kitchen', 'heed', 'shop', 'visitplace', 'plant', 'fell', 'home']);
 const RITE = { chief: 'sides', elders: 'sides', mother: 'sides', temple: 'sides', speaker: 'queue', guild: 'queue', crown: 'acclaim', dictator: 'acclaim' };
 export function elections(Realm, Society, Sim, EVENTS, DO) {
   const P = Society.prototype, Q = Realm.prototype, old = { town: P.town, end: P.end };

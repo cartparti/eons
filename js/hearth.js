@@ -11,7 +11,7 @@ export function hearth(Sim, Lives, Society, DO) {
   const W = { sleep: 'Asleep at home', eat: 'Eating at home', sit: 'Resting at home', cook: 'Cooking at home', two: 'At home together' };
   DO.hearth = (p, q) => q.b ? q.s === 'go' ? q.w === 'sleep' ? 'Going home to bed' : 'Going home' : q.s === 'out' ? 'Leaving the house' : q.w === 'two' && q.night ? 'Behind closed doors' : W[q.w] || 'At home' : 'Asleep by the fire';
   // where things stand in a room, seen from the door: right, inward. Beds along the back wall, table on the left, fire on the right
-  const room = (b, c) => { const big = b.ext?.includes('wing') ? 1.22 : 1, w = .98 * big, d = .82; return { w, d, beds: [[-w + .3, d - .42], [-w + .72, d - .42], [w - .3, d - .42], [w - .72, d - .42]].slice(0, big > 1 ? 4 : 3), seats: [[-w + .26, -.3], [-w + .74, -.3], [-w + .5, -.06], [-w + .5, -.54]], table: [-w + .5, -.3], fire: [w - .16, -.12], stand: [w - .42, -.12], cosy: [[w - .5, -.44], [w - .5, .16]] }; };
+  const room = (b, c) => { const big = b.es63?.r > 1 ? 1.34 : b.ext?.includes('wing') ? 1.22 : 1, w = .98 * big, d = .82; return { w, d, beds: [[-w + .3, d - .42], [-w + .72, d - .42], [w - .3, d - .42], [w - .72, d - .42]].slice(0, big > 1 ? 4 : 3), seats: [[-w + .26, -.3], [-w + .74, -.3], [-w + .5, -.06], [-w + .5, -.54]], table: [-w + .5, -.3], fire: [w - .16, -.12], stand: [w - .42, -.12], cosy: [[w - .5, -.44], [w - .5, .16]] }; };
   const spot = (V, [u, v]) => { const s = Math.sin(V.f), c = Math.cos(V.f); return [V.x0 + c * u - s * v, V.z0 - s * u - c * v]; }, local = (V, x, z) => { const s = Math.sin(V.f), c = Math.cos(V.f), a = x - V.x0, b = z - V.z0; return [a * c - b * s, -(a * s + b * c)]; };
   Object.assign(S0, {
     // people who slept well get more done

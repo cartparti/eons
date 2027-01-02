@@ -38,7 +38,7 @@ export function growth(Sim, Society) {
     tools9(c) { return 1 + lift(this, c, 'build') + (knows(this, c, 'Bronze') ? .08 : 0) + (knows(this, c, 'Iron') ? .1 : 0) + (knows(this, c, 'The steam engine') ? .1 : 0); },
     haul9(c) { return 1 + lift(this, c, 'haul') + (knows(this, c, 'The wheel') ? .2 : 0) + (knows(this, c, 'The petrol engine') ? .2 : 0); },
     // the first gardens come before the first real houses
-    foodPlan(c, mine, pop) { if (!c.age) return !c.trek && c.know > 14 && pop > 11 && !(c.no?.field > this.t) && !mine.some(b => b.kind === 'field') && mine.filter(b => b.kind === 'house' && b.done >= 1).length > 2 ? 'field' : null; return old.foodPlan.call(this, c, mine, pop); },
+    foodPlan(c, mine, pop) { if (!c.age) return !c.trek && c.know > 14 && pop > 11 && !(c.no?.field > this.t) && mine.filter(b => b.kind === 'field').length < Math.min(3, Math.ceil(pop / 15)) && mine.filter(b => b.kind === 'house' && b.done >= 1).length > 2 ? 'field' : null; return old.foodPlan.call(this, c, mine, pop); },
     // the peoples this one has something to do with, by land or by sea
     ties9(c) { if (c._t9 && this.t - c._t9.t < 12 && this.t >= c._t9.t) return c._t9; const L = this.civs.filter(o => o !== c && !o.gone && !o.trek && (r => r.s === 'peace' || r.s === 'ally' || r.v > .05)(this.war.between(c, o)) && this.war.between(c, o).s !== 'war'); let gap = 0; for (const o of L) gap = Math.max(gap, (o.know - c.know) / Math.max(40, (AGES[c.age + 1]?.need || 4600) - AGES[c.age].need)); const v = { t: this.t, n: L.length, gap: clamp(gap, 0, 2.5), L }; Object.defineProperty(c, '_t9', { value: v, enumerable: false, configurable: true, writable: true }); return v; },
     // how well a people learns now: 1 is an ordinary year. Every part has a name so the town's page can say why
@@ -68,7 +68,7 @@ export function growth(Sim, Society) {
   // stores before the cold: when they are low, or winter is coming, more people go out for food
   P.town = function (c, F) {
     old.town.call(this, c, F); const S = this.sim, R = this.R, pop = F.length; if (c.trek || pop < 6 || this.danger(c) || !S.dayshift() || S.weather.threat(c.x, c.z) > .5) return; const s = S.season, aim = s > .45 && s < .8 ? 2.6 : 1.5; if (c.food > pop * aim) return;
-    const lack = clamp(1 - c.food / (pop * aim), 0, 1), out = F.filter(p => p.job === 'food' || p.job === 'farm' || ['hunt', 'fish', 'field', 'herd', 'pick', 'spoil'].includes(p.plot?.k)).length; if (out >= pop * (.12 + lack * .22)) return;
+    const lack = clamp(1 - c.food / (pop * aim), 0, 1), out = F.filter(p => p.job === 'food' || p.job === 'farm' || ['hunt', 'fish', 'field', 'herd', 'pick', 'spoil'].includes(p.plot?.k)).length; if (out >= pop * (.14 + lack * .28)) return;
     const can = F.filter(p => p.id !== S.me && p.age > 13 && p.age < 64 && this.free(p) && !p.carry && !p.babe && !p.me.due && p.job !== 'event' && hyp(p.x - c.x, p.z - c.z) < 26).sort((a, b) => (/hunter|fisher|forager|farmer/.test(b.me.craft) ? 1 : 0) - (/hunter|fisher|forager|farmer/.test(a.me.craft) ? 1 : 0)); const p = can[0]; if (!p) return; if (R() < .5) this.goFish(p, c) || this.goHunt(p, c); else this.goHunt(p, c) || this.goFish(p, c);
   };
 }

@@ -11,7 +11,7 @@ export const MASTER = .62;
 export const levelOf = v => LEVEL.find(l => v >= l[0])[1];
 export const artWord = k => ARTS[k]?.[0] || CRAFTS[k]?.n[1].toLowerCase() || k;
 const NEAR = { meat: 'hunter', veg: 'farmer', grain: 'farmer', fruit: 'farmer', dairy: 'rancher', eggs: 'rancher', fish: 'fisher', bread: 'baker', tins: 'cook' };
-const SOFT = new Set(['social', 'chatter', 'habit9', 'fun', 'gawk', 'play8', 'visitplace', 'homework', 'errand', 'pave', 'field', 'fell', 'watch', 'lode', 'mine', 'quarry', 'fish', 'home', 'forge', 'shop9', 'hearth', 'hunt', 'kitchen', 'graze']);
+const SOFT = new Set(['social', 'chatter', 'habit9', 'fun', 'gawk', 'play8', 'visitplace', 'homework', 'errand', 'pave', 'fell', 'watch', 'lode', 'mine', 'quarry', 'home', 'forge', 'shop9', 'hearth', 'kitchen', 'graze']);
 export function masters(Sim, War, Society, Lives, DO) {
   const S0 = Sim.prototype, P = Society.prototype, L0 = Lives.prototype, old = { town: P.town, gain: S0.gain, tools: S0.tools9, care: S0.care, die: S0.die, smith: S0.smithing, options: S0.options, mingle: S0.mingleWith, arrive: P.arrive, keep: S0.keep8, load: Sim.load, trade: L0.apprentice };
   Object.assign(DO, {

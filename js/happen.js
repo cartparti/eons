@@ -11,7 +11,7 @@ const SAY = {
   circus: ['Gather round! Gather ROUND!', 'You will not believe your eyes!', 'No refunds, no regrets!', 'Watch the small one. Watch closely.'], caravan: ['Spices! Cloth! Knives that stay sharp!', 'From the far end of the world, to you!', 'For you, a special price.', 'Touch it. Go on.'], watch: ['Do that again!', 'How did they do that?', 'I have never seen anything like it.', 'Shh, listen.'], locust: ['The sky is moving!', 'Not the wheat! NOT THE WHEAT!', 'Beat them off! Use anything!'], herd: ['So many of them. The whole hill is moving.', 'My father told me about this.', 'Get the bows!', 'You can feel it in your feet.'], beast: ['It is out there. I heard it.', 'Keep the children inside!', 'It has a taste for us now.'],
 };
 // work that can wait when something bigger comes along
-export const LIGHT = new Set(['visit', 'fun', 'field', 'homework', 'pave', 'pick']);
+export const LIGHT = new Set(['visit', 'fun', 'homework', 'pave']);
 // weight, seconds before it can happen again, and whether it is a disaster
 const ODDS = { tremor: [1, 260, 1], quake: [.35, 900, 1], star: [1, 420], shower: [.8, 420], eclipse: [.5, 900], aurora: [.9, 420], volcano: [.4, 700, 1], slide: [.8, 240, 1], migrate: [1.3, 260], locust: [.8, 420, 1], rogue: [.8, 480, 1], pack: [.8, 300, 1], gang: [1.2, 260, 1], lost: [1.2, 220], whale: [.7, 420], gold: [.8, 480], relic: [.8, 360], spring: [.5, 900], castaway: [.7, 420], prophet: [.7, 420], circus: [1, 300], caravan: [1.1, 260], harvest: [.8, 420], blaze: [.8, 300, 1] };
 export function happenings(Sim, Society, DO) {

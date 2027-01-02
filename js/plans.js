@@ -15,7 +15,7 @@ const NEXT = {
   fish: () => ['Carry the catch home', 'If they bite'],
   fell: (p, q) => q.s === 'go' ? ['Trim the tree and carry the logs home', ''] : ['Carry the logs to the town', ''],
   quarry: () => ['Haul the stone back to town', ''], mine: () => ['Bring the ore up and home', ''], lode: (p, q) => q.s === 'back' ? ['Unload it at the storehouse', ''] : ['Bring a full load home', ''],
-  plant: () => ['Plant the next sapling', ''], wall9: (p, q, S) => { const c = S.civ(p.civ), v = c ? c.walls[c.wallJob?.[0] / 1000 | 0] || 0 : 0; return [q.s === 'load' ? 'Carry it to the wall and build' : 'Set the next stretch of the wall', `${Math.round(v * 100)}% of the ring stands`]; }, pave: () => ['Lay the next stretch of road', ''], dig: () => ['Dig on until the ground is right', ''],
+  plant: () => ['Plant the next sapling', ''], wall9: (p, q, S) => { const c = S.civ(p.civ), v = c ? c.walls[c.wallJob?.[0] / 1000 | 0] || 0 : 0; return [q.s === 'load' ? 'Carry it to the wall and build' : 'Set the next stretch of the wall', `${Math.round(v * 100)}% of the ring stands`]; }, pave63: () => ['Lay the next stretch of road', ''], pave: () => ['Lay the next stretch of road', ''], dig: () => ['Dig on until the ground is right', ''],
   field: (p, q) => q.m === 'till' ? ['Sow the field', 'Once the soil is turned'] : q.m === 'reap' ? ['Carry the harvest to the store', ''] : 0,
   pick: () => ['Carry the fruit home', ''], bakes: () => ['Put the bread on the table', ''], kitchen: () => ['Serve the food', ''], brew: () => ['Let it stand, then taste it', ''],
   forge: (p, q) => q.s === 'store' ? 0 : ['Put the finished piece on the rack', ''], make9: () => ['Finish the piece and use or sell it', ''],

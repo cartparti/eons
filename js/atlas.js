@@ -1,3 +1,4 @@
+import { WARD } from './wards.js';
 // The world seen from high up: who holds which land, who is friend or foe, rich or strong or devout,
 // a name over every town, and a tab over every group on the move.
 import { flagSvg } from './heraldry.js';
@@ -17,6 +18,7 @@ export const LAYERS = [
 const GODS = ['#e6b84c', '#9a7bea', '#4fb7c9', '#e5736d', '#79c065', '#e58bc0', '#5b8def', '#d99055', '#a3b84a', '#c9c4b8', '#57c29b', '#b0624f'], ERA = ['#6b5a4a', '#94703f', '#b98a3a', '#8aa04a', '#4aa07a', '#4391c4', '#6f7fe0', '#c07be0'];
 const TIE = { war: ['#ff4b38', 'At war'], ally: ['#63d471', 'Allies'], warm: ['#58b6ff', 'Friends'], cold: ['#ffa23a', 'Tense'], know: ['#d8d8d2', 'At peace'], gold: ['#ffd23c', 'Trade'] };
 const ICON = {
+  ward: '<path d="M2 17V9l4-3.500L10 9v8zM11 17V6l3.500-3L18 6v11z"/>',
   bird: '<path d="M1 7c4-3 7-2 9 2 2-4 5-5 9-2-3 .5-5 2-6 5l-3 4-3-4c-1-3-3-4.500-6-5z"/>', letter: '<path d="M1.500 4h17l-8.500 7zM1.500 6.500L10 13.500l8.500-7V16h-17z"/>',
   star: '<path d="M10 1.500l2.600 5.600 6.100.700-4.500 4.200 1.200 6L10 15l-5.400 3 1.200-6L1.300 7.800l6.100-.700z"/>', crown: '<path d="M1.500 5l4.500 4L10 2.500 14 9l4.500-4-2 9h-13zM3.500 15.500h13v2h-13z"/>',
   ruin: '<path d="M2 17h16v1.500H2zM4 16V6h3v10zM9 16v-6h3v6zM14 16V3l3 2v11zM3 4.500h5V6H3z"/>', good: '<path d="M10 2l7 4v8l-7 4-7-4V6zm0 2.300L5.500 6.900 10 9.400l4.500-2.500z"/>',
@@ -87,6 +89,7 @@ export class Atlas {
   // everything that wants a tab right now
   gather() {
     const x = this.x, s = x.sim, L = [], far = x.view.look.d, P = p => [p.rx ?? p.x, p.rz ?? p.z], add = (id, pr, at, civ, icon, label, go, cls = '') => { L.push({ id, pr, at, color: civ?.color || '#fff', icon, label, go, cls }); }, W = s.war, see = (p, d) => () => { const [a, b] = P(p); x.view.goto(a, b, d); x.view.follow = p; x.showPerson(p); };
+    if (x.prefs.tabs && far > 15 && far < 60) for (const c of s.civs) if (!c.gone && !c.trek && Math.abs(c.x - x.view.look.x) + Math.abs(c.z - x.view.look.z) < 70) for (const d of s.districts63(c)) if (d.key !== 'heart') add('d' + c.id + d.key, 1, () => [d.x, d.z], { color: WARD[d.k][1] }, 'ward', d.n, () => x.showWard(c, d.key), 'ward63');
     for (const a of W.armies) { const c = s.civ(a.civ); if (!c || a.aim === 'defend' && a.state === 'fight') continue; const cap = s.byId.get(a.cap), n = a.n0 || a.men.length; add('a' + a.id, 8, () => cap && cap.army === a.id && !cap.down ? P(cap) : [a.x, a.z], c, 'army', `${PHASE(a) || ARMY[a.state] || 'Army'}, ${W.men(a).length}`, () => { x.view.follow = null; x.view.goto(a.x, a.z, 20); x.showArmy(a); }, 'war'); }
     // the people you follow, wherever they are, and near enough also the one who leads each town
     for (const f of s.favs || []) { const p = s.byId.get(f.id); if (p && !p.held9 && p.id !== s.me) add('f' + p.id, 20, () => P(p), { color: '#ffd23f' }, 'star', p.name.split(' ')[0], see(p, 8), 'fav'); }

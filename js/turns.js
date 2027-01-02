@@ -6,7 +6,7 @@ import { is } from './lives.js';
 import { EVENTS } from './society.js';
 EVENTS.turn8 = ['Town meeting', ['listen', 'talk', 'folded', 'point', 'listen', 'rage', 'talk']];
 const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, pickOf = (l, r) => l[r() * l.length | 0];
-const SOFT = new Set(['social', 'chatter', 'habit9', 'fun', 'gawk', 'play8', 'visitplace', 'homework', 'errand', 'drill', 'pave', 'field', 'fell', 'watch', 'epo8', 'wall9', 'construct', 'lode', 'mine', 'quarry', 'fish', 'home']);
+const SOFT = new Set(['social', 'chatter', 'habit9', 'fun', 'gawk', 'play8', 'visitplace', 'homework', 'errand', 'drill', 'pave', 'fell', 'watch', 'epo8', 'wall9', 'lode', 'mine', 'quarry', 'home']);
 export function turnings(Sim, Society) {
   const S0 = Sim.prototype, P = Society.prototype, old = { town: P.town };
   Object.assign(S0, {
