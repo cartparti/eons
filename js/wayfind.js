@@ -40,6 +40,7 @@ export function wayfind(Hero) {
     stop9(t) { if (!this.trip) return; this.trip = null; const s = this.X.sim; if (s.inp) s.inp = { x: 0, z: 0 }; if (this.quick9) { this.quick9 = 0; this.X.setSpeed(1); } if (this.X.view.aim?.trip) this.X.view.aim = null; this.tripUi(); if (t) this.tip(t); },
     // called with every picture, after the stick was read. moved: the player steers
     trip9(dt, moved) {
+      { const A = this.X.sim.ask61; if (A?.go && !this.X.open) { const g = A.go; A.go = null; this.go9(g[0], g[1], g[2], { r: .5 }); } }
       const T = this.trip, p = this.p, { X } = this, s = X.sim, w = s.world, v = X.view; if (!T) return; if (moved) return this.stop9(); if (s.fight || this.D6 || p.down || p.deep || p.sea || p.hid || X.open === 'talk') return this.stop9();
       const q = T.id && s.byId.get(T.id); if (T.id && !q) return this.stop9(`${T.name} is no longer there.`); if (q && hyp(q.x - T.x, q.z - T.z) > 2 && !q.deep && s.t > T.chk) { T.chk = s.t + 2; const L = route49(w, p.x, p.z, q.x, q.z); if (L) { T.L = L; T.x = q.x; T.z = q.z; T.best = 1e9; } }
       if (p.hp < T.hp - .025) return this.stop9('You are being hurt! You stop to see what is going on.'); T.hp = Math.max(T.hp - dt * .002, p.hp);

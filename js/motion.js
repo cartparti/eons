@@ -2,7 +2,7 @@
 // column a moment in a movement. The graphics chip looks poses up there, so hundreds of people can fight at once.
 // Walking, running and standing are motion capture; the rest is keyframed with limbs solved to reach their marks.
 import { BUILD_GLSL } from './form.js';
-import { moves } from './moves.js';
+import { moves } from './moves.js'; import { gestureKeys } from './gesturekeys.js';
 import * as THREE from '../vendor/three.module.min.js';
 import MOCAP from './mocap.js';
 const Qt = THREE.Quaternion, V3 = THREE.Vector3, E3 = THREE.Euler, FPS = 24, D = Math.PI / 180;
@@ -132,7 +132,7 @@ const CYCLES = { idle: ['idle'], stand: ['idle', { R: [-11.5, 25, 6], L: [9, 24,
   walkready: ['walk', { R: [-13, 28, 6], L: [6, 29, 13], w: [26, 0, -6], s: [0, 12, 0], ch: 8 }], walkfists: ['walk', { R: [-6, 35, 9], L: [5, 35, 12], ch: 8 }], walkblock: ['walk', { R: [-13, 30, 2], L: [2, 32, 14], w: [40, 0, 0], s: [-8, 0, 0], ch: 14 }], walkaim: ['walk', { R: [-5, 32, 8], L: [0, 33.5, 17], w: [90, 4, 0], s: [0, 0, 0], ch: 6 }], walkbow: ['walk', { R: [-5, 34, 6], L: [2, 34, 19], s: [0, 0, 0] }], crouchgo: ['walk', { R: [-10, 27, 8], L: [7, 28, 12], w: [40, 0, -10], s: [0, 10, 0], ch: 26, low: 6.5 }],
   runGun: ['run', { R: [-8, 25, 7], L: [4, 30, 13], w: [44, 40, 0], s: [0, 0, 0], ch: 14 }], carry: ['walk', { R: [-5, 25, 11], L: [5, 25, 11] }], haul: ['walk', { R: [-4, 34, 3], L: [5, 36, 4], ch: 16 }], push: ['walk', { R: [-6, 28, 16], L: [6, 28, 16], ch: 24 }], panic: ['run', { R: [-9, 42, 9], L: [9, 40, 6], ch: 8 }], stagger: ['walk', { R: [-15, 25, 5], L: [15, 28, 3], ch: 14 }], limp: ['walk', { R: [-3, 24, 8], w: [0, 0, 0], ch: 14, limp: 1 }] };
 
-const MORE = moves(K, { G, KNEEL, BACKED, PRONE, SIDE, DIG }); Object.assign(KEYS, MORE.keys); Object.assign(CYCLES, MORE.cycles);
+const MORE = moves(K, { G, KNEEL, BACKED, PRONE, SIDE, DIG }); Object.assign(KEYS, MORE.keys); Object.assign(CYCLES, MORE.cycles); { const g = gestureKeys(K, { G, KNEEL }); Object.assign(KEYS, g.keys); Object.assign(CYCLES, g.cycles); }
 // ---- solving
 const q0 = new Qt(), v0 = new V3(), eul = (d, o = 'YXZ') => new Qt().setFromEuler(new E3(d[0] * D, d[1] * D, d[2] * D, o)), DOWN = new V3(0, -1, 0);
 function limb(from, to, l1, l2, pole) { // two bones that reach from a joint to a mark, bending toward the pole
@@ -162,16 +162,18 @@ function captured(name, busy, f) { // motion capture frame to joints
 const lowest = ([rot, pos]) => Math.min(...[9, 12].flatMap(b => [[0, -.034, .05], [0, -.034, -.03]].map(p => new V3(...p).applyQuaternion(rot[b]).add(pos[b]).y)));
 
 export const CLIPS = {}; let texture = null;
+export const ROW = 4096, fits = (W, n) => W % ROW + n > ROW ? (Math.floor(W / ROW) + 1) * ROW : W; // phones cap how wide a texture may be, so the columns wrap onto further bands
 export const SLOTS = 200; // columns kept free for people falling under their own weight
 export function poses() {
   if (texture) return texture; let W = 0; const jobs = [];
-  for (const n in KEYS) { const [dur, loop] = KEYS[n], f = Math.round(dur * (dur > 4 ? 7 : dur > 2.2 ? 10 : dur > 1.5 ? 15 : FPS)) + 1; CLIPS[n] = { i: W, n: f, dur, loop: !!loop }; jobs.push([n, KEYS[n].slice(2), null]); W += f + 1; }
-  for (const n in CYCLES) { const C = MOCAP.clips[CYCLES[n][0]], f = C.n + 1; CLIPS[n] = { i: W, n: f, dur: C.period, loop: true, stride: C.stride ? C.stride * (LEG1 + LEG2) : 0 }; jobs.push([n, null, CYCLES[n]]); W += f + 1; }
-  CLIPS.free = W; W += SLOTS; const out = new Uint16Array(W * NB * 3 * 4); for (const [n, keys, cyc] of jobs) { const c = CLIPS[n]; if (keys) { for (let f = 0; f <= c.n; f++) { const t = Math.min(f, c.n - 1) / (c.n - 1) * c.dur; put(out, c.i + f, W, ...solve(between(keys, c.loop ? t % c.dur : t, c.dur, c.loop))); } } else { const L = []; for (let f = 0; f < c.n; f++) L.push(captured(cyc[0], cyc[1], f % (c.n - 1))); const low = Math.min(...L.map(lowest)); for (let f = 0; f <= c.n; f++) { const p = L[Math.min(f, c.n - 1)]; if (!p.done) { p.done = 1; for (const v of new Set(p[1])) v.y -= low; } put(out, c.i + f, W, ...p); } } }
-  texture = new THREE.DataTexture(out, W, NB * 3, THREE.RGBAFormat, THREE.HalfFloatType); texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true; CLIPS.width = W; return texture;
+  for (const n in KEYS) { const [dur, loop] = KEYS[n], f = Math.round(dur * (dur > 4 ? 7 : dur > 2.2 ? 10 : dur > 1.5 ? 15 : FPS)) + 1; W = fits(W, f + 1); CLIPS[n] = { i: W, n: f, dur, loop: !!loop }; jobs.push([n, KEYS[n].slice(2), null]); W += f + 1; }
+  for (const n in CYCLES) { const C = MOCAP.clips[CYCLES[n][0]], f = C.n + 1; W = fits(W, f + 1); CLIPS[n] = { i: W, n: f, dur: C.period, loop: true, stride: C.stride ? C.stride * (LEG1 + LEG2) : 0 }; jobs.push([n, null, CYCLES[n]]); W += f + 1; }
+  W = fits(W, SLOTS); CLIPS.free = W; W += SLOTS; const out = new Uint16Array(W * NB * 3 * 4); for (const [n, keys, cyc] of jobs) { const c = CLIPS[n]; if (keys) { for (let f = 0; f <= c.n; f++) { const t = Math.min(f, c.n - 1) / (c.n - 1) * c.dur; put(out, c.i + f, W, ...solve(between(keys, c.loop ? t % c.dur : t, c.dur, c.loop))); } } else { const L = []; for (let f = 0; f < c.n; f++) L.push(captured(cyc[0], cyc[1], f % (c.n - 1))); const low = Math.min(...L.map(lowest)); for (let f = 0; f <= c.n; f++) { const p = L[Math.min(f, c.n - 1)]; if (!p.done) { p.done = 1; for (const v of new Set(p[1])) v.y -= low; } put(out, c.i + f, W, ...p); } } }
+  const bands = Math.ceil(W / ROW), H = NB * 3, laid = new Uint16Array(ROW * H * bands * 4); for (let b = 0; b < bands; b++) for (let y = 0; y < H; y++) laid.set(out.subarray((y * W + b * ROW) * 4, (y * W + Math.min(W, (b + 1) * ROW)) * 4), (b * H + y) * ROW * 4);
+  texture = new THREE.DataTexture(laid, ROW, H * bands, THREE.RGBAFormat, THREE.HalfFloatType); texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true; CLIPS.width = W; texture.flat = out; return texture;
 }
 // where the eyes are in a given column, in the body's own space
-export function eyes(col) { const o = texture.image.data, W = CLIPS.width, h = THREE.DataUtils.fromHalfFloat, c = Math.round(col), p = [0, .412, .05, 1], q = [0, 0, 1, 0]; return [p, q].map(v => [0, 1, 2].map(r => { const i = ((2 * 3 + r) * W + c) * 4; return h(o[i]) * v[0] + h(o[i + 1]) * v[1] + h(o[i + 2]) * v[2] + h(o[i + 3]) * v[3]; })); }
+export function eyes(col) { const o = texture.flat, W = CLIPS.width, h = THREE.DataUtils.fromHalfFloat, c = Math.round(col), p = [0, .412, .05, 1], q = [0, 0, 1, 0]; return [p, q].map(v => [0, 1, 2].map(r => { const i = ((2 * 3 + r) * W + c) * 4; return h(o[i]) * v[0] + h(o[i + 1]) * v[1] + h(o[i + 2]) * v[2] + h(o[i + 3]) * v[3]; })); }
 // the column for a moment of a clip
 export const column = (name, t) => { const c = CLIPS[name]; let u = t / c.dur; u = c.loop ? u - Math.floor(u) : Math.max(0, Math.min(1, u)); return c.i + u * (c.n - 1); };
 
@@ -195,7 +197,9 @@ export function boned(g0, how = 'body') { // how: 'body', 'head' (all moves with
   g.setAttribute('aBone', new THREE.BufferAttribute(bone, 3)); return g;
 }
 // aPose: column now, column before, how much of the one before, and missing limbs (1 right arm, 2 left arm, 4 right leg, 8 left leg, 16 head)
-const HEAD = 'attribute vec3 aBone;attribute vec4 aPose;uniform sampler2D uPose;vec4 pR(float b,float r,float f){return texture2D(uPose,vec2((f+.5)/float(textureSize(uPose,0).x),(b*3.+r+.5)/45.));}mat4 pM(float b,float f){return transpose(mat4(pR(b,0.,f),pR(b,1.,f),pR(b,2.,f),vec4(0.,0.,0.,1.)));}bool pL(float b){float m=0.;if(b==13.&&mod(floor(aPose.w/32.),2.)>.5)return true;if(b==4.||b==13.)m=1.;else if(b==6.||b==14.)m=2.;else if(b==8.||b==9.)m=4.;else if(b==11.||b==12.)m=8.;else if(b==2.)m=16.;return m>0.&&mod(floor(aPose.w/m),2.)>.5;}';
+const HEAD = 'attribute vec3 aBone;attribute vec4 aPose;uniform sampler2D uPose;vec4 pR(float b,float r,float f){float w=floor(f/4096.);return texture2D(uPose,vec2((f-w*4096.+.5)/4096.,(w*45.+b*3.+r+.5)/float(textureSize(uPose,0).y)));}mat4 pM(float b,float f){return transpose(mat4(pR(b,0.,f),pR(b,1.,f),pR(b,2.,f),vec4(0.,0.,0.,1.)));}bool pL(float b){float m=0.;if(b==13.&&mod(floor(aPose.w/32.),2.)>.5)return true;if(b==4.||b==13.)m=1.;else if(b==6.||b==14.)m=2.;else if(b==8.||b==9.)m=4.;else if(b==11.||b==12.)m=8.;else if(b==2.)m=16.;return m>0.&&mod(floor(aPose.w/m),2.)>.5;}';
 const SKIN = 'mat4 sk=pM(aBone.x,aPose.x);if(aBone.z>0.)sk=sk*(1.-aBone.z)+pM(aBone.y,aPose.x)*aBone.z;if(aPose.z>.01){mat4 s2=pM(aBone.x,aPose.y);if(aBone.z>0.)s2=s2*(1.-aBone.z)+pM(aBone.y,aPose.y)*aBone.z;sk=sk*(1.-aPose.z)+s2*aPose.z;}vec3 rp=position;bool cutL=aPose.w>.5&&pL(aBone.z>.5?aBone.y:aBone.x);if(cutL){float b=aBone.z>.5?aBone.y:aBone.x;vec3 j=b==4.||b==13.?vec3(-.1,.25,0.):b==6.||b==14.?vec3(.1,.25,0.):b<10.&&b>7.?vec3(-.036,.105,0.):b>10.?vec3(.036,.105,0.):vec3(0.,.331,0.);float ub=b==4.||b==13.?3.:b==6.||b==14.?5.:b<10.&&b>7.?7.:b>10.?10.:1.;sk=pM(ub,aPose.x);rp=j+(position-j)*vec3(.55,0.,.55)*step(length(position.xz-j.xz),.06);}' + BUILD_GLSL;
-export function skinned(s, depth) { s.uniforms.uPose = { value: poses() }; let v = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD); if (depth) v = v.replace('#include <begin_vertex>', SKIN + 'vec3 transformed=(sk*vec4(rp,1.)).xyz;'); else v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + SKIN + 'objectNormal=normalize(mat3(sk)*objectNormal);if(cutL)vColor.rgb=vec3(.3,.008,.014);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=(sk*vec4(rp,1.)).xyz;'); s.vertexShader = v; }
+// on a slope the legs follow the ground and everything above the hips stays straight
+const PLANT = '\n#ifdef USE_INSTANCING\nif(instanceMatrix[1].y>.01)transformed.y-=smoothstep(.05,.24,transformed.y)*.92*(instanceMatrix[0].y*transformed.x+instanceMatrix[2].y*transformed.z)/instanceMatrix[1].y;\n#endif\n';
+export function skinned(s, depth) { s.uniforms.uPose = { value: poses() }; let v = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD); if (depth) v = v.replace('#include <begin_vertex>', SKIN + 'vec3 transformed=(sk*vec4(rp,1.)).xyz;' + PLANT); else v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + SKIN + 'objectNormal=normalize(mat3(sk)*objectNormal);if(cutL)vColor.rgb=vec3(.3,.008,.014);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=(sk*vec4(rp,1.)).xyz;' + PLANT); s.vertexShader = v; }
 let shade = null; export const shadowMaterial = () => { if (!shade) { shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); shade.onBeforeCompile = s => skinned(s, true); } return shade; };

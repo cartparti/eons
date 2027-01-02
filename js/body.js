@@ -40,7 +40,7 @@ export function bodies(Sim, Society) {
       const x = p.x, z = p.z, w = this.world, k0 = w.tile(x, z); live.call(this, p, dt); if (p.dead || p.sea || p.cart || p.up || p.ghost || p.climb || p.tank) { p.wet = 0; return; }
       const k = w.tile(p.x, p.z), far = Math.abs(p.x - x) + Math.abs(p.z - z); if (far > 1.5) { p.in = 0; return; } if (far > 1e-4 || p.in) this.solid(p, x, z, dt);
       // water: wade in, swim where it is too deep to stand, leap what is narrow enough
-      const d = w.deck.has(k) || w.road[k] && w.wd[k] < .3 ? 0 : w.wd[k]; p.wet = d > .24 && !p.mount && !p.ride ? 1 : 0; if (k !== k0 && far > 1e-4 && !p.ride && !p.mount && !(p.hopT > this.t) && !p.down && !p.haul && p.age > 4 && p.age < 60) { if (d > .06 && d < .24 && w.wd[k0] < .06) this.hop(p, .13); else if (p.job === 'child' && this.rand() < .05) this.hop(p, .09); else if (p.run && this.rand() < .03) this.hop(p, .1); }
+      const d = w.depth61(p.x, p.z), tall = p.age < 14 ? .5 + p.age * .035 : 1; p.wet = d > (p.wet ? .25 : .3) * tall && !p.mount && !p.ride ? 1 : 0; if (k !== k0 && far > 1e-4 && !p.ride && !p.mount && !(p.hopT > this.t) && !p.down && !p.haul && p.age > 4 && p.age < 60) { if (d > .06 && d < .24 && w.wd[k0] < .06) this.hop(p, .13); else if (p.job === 'child' && this.rand() < .05) this.hop(p, .09); else if (p.run && this.rand() < .03) this.hop(p, .1); }
     },
     hop(p, h = .12, k = 'jump') { if (p.hopT > this.t) return; p.hop0 = this.t; p.hopT = this.t + .55; p.hopH = h; p.act = { k, t: this.t - .12 }; },
   });

@@ -1,7 +1,7 @@
 // A sense of place. Landmarks are as large as such things really are, and each looks for the kind of spot it belongs in:
 // lights on the headland, giants at the harbour mouth, tombs on open ground, statues where people gather and roads meet.
 import { N, YEAR } from './config.js';
-import { box, boxOf, SIZE } from './ground.js';
+import { box, boxOf, SIZE, inside, hit } from './ground.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), r2 = v => Math.round(v * 100) / 100;
 // where each great work belongs
 export const ADDRESS = { colossus: 'shore', liberty: 'shore', circle: 'wild', idol: 'hill', ziggurat: 'wild', pyramid: 'wild', pagoda: 'hill', needle: 'hill', arena: 'edge', stadium: 'edge', arch: 'gate', cathedral: 'heart', library: 'heart', domes: 'heart', clock: 'heart', opera: 'heart', glass: 'park', spire: 'heart' };
@@ -13,6 +13,10 @@ export function siting(Sim, Society, War) {
   const S0 = Sim.prototype, old = { site: S0.site, load: Sim.load, tiles: S0.tiles, place: S0.place };
   // a large building fills every tile it stands on
   S0.tiles = function (b) { if (!(b.sz > 1.15)) return old.tiles.call(this, b); const q = boxOf(b), r = Math.ceil(q.w + q.d), o = [b.j * N + b.i]; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const x = b.i + i, z = b.j + j; if (!i && !j || x < 1 || z < 1 || x > N - 2 || z > N - 2) continue; const u = x + .5 - q.x, v = z + .5 - q.z; if (Math.abs(u * q.c - v * q.s) < q.w && Math.abs(u * q.s + v * q.c) < q.d) o.push(z * N + x); } return o; };
+  // worlds from before: public buildings grow to their true size wherever there is room around them
+  const sec61 = S0.second; S0.second = function () {
+    sec61.call(this); const s = this; if (s.v61) return; s.v61 = 1; if (s.t < 30 && !s.old61) return; for (const b of s.builds) { const z = SIZE[b.kind]; if (!z || z > 1.45 || b.kind.startsWith('w:') || b.kind === 'arena' || !(z > (b.sz || 1)) || b.burnt) continue; const was = b.sz; for (const t of [z, (z + (was || 1)) / 2]) { const q = boxOf({ kind: b.kind, x: b.x, z: b.z, face: b.face, sz: t }, .12), r = q.w + q.d + 2.2; if (s.builds.some(o => o !== b && o.kind !== 'center' && Math.abs(o.x - b.x) < r && Math.abs(o.z - b.z) < r && hit(q, boxOf(o))) || s.roads.some(e => e.pts.some(p => Math.abs(p[0] - b.x) < r && Math.abs(p[1] - b.z) < r && inside(q, p[0], p[1], .1)))) continue; const c = s.civ(b.civ), P = c && !c.gone && s.plan(c); if (P && (P.street.some(p => inside(q, c.x + p[0], c.z + p[1], .02)) && !P.street.some(p => inside(boxOf(b), c.x + p[0], c.z + p[1], .02)) || P.walls.some((g, n) => c.walls?.[n] > 0 && g.some(p => inside(q, c.x + p.x, c.z + p.z, .2))))) continue; b.sz = Math.round(t * 100) / 100; for (const k of s.tiles(b)) if (!s.world.at[k]) s.world.at[k] = b; s.buildV++; break; } } s.walls0 = null;
+  };
   S0.place = function (c, kind, ...r) { this.sizing = SIZE[kind]; try { return old.place.call(this, c, kind, ...r); } finally { this.sizing = 0; } };
   Object.assign(S0, {
     // how much open sea or lake can be seen close by, and how far the water is
@@ -55,9 +59,9 @@ export function siting(Sim, Society, War) {
   War.prototype.statue = function (c, name, why) { const S = this.sim; c.statues = c.statues || []; if (c.statues.length > 7 || c.statues.some(s => s[2] === name)) return; const s = S.raise1(c, name, why, /^The Lost/.test(name) ? 5 : 2, 2); if (s) S.note(`${c.name} will carve a statue of ${name}, ${why}.`, c, s[0], s[1], 'peace'); };
   // worlds from before: lights and statues that stood in odd places are set up again where they belong
   Sim.load = function (d) {
-    const s = old.load.call(this, d); if (d.sited) return s; for (const b of [...s.builds]) if (b.kind === 'lighthouse' && !b.sz) { const k = s.fx.length; s.raze(b, 'clear'); s.fx.length = k; } for (const c of s.civs) if (!c.gone && c.statues?.length) { const L = c.statues; c.statues = []; for (const q of L) { const n = s.raise1(c, q[2], q[3], /^The Lost/.test(q[2]) ? 5 : q[6] || 2, q[6] || 2); if (n) { n[4] = q[4]; n[5] = q[5] ?? 1; } } } return s;
+    const s = old.load.call(this, d); s.v61 = d.v61 || 0; s.old61 = 1; if (d.sited) return s; for (const b of [...s.builds]) if (b.kind === 'lighthouse' && !b.sz) { const k = s.fx.length; s.raze(b, 'clear'); s.fx.length = k; } for (const c of s.civs) if (!c.gone && c.statues?.length) { const L = c.statues; c.statues = []; for (const q of L) { const n = s.raise1(c, q[2], q[3], /^The Lost/.test(q[2]) ? 5 : q[6] || 2, q[6] || 2); if (n) { n[4] = q[4]; n[5] = q[5] ?? 1; } } } return s;
   };
-  const save = S0.save; S0.save = function () { const d = save.call(this); d.sited = 1; return d; };
+  const save = S0.save; S0.save = function () { const d = save.call(this); d.sited = 1; d.v61 = this.v61 || 0; return d; };
 }
 // ------------------------------------------------ quarters: what stands beside what inside a town
 const QUARTER = {}; for (const [q, l] of Object.entries({ heart: 'shrine bank store tavern show court library museum mail restaurant bakery cookhouse tailor inn barber dice press apothecary', work: 'smith armory works butcher brewery granary smokehouse dairy cannery firehouse jail potter stable', calm: 'school lab clinic healer bath gym orphans radio', green: 'park playground greenhouse zoo', well: 'waterworks' })) for (const k of l.split(' ')) QUARTER[k] = q;

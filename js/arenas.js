@@ -9,9 +9,9 @@ export function arenas(View) {
     // a thing turned every way
     tipAt9(m, n, x, y, z, pitch, yaw, s) { this.EU.set(pitch, yaw, 0, 'YXZ'); this.MQ.setFromEuler(this.EU); m.setMatrixAt(n, this.MM.compose(this.V1.set(x, y, z), this.MQ, this.V2.set(s, s, s))); },
     playground9(T, near9) {
-      const s = this.sim, L = s.games9, w = s.world, l = this.look; if (!this.AG) { if (!L?.length && !s.people.some(p => p.me.ath9)) return; this.arenaInit(); } const A = this.AG, n = { bar: 0, disc: 0, spear: 0, mark: 0 }, R = Math.random;
+      const s = this.sim, L = s.games9, w = s.world, l = this.look; if (!this.AG) { if (!L?.length && !s.people.some(p => p.me.ath9) && !this.bar61) return; this.arenaInit(); } const A = this.AG, n = { bar: 0, disc: 0, spear: 0, mark: 0 }, R = Math.random;
       const bar = (x, z, t, a, y0) => { if (n.bar < 12) this.tipAt9(A.bar, n.bar++, x + Math.sin(a) * .1 * near9, y0 + barAt(t) * near9, z + Math.cos(a) * .1 * near9, 0, a, near9); };
-      if (l.d < 60) { for (const p of s.people) if ((p.plot?.k === 'ath9' && p.plot.sp === 'lift' && p.plot.at || p.plot?.do?.sp === 'lift' && p.plot.do.on) && Math.abs(p.x - l.x) < 40 && Math.abs(p.z - l.z) < 40) bar(p.rx, p.rz, (p.plot.do || p.plot).bar ? s.t - (p.plot.do || p.plot).bar : 9, p.rd ?? p.dir ?? 0, w.y(p.rx, p.rz)); }
+      if (l.d < 60) { for (const p of s.people) if ((p.plot?.k === 'ath9' && p.plot.sp === 'lift' && p.plot.at || p.plot?.do?.sp === 'lift' && p.plot.do.on || p.plot?.do61?.k === 'lift' && p.plot.do61.at) && Math.abs(p.x - l.x) < 40 && Math.abs(p.z - l.z) < 40) bar(p.rx, p.rz, (p.plot.do61 || p.plot.do || p.plot).bar ? s.t - (p.plot.do61 || p.plot.do || p.plot).bar : 9, p.rd ?? p.dir ?? 0, w.y(p.rx, p.rz)); }
       for (const g of L || []) {
         if (g.st === 'call' || !near(g, l, l.d * 1.5 + 30)) continue; const y0 = w.y(g.x, g.z), K = g.sz;
         if (g.st !== 'gather' && l.d < 90) { const [x, z] = spotIn(g, 2.45, -1.7), y = y0 + .92 * K; if (R() < .8) this.spark(x + (R() - .5) * .12, y, z + (R() - .5) * .12, { color: ['#ffcf5a', '#ff8a2e', '#ff5a1c'][R() * 3 | 0], vy: .6 + R() * .5, life: .4 + R() * .4, size: .6 + R() * .5 }); if (R() < .1) this.spark(x, y + .5, z, { color: '#5a5450', vy: .6, vx: R() * .2, life: 2, size: 1.3 }); }

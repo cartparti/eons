@@ -1,0 +1,112 @@
+// Weight you can see. Bodies lean into what they do and spring back, the living fall like the dead but get up again, cloth and grass give way to the wind,
+// feet and wheels leave marks, water answers with rings, and wagons rock on their axles.
+import * as THREE from '../vendor/three.module.min.js';
+import { U } from './shade.js';
+import { N, BIOMES } from './config.js';
+import { CLIPS, column, skinned } from './motion.js';
+import { merge, smoothBall, cone, box } from './shapes.js';
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TQ = new THREE.Quaternion(), PQ = new THREE.Quaternion(), LQ = new THREE.Quaternion(), M2 = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), E = new THREE.Euler();
+const BLOW = { storm: 1, hurricane: 1.9, blizzard: 1.4, sand: 1.3, monsoon: .8, hail: .6, rain: .35, snow: .2, fog: -.3, heat: -.25 }, HITS = new Set(['hit', 'gut', 'slapped', 'parry', 'block', 'shove']), SOFT = new Set(['beach', 'desert', 'marsh', 'ash', 'mesa', 'snow', 'tundra']), FLOW = new Set(['cape', 'a_cloak', 'r_mantle', 'hood61']), PRINTS = 460, RINGS = 130;
+export const flowing = (smooth) => smooth({ roughness: .8 }, 'thing', s => { skinned(s); /* cloth that hangs from the shoulders */ s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFlow;').replace('#include <project_vertex>', '{float d=clamp((.32-position.y)/.26,0.,1.3);d*=d;float v=length(aFlow.xy);transformed.xz+=aFlow.xy*d;transformed.y+=v*v*.9*d;transformed.x+=sin(uT*7.+position.y*22.+aFlow.z)*d*(.004+v*.06);}\n#include <project_vertex>'); });
+// a flat mark that grows old by itself: nothing has to be moved once it lies there
+const aged = (color, opacity, how) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBorn;uniform float uT;varying float vOld;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvOld=clamp((uT-aBorn.x)/aBorn.y,0.,1.);${how}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOld;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a*=1.-vOld;if(vOld>=1.)discard;'); }; m.customProgramCacheKey = () => 'aged' + how; return m; };
+const flat = (w, l, n = 9) => { const g = new THREE.CircleGeometry(1, n); g.rotateX(-Math.PI / 2); g.scale(w, 1, l); return g; };
+export function momentum(View) {
+  const V0 = View.prototype, old = { don: V0.don, effect: V0.effect, rides: V0.rides };
+  Object.assign(V0, {
+    // ------------------------------------------------ wind
+    breeze61(dt) {
+      const s = this.sim, l = this.look, c = s.weather.at(l.x, l.z), w = s.weather.wind, want = Math.max(.08, .42 + Math.sin(this.time * .11) * .2 + Math.sin(this.time * .037 + 2) * .14 + (c ? (BLOW[c.type] || 0) * (.3 + .7 * c.p) * s.weather.strength(c) : 0) + (s.twisters.some(t => hyp(t.x - l.x, t.z - l.z) < 25) ? .9 : 0));
+      this.gale = (this.gale ?? want) + (want - (this.gale ?? want)) * Math.min(1, dt * .5); this.gusT = (this.gusT || 0) + dt * (.9 + this.gale * 1.5); this.wx61 = Math.cos(w); this.wz61 = -Math.sin(w); U.uWind.value.set(this.wx61, this.wz61, this.gale, this.gusT);
+      // the grass parts for whoever walks through it
+      const A = U.uStep.value; if (l.d < 34) { let n = 0; const take = (x, z, r) => { if (n < 12 && Math.abs(x - l.x) < 16 && Math.abs(z - l.z) < 16) A[n++].set(x, z, r); }, h = this.hero; if (h?.rx !== undefined) take(h.rx, h.rz, h.mount ? .5 : .3); for (const a of s.fauna.list) { if (n > 5) break; if (a.rx !== undefined && Math.abs(a.rx - l.x) < 12 && Math.abs(a.rz - l.z) < 12) take(a.rx, a.rz, .25 + a.size * .2); } for (const p of s.people) { if (n >= 12) break; if (p.rx !== undefined && p !== h && !p.deep && !p.hid) take(p.rx, p.rz, p.mount ? .5 : .27); } for (; n < 12; n++) A[n].set(-99, -99, .01); } else if (A[0].x > -90) for (const a of A) a.set(-99, -99, .01);
+      for (const q of this.fell61 || []) if (!q.p || q.p.dl61 !== q) q.gone = 1;
+    },
+    gust61(x, z) { const g = Math.sin((x * this.wx61 + z * this.wz61) * .16 - this.gusT) + .5 * Math.sin(x * .09 - z * .13 + this.gusT * .37); return this.gale * (.35 + .65 * sm((g + .6) / 1.6)); },
+    // ------------------------------------------------ how a body leans: a weight on a spring, pulled by its own haste, the slope, the wind and every blow
+    lean61(p, x, z, dt, moving) {
+      if (!(x === x && z === z)) return null; const w = this.sim.world, o = p.sp61 && p.sp61.a === p.sp61.a ? p.sp61 : (p.sp61 = { x, z, a: 0, b: 0, va: 0, vb: 0, sx: 0, sz: 0, vx: 0, vz: 0 }); if (dt <= 0) { /* time stands still */ } else {
+        let vx = (x - o.x) / dt, vz = (z - o.z) / dt; if (Math.abs(vx) + Math.abs(vz) > 9) vx = vz = 0; o.x = x; o.z = z; o.vx += (vx - o.vx) * Math.min(1, dt * 9); o.vz += (vz - o.vz) * Math.min(1, dt * 9); o.sx += (o.vx - o.sx) * Math.min(1, dt * 3.5); o.sz += (o.vz - o.sz) * Math.min(1, dt * 3.5);
+        let a = (o.vx - o.sx) * .2, b = (o.vz - o.sz) * .2; const sp = hyp(o.vx, o.vz); if (sp > .15 && moving) { const e = .2, k = Math.min(1, sp) * .3; a += clamp((w.y(x + e, z) - w.y(x - e, z)) / (2 * e), -.9, .9) * k; b += clamp((w.y(x, z + e) - w.y(x, z - e)) / (2 * e), -.9, .9) * k; }
+        const g = this.gust61(x, z); if (g > .8 && !p.in && !p.deep) { a -= this.wx61 * (g - .8) * .16; b -= this.wz61 * (g - .8) * .16; }
+        const j = p.jolt61; if (j && j[2] !== o.jt) { o.jt = j[2]; o.va += j[0]; o.vb += j[1]; } if (p.act && p.act.t !== o.at && HITS.has(p.act.k)) { o.at = p.act.t; const f = p.act.k === 'shove' ? .9 : -(p.act.k === 'gut' ? 2.6 : 1.8), d = p.dir || 0; o.va += Math.sin(d) * f; o.vb += Math.cos(d) * f; }
+        if (p.drunk > .3) { a += Math.sin(this.time * 1.3 + p.id) * p.drunk * .12; b += Math.cos(this.time * 1.07 + p.id * 2) * p.drunk * .12; }
+        for (let h = Math.min(dt, .06); h > 0; h -= .02) { const k = Math.min(h, .02); o.va += ((clamp(a, -.3, .3) - o.a) * 95 - o.va * 10.5) * k; o.vb += ((clamp(b, -.3, .3) - o.b) * 95 - o.vb * 10.5) * k; o.a += o.va * k; o.b += o.vb * k; } const m = hyp(o.a, o.b); if (m > .42) { o.a *= .42 / m; o.b *= .42 / m; }
+      }
+      const l = hyp(o.a, o.b); if (l < .006) return null; return TQ.setFromAxisAngle(AX.set(o.b / l, 0, -o.a / l), l);
+    },
+    // a body stands upright while its feet follow the ground: the slope shears it instead of tipping it over
+    plant61(p, x, z, dt) { const w = this.sim.world, e = .13, o = p.pl61 || (p.pl61 = [0, 0, 0]), flat = w.deck.has(w.tile(x, z)) || p.fy > .03 || p.wet; let a = 0, b = 0; if (!flat) { a = (w.y(x + e, z) - w.y(x - e, z)) / (2 * e); b = (w.y(x, z + e) - w.y(x, z - e)) / (2 * e); const m = hyp(a, b); if (m > 1.25) { a *= 1.25 / m; b *= 1.25 / m; } } const k = o[2] ? Math.min(1, dt * 11) : 1; o[0] += (a - o[0]) * k; o[1] += (b - o[1]) * k; o[2] = 1; return Math.abs(o[0]) + Math.abs(o[1]) > .02 ? o : null; },
+    // four feet on a slope
+    slope61(x, z, r = .25) { const w = this.sim.world, nx = w.y(x - r, z) - w.y(x + r, z), nz = w.y(x, z - r) - w.y(x, z + r); AX.set(nx * .85, 2 * r, nz * .85).normalize(); return TQ.setFromUnitVectors(UP, AX); },
+    // how an animal carries itself: along the slope, leaning into its turns, rocking when it runs. Answers what the legs need to know
+    gait61(a, x, z, dt, mv, hip) {
+      const o = a.gt61 || (a.gt61 = { x, z, ph: a.id * 1.7 % 6.28, mv: 0, rd: a.rd, bank: 0 }), d = hyp(x - o.x, z - o.z); o.x = x; o.z = z; o.mv += (mv - o.mv) * Math.min(1, dt * 7); if (d < 1) o.ph += d * 6.2832 / (4 * hip * Math.sin(.38 + Math.min(1.6, o.mv) * .14)); let t = (a.rd - o.rd) % 6.283; if (t > 3.1416) t -= 6.283; if (t < -3.1416) t += 6.283; o.rd = a.rd; if (dt > 0) o.bank += (clamp(t / dt * -.07 * o.mv, -.28, .28) - o.bank) * Math.min(1, dt * 6);
+      this.tq = this.slope61(x, z, clamp(hip * .7, .12, .4)); const run = sm((o.mv - .7) / .8); this.pq = PQ.setFromEuler(E.set(Math.sin(o.ph) * .11 * run, 0, o.bank)); this.hop61 = (Math.sin(o.ph + .9) * .5 + .5) * hip * .2 * run; return (Math.floor((o.ph % 6.28318) * 64) + 64) * 4 + Math.min(1.9, o.mv);
+    },
+    // ------------------------------------------------ knocked down, and up again
+    fallen61(p, O, size, wide, clock, w) {
+      let q = p.dl61; const A = p.act, G = this.dolls;
+      if (!q && A?.k === 'thrown' && A.t !== p.th61 && clock - A.t < .6 && !p.up && !p.deep && !p.sea && !p.mount && this.look.d < 45) {
+        p.th61 = A.t; const dir = A.d ?? (p.dir || 0) + Math.PI, v = A.v || (p.kb8 ? clamp(hyp(p.kb8[0], p.kb8[1]), .8, 4) : 1.2), body = { id: p.id, x: p.rx, z: p.rz, lost: p.me.lost || 0, live: { an: p.an, rd: p.rd ?? p.dir ?? 0, dir, push: .55 + v * .5, lift: .25 + v * .32, up: 0 }, alive61: 1 };
+        const o = G.start(body, size, wide, w); if (o) { q = p.dl61 = { o, body, p, t: clock, end: A.t + 1.15 + (A.more || 0) }; body.q61 = q; (this.fell61 || (this.fell61 = [])).push(q); this.fell61 = this.fell61.filter(e => !e.gone); }
+      }
+      if (!q) return 0; const o = q.o, done = () => { if (G.owner[o.s] === o) G.owner[o.s] = null; o.rest = true; q.body.gone = 1; q.gone = 1; p.dl61 = null; };
+      if (p.down || clock - q.t > 14 || G.owner[o.s] !== o) { done(); return 0; }
+      if (!q.up) {
+        if (clock < q.end) { O[0] = O[1] = G.free + o.s; O[2] = 0; O[3] = p.me.lost || 0; return [o.x, o.y0, o.z, o.yaw]; }
+        // where they came to rest becomes where they stand up
+        const c = Math.cos(o.yaw), s = Math.sin(o.yaw), W = i => { const v = o.P[i]; return [o.x + (v.x * c + v.z * s) * o.wd, o.z + (v.z * c - v.x * s) * o.wd]; }, a = W(0), b = W(1), h = W(4), hx = (a[0] + b[0]) / 2, hz = (a[1] + b[1]) / 2, back = new THREE.Vector3(0, 0, 1).applyQuaternion(G.trunk(o)).y > -.1; let yaw = Math.atan2(h[0] - hx, h[1] - hz); if (back) yaw += Math.PI;
+        const f = (back ? .11 : -.05) * o.wd, X = hx + Math.sin(yaw) * f, Z = hz + Math.cos(yaw) * f, y1 = w.y(X, Z), c1 = Math.cos(yaw), s1 = Math.sin(yaw); for (const v of o.P) { const wx = o.x + (v.x * c + v.z * s) * o.wd - X, wz = o.z + (v.z * c - v.x * s) * o.wd - Z; v.set((wx * c1 - wz * s1) / o.wd, (o.y0 + v.y * o.sz - y1) / o.sz, (wx * s1 + wz * c1) / o.wd); } o.P.forEach((v, i) => o.O[i].copy(v)); LQ.setFromAxisAngle(UP, o.yaw - yaw); for (const r of o.rot) r.premultiply(LQ); o.x = X; o.z = Z; o.y0 = y1; o.yaw = yaw; o.prev = G.axes(o); G.write(o); o.rest = true;
+        const k = w.tile(X, Z); if (w.okTile(k) && !w.block[k] && !this.sim.solid(X, Z) && hyp(X - p.x, Z - p.z) < 1.6) { p.x = X; p.z = Z; } p.dir = p.rd = yaw; q.up = clock; q.k = back ? 'upback' : 'upfront';
+      }
+      const t = clock - q.up, C = CLIPS[q.k]; if (t > C.dur) { const A = p.an; A.c = q.k; A.col = A.old = column(q.k, C.dur); A.b = 0; done(); p.rx = p.x; p.rz = p.z; if (p.sp61) { p.sp61.x = p.x; p.sp61.z = p.z; } return 0; }
+      O[0] = column(q.k, t); O[1] = G.free + o.s; O[2] = 1 - sm(t / .42); O[3] = p.me.lost || 0; const u = sm((t - .5) / (C.dur - .6)); return [o.x + (p.x - o.x) * u, o.y0 + (w.y(p.x, p.z) - o.y0) * u, o.z + (p.z - o.z) * u, o.yaw];
+    },
+    // ------------------------------------------------ cloth
+    don(k, p, y, turn, wide, size, col, O, lost) {
+      const g = this.gear[k], i = g.n; if (FLOW.has(k)) { let F = g.m.geometry.attributes.aFlow; if (!F) { F = new THREE.InstancedBufferAttribute(new Float32Array(g.m.instanceMatrix.count * 3), 3); g.m.geometry.setAttribute('aFlow', F); g.m.material = this.cloth61 || (this.cloth61 = flowing(this.smooth61)); } if (i < g.m.instanceMatrix.count) { const o = p.sp61, n = this.gust61(p.x, p.z) * .05, fx = -(o?.vx || 0) * .11 - (o?.va || 0) * .012 + this.wx61 * n, fz = -(o?.vz || 0) * .11 - (o?.vb || 0) * .012 + this.wz61 * n, c = Math.cos(turn), s = Math.sin(turn); F.array[i * 3] = clamp(fx * c - fz * s, -.09, .09); F.array[i * 3 + 1] = clamp(fx * s + fz * c, -.17, .012); F.array[i * 3 + 2] = p.id % 7; F.needsUpdate = true; } }
+      return old.don.call(this, k, p, y, turn, wide, size, col, O, lost);
+    },
+    // ------------------------------------------------ marks on the ground, rings on the water
+    marks61() {
+      if (this.pr61) return; const foot = merge([[flat(.017, .024), '#ffffff', 0, 0, .012], [flat(.013, .015), '#ffffff', 0, 0, -.024]]), mk = (g, n, m) => { const o = this.inst(g, n, m, false); g.setAttribute('aBorn', new THREE.InstancedBufferAttribute(new Float32Array(n * 2).fill(-999), 2)); o.renderOrder = -1; return { m: o, n: 0, top: 0, N: n }; }, dark = aged('#2a2018', .34, '');
+      this.pr61 = mk(foot, PRINTS, dark); const hoof = merge([[flat(.016, .019), '#ffffff', -.011, 0, 0], [flat(.016, .019), '#ffffff', .011, 0, 0]]); this.hf61 = mk(hoof, 260, dark); const rut = merge([[new THREE.PlaneGeometry(.03, .16).rotateX(-Math.PI / 2), '#ffffff', -.13, 0, 0], [new THREE.PlaneGeometry(.03, .16).rotateX(-Math.PI / 2), '#ffffff', .13, 0, 0]]); this.rt61 = mk(rut, 300, dark);
+      const ring = new THREE.RingGeometry(.82, 1, 26); ring.rotateX(-Math.PI / 2); this.rg61 = mk(ring, RINGS, aged('#e9f7f7', .5, 'transformed.xz*=.12+.88*sqrt(vOld);')); this.rg61.m.renderOrder = 3; const fish = merge([[smoothBall(.035), '#8fa6b4@metal', 0, 0, 0, 0, .5, .9, 1.9], [cone(.03, .05, 4).rotateX(Math.PI / 2), '#7c93a2', 0, 0, -.075, 0, .3, 1.3, 1], [smoothBall(.022), '#e9eef0', 0, -.008, .014, 0, .6, .8, 2]]); this.fs61 = this.inst(fish, 8, this.smoothMat()); this.jumps61 = [];
+    },
+    mark61(B, x, z, a, s, life, y) { const i = B.n; B.n = (i + 1) % B.N; B.top = Math.max(B.top, i + 1); if (y === undefined) this.lay(B.m, i, x, z, a, s, s, undefined, 0, .008); else this.put(B.m, i, x, y, z, a, s, 1); const A = B.m.geometry.attributes.aBorn; A.array[i * 2] = this.time; A.array[i * 2 + 1] = life; A.needsUpdate = true; B.m.count = B.top; B.m.instanceMatrix.needsUpdate = true; B.m.visible = true; },
+    ring61(x, z, r = .3, life = 1.5) { this.marks61(); const w = this.sim.world; this.mark61(this.rg61, x, z, 0, r, life, w.surface(x, z) + .014); },
+    soft61(x, z) { const w = this.sim.world, W = this.sim.weather, k = w.tile(x, z), c = Math.min(63, z / N * 64 | 0) * 64 + Math.min(63, x / N * 64 | 0); if (w.wd[k] > .03) return 0; if (W.snowpack[c] > .2 || BIOMES[w.biome[k]].id === 'snow') return 2; if (w.road[k] > 1) return 0; return W.damp[c] > .4 || SOFT.has(BIOMES[w.biome[k]].id) || w.trail[k] > .6 ? 1 : 0; },
+    // one step of one foot
+    step61(p, moving, dist, size, turn) {
+      const a = p.an, w = this.sim.world; if (!moving || !a?.walk || p.mount || p.deep || p.up > .05) return; const f = a.ph * 2 | 0; if (f === p.ft61) return; p.ft61 = f; const sd = f ? 1 : -1, x = p.rx + Math.cos(turn) * sd * .035 * size, z = p.rz - Math.sin(turn) * sd * .035 * size, wd = w.wd[w.tile(x, z)];
+      if (wd > .05) { this.ring61(x, z, .2, 1.1); if (wd < .5) for (let k = 0; k < (a.v > .6 ? 5 : 2); k++) this.spark(x, w.surface(x, z) + .02, z, { color: '#e6f4f6', vx: (R() - .5) * .7 + Math.sin(turn) * a.v * .5, vz: (R() - .5) * .7 + Math.cos(turn) * a.v * .5, vy: .4 + R() * .5, g: -3.2, life: .4, size: .13 }); return; }
+      const s = this.soft61(x, z); if (s) { this.mark61(this.pr61, x, z, turn + sd * .12, size, s > 1 ? 55 : 32); if (s > 1 && a.v > .35) for (let k = 0; k < 2; k++) this.spark(x, w.y(x, z) + .02, z, { color: '#f4f8fb', vx: (R() - .5) * .4, vz: (R() - .5) * .4, vy: .25 + R() * .3, g: -1.6, life: .5, size: .22 }); }
+      if (a.v > .72 && s < 2 && !(p.wp > .1)) for (let k = 0; k < 2; k++) this.spark(x, w.y(x, z) + .03, z, { color: '#c9b48e', vx: -Math.sin(turn) * .2 + (R() - .5) * .3, vz: -Math.cos(turn) * .2 + (R() - .5) * .3, vy: .12 + R() * .2, life: .45 + R() * .3, size: .3 });
+    },
+    hooves61(a, k, run) { const o = a.gt61; if (!o || this.look.d > 28) return; const s = o.ph * 2 / 3.1416 | 0; if (s === o.st) return; o.st = s; this.marks61(); const f = a.rd, sd = s % 2 ? 1 : -1, x = o.x + Math.cos(f) * sd * .06, z = o.z - Math.sin(f) * sd * .06, w = this.sim.world; if (w.wd[w.tile(x, z)] > .05) { this.ring61(x, z, .3, 1.2); return; } if (this.soft61(x, z)) this.mark61(this.hf61, x, z, f, k, 36); if (run) for (let q = 0; q < 2; q++) this.spark(x, w.y(x, z) + .04, z, { color: this.soft61(x, z) > 1 ? '#f4f8fb' : '#c2ab84', vx: (R() - .5) * .5, vz: (R() - .5) * .5, vy: .2 + R() * .4, g: -.5, life: .6, size: .42 }); },
+    waters61(dt, near) {
+      const s = this.sim, w = s.world, l = this.look; if (l.d > 60) { if (this.fs61) this.done(this.fs61, 0); return; } this.marks61(); const wet = s.weather.at(l.x, l.z), pour = wet && { rain: 1, storm: 1.6, monsoon: 1.8, hurricane: 2, drizzle: .5, hail: 1.4 }[wet.type] || 0, r = clamp(l.d * .8, 6, 20);
+      if (pour) { this.rn61 = (this.rn61 || 0) + dt * pour * 26; while (this.rn61 > 1) { this.rn61--; const x = l.x + (R() * 2 - 1) * r, z = l.z + (R() * 2 - 1) * r; if (x < 1 || z < 1 || x > N - 1 || z > N - 1) continue; if (w.wd[w.tile(x, z)] > .08) this.ring61(x, z, .1 + R() * .1, .8); else if (l.d < 24) this.spark(x, w.y(x, z) + .02, z, { color: '#dcecf0', vy: .35 + R() * .3, vx: (R() - .5) * .4, vz: (R() - .5) * .4, g: -3, life: .25, size: .1 }); } } else this.rn61 = 0;
+      for (const p of s.people) { if (p.rx === undefined || p.sea || p.deep || !p.wet || this.time < (p.rp61 || 0) || Math.abs(p.rx - l.x) > r || Math.abs(p.rz - l.z) > r) continue; p.rp61 = this.time + (p.mv ? .38 : .9); this.ring61(p.rx, p.rz, p.mv ? .42 : .3, 1.6); }
+      for (const q of s.loose8 || []) if (q.wet && !q.rp61 && Math.abs(q.x - l.x) < r) { q.rp61 = 1; this.ring61(q.x, q.z, .5, 1.5); } for (const b of s.boats || []) if (b.rx !== undefined && !(this.time < b.rp61) && Math.abs(b.rx - l.x) < r && Math.abs(b.rz - l.z) < r) { b.rp61 = this.time + (b.v > .2 ? .7 : 2.2); this.ring61(b.rx, b.rz, .9, 2.2); }
+      // a fish out of the water
+      const J = this.jumps61; if ((this.jt61 = (this.jt61 ?? 2) - dt) < 0) { this.jt61 = 1.5 + R() * 5; for (let n = 0; n < 8; n++) { const x = l.x + (R() * 2 - 1) * r * .8, z = l.z + (R() * 2 - 1) * r * .8; if (!(x > 2 && z > 2 && x < N - 2 && z < N - 2) || w.wd[w.tile(x, z)] < .35) continue; const a = R() * 6.28; J.push({ x, z, a, t: 0, h: .25 + R() * .3, s: .7 + R() * .9 }); this.ring61(x, z, .35, 1.4); break; } }
+      let n = 0; for (let i = J.length - 1; i >= 0; i--) { const j = J[i]; j.t += dt / .75; const d = .45 * j.t, x = j.x + Math.sin(j.a) * d, z = j.z + Math.cos(j.a) * d; if (j.t > 1) { this.ring61(x, z, .5, 1.6); for (let k = 0; k < 6; k++) this.spark(x, w.surface(x, z) + .03, z, { color: '#e6f4f6', vx: (R() - .5) * .8, vz: (R() - .5) * .8, vy: .6 + R() * .6, g: -3.4, life: .5, size: .14 }); J.splice(i, 1); continue; } if (n < 8) this.fs61.setMatrixAt(n++, M.compose(P.set(x, w.surface(x, z) + Math.sin(j.t * 3.1416) * j.h, z), Q.setFromEuler(E.set((j.t - .5) * 2.1, j.a + Math.sin(j.t * 20) * .25, 0, 'YXZ')), S.setScalar(j.s))); } this.done(this.fs61, n);
+      for (const k of ['pr61', 'hf61', 'rt61']) this[k].m.visible = this[k].top > 0 && l.d < 40;
+      // snow lets go of the branches, and dust runs along dry ground before the wind
+      if (l.d < 40 && (this.sn61 = (this.sn61 || 0) - dt) < 0) { this.sn61 = .12; const x = l.x + (R() * 2 - 1) * r, z = l.z + (R() * 2 - 1) * r; if (x > 1 && z > 1 && x < N - 1 && z < N - 1) { const k = w.tile(x, z), c = Math.min(63, z / N * 64 | 0) * 64 + Math.min(63, x / N * 64 | 0), g = this.gust61(x, z), sp = s.weather.snowpack[c]; if (w.tree[k] > .4 && sp > .3 && R() < .1 + g * .3) for (let q = 0; q < 5; q++) this.spark(x + (R() - .5) * .3, w.y(x, z) + .9 + R() * .3, z + (R() - .5) * .3, { color: '#f4f8fb', vx: this.wx61 * g * .3, vz: this.wz61 * g * .3, vy: -.1, g: -1.4, life: .9, size: .4 }); else if (g > .7 && (sp > .3 || BIOMES[w.biome[k]].id === 'desert' || BIOMES[w.biome[k]].id === 'beach') && !(w.wd[k] > .02)) this.spark(x, w.y(x, z) + .06, z, { color: sp > .3 ? '#eef4f8' : '#dcc08c', vx: this.wx61 * g * 1.5, vz: this.wz61 * g * 1.5, vy: .05, life: 1.1, size: .7 }); } }
+    },
+    // ------------------------------------------------ wagons and cars rock on their springs
+    jolt61(m, i, go, x, z, a) {
+      const o = go.sp || (go.sp = { v: go.v, p: 0, vp: 0, r: 0, vr: 0, a }), dt = Math.min(.05, this.dt61 || .016), ac = clamp((go.v - o.v) / Math.max(.008, dt), -6, 6); o.v = go.v; let t = (a - o.a) % 6.283; if (t > 3.1416) t -= 6.283; if (t < -3.1416) t += 6.283; o.a = a; const rough = Math.min(1, go.v) * (this.sim.world.road[this.sim.world.tile(x, z)] > 3 ? .25 : 1);
+      o.vp += ((-ac * .012 + Math.sin(go.d * 9.1) * .012 * rough - o.p) * 130 - o.vp * 7) * dt; o.vr += ((clamp(t / Math.max(.008, dt), -2, 2) * .035 * go.v + Math.sin(go.d * 7.3 + 1) * .02 * rough - o.r) * 110 - o.vr * 7) * dt; o.p = clamp(o.p + o.vp * dt, -.12, .12); o.r = clamp(o.r + o.vr * dt, -.12, .12); m.getMatrixAt(i, M2); M.makeRotationFromEuler(E.set(o.p, 0, o.r)); M.elements[13] = Math.abs(Math.sin(go.d * 11.7)) * .008 * rough; m.setMatrixAt(i, M2.multiply(M));
+      if (this.look.d < 32 && go.v > .1) { if (Math.abs(go.d - (o.d ?? -9)) > .15) { o.d = go.d; this.marks61(); if (this.soft61(x, z)) this.mark61(this.rt61, x, z, a, 1, 40); if (go.v > .6 && R() < .5) this.spark(x - Math.sin(a) * .2, this.sim.world.y(x, z) + .05, z - Math.cos(a) * .2, { color: '#c9b48e', vx: -Math.sin(a) * .3, vz: -Math.cos(a) * .3, vy: .2, life: .8, size: .55 }); } }
+    },
+    smash61(e) {
+      const C = { pot: ['#b5673a', '#9a5430', '#c98050'], pumpkin: ['#e0792a', '#d06a20', '#f0c070'], crate: ['#9a6a3e', '#7c5230', '#b58452'], barrel: ['#9a6a3e', '#5b5d63', '#8a5c34'] }[e.k] || ['#9a6a3e']; this.wreck.throwBits(e.k === 'pot' ? 8 : 11, e.x, e.y, e.z, { r: .12, h: .12, v: 1.3, up: 1.7, s: e.k === 'pot' ? .38 : .5, wood: e.k === 'pot' || e.k === 'pumpkin' ? 0 : 1, col: C, dir: Math.atan2(e.vx || 0, e.vz || .01) });
+      for (let k = 0; k < 6; k++) this.spark(e.x, e.y, e.z, { color: C[k % C.length], vx: (R() - .5) * 1.2, vz: (R() - .5) * 1.2, vy: .5 + R() * .7, g: -3, life: .5, size: .16 });
+    },
+  });
+}
