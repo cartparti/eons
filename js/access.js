@@ -14,7 +14,7 @@ const nameOf = (b, a) => b?.cal || b?.nm || NAME[b?.kind] || (CIVIC[b?.kind] ? '
 const DOES = { shrine: [['pray', 'pray', 'listen'], 'It is quiet in there'], bank: [['point', 'hold'], 'My savings are still there. I counted'], store: [['point', 'hold', 'talk'], 'I only wanted to look'], tavern: [['laugh', 'talk', 'drink'], 'One drink. Two at most'], school: [['listen', 'hold'], 'Those children know more than I do'], healer: [['talk', 'listen'], 'The healer looked at my tongue and nodded'], clinic: [['talk', 'listen'], 'They say I am fine'], jail: [['listen', 'point'], 'I would not want to sleep in there'], lighthouse: [['lookout', 'listen'], 'You can see the whole coast from up there'], observatory: [['aim', 'listen'], 'So many stars, and nobody has counted them'], hall: [['talk', 'point'], 'I told them what I think'], smith: [['point', 'talk'], 'The heat in there!'], armory: [['point', 'hold'], 'So many blades. I hope we never need them'], mill: [['hold', 'talk'], 'Fresh flour'], show: [['clap', 'laugh'], 'I laughed until it hurt'] };
 export function access(Sim, Society, DO) {
   const S0 = Sim.prototype, P = Society.prototype, old = { clear: S0.clear, busy: S0.busy, town: P.town };
-  DO.drop9 = (p, q, S) => { const b = S.builds.find(b => b.id === q.b), n = nameOf(b, S.civ(p.civ)?.age || 0); return q.at ? `At ${n}` : `Walking to ${n}`; };
+  DO.drop9 = (p, q, S) => { const b = S.bld(q.b), n = nameOf(b, S.civ(p.civ)?.age || 0); return q.at ? `At ${n}` : `Walking to ${n}`; };
   const site = S0.site;
   // a place that looks near on the map but takes a long walk round is not near. Look again
   S0.site = function (c, kind, ...a) {
@@ -50,7 +50,7 @@ export function access(Sim, Society, DO) {
     const p = F.filter(p => p.age > 9 && p.id !== S.me && this.free(p) && !p.carry && !p.deep && !p.sick && p.job !== 'event').sort((p, q) => hyp(p.x - x, p.z - z) - hyp(q.x - x, q.z - z))[0]; if (!p || hyp(p.x - x, p.z - z) > 26) return; b.vis9 = S.t; this.begin(p, { k: 'drop9', b: b.id, x, z, n: 9 + R() * 8 });
   };
   P.on_drop9 = function (p, q, c, dt) {
-    const S = this.sim, R = this.R, b = S.builds.find(o => o.id === q.b); if (!b || !c || q.t > 80 || q.lost || this.danger(c)) return this.end(p); if (!q.at) { if (this.walk(p, q.x, q.z, .8, dt) || p.stuck > 2) q.at = q.t; return; }
+    const S = this.sim, R = this.R, b = S.bld(q.b); if (!b || !c || q.t > 80 || q.lost || this.danger(c)) return this.end(p); if (!q.at) { if (this.walk(p, q.x, q.z, .8, dt) || p.stuck > 2) q.at = q.t; return; }
     const D = DOES[b.kind], u = q.t - q.at, L = D?.[0] || ['listen', 'point', 'talk']; p.mv = 0; p.dir = Math.atan2(b.x - p.x, b.z - p.z); p.anim = L[(u / 4 | 0) % L.length]; if (u < q.n) return; p.me.mood = Math.min(1, (p.me.mood || 0) + .04); if (D && R() < .3) S.lives.feel(p, D[1], .05); if (b.kind === 'house' && b.own !== p.id) { const o = S.byId.get(b.own); if (o) S.lives.tie(p, o, .03); } this.end(p);
   };
 }

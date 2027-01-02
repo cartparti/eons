@@ -18,7 +18,7 @@ export function guilds(Sim, War, Society, Lives, DO) {
   const S0 = Sim.prototype, P = Society.prototype, old = { town: P.town, around: S0.around, deed: S0.deed };
   Object.assign(DO, { shop9: (p, q) => ({ potter: 'Choosing a pot', apothecary: 'Buying a remedy', stable: 'At the stables', tailor: 'Trying on clothes', inn: 'At the inn', gym: 'Training', barber: 'Getting a haircut', dice: 'Gambling', orphans: 'Visiting the orphans', press: 'Reading the news', zoo: 'Looking at the animals', radio: 'At the radio station' })[q.p] || 'In town' });
   P.on_shop9 = function (p, q, c, dt) {
-    const S = this.sim, R = this.R, b = S.builds.find(o => o.id === q.b); if (!b || !c || q.t > 75 || q.lost || this.danger(c)) return this.end(p); if (!q.at) { if (this.walk(p, q.x, q.z, S.gait(p), dt) || p.stuck > 2) q.at = q.t; return; } p.mv = 0; const u = q.t - q.at, C = CALL[q.p]; p.dir = Math.atan2(b.x - p.x, b.z - p.z); p.anim = C[1][(p.id + (u / 5 | 0)) % C[1].length]; if (u < q.n) return;
+    const S = this.sim, R = this.R, b = S.bld(q.b); if (!b || !c || q.t > 75 || q.lost || this.danger(c)) return this.end(p); if (!q.at) { if (this.walk(p, q.x, q.z, S.gait(p), dt) || p.stuck > 2) q.at = q.t; return; } p.mv = 0; const u = q.t - q.at, C = CALL[q.p]; p.dir = Math.atan2(b.x - p.x, b.z - p.z); p.anim = C[1][(p.id + (u / 5 | 0)) % C[1].length]; if (u < q.n) return;
     const L = S.lives, g = Math.min(C[0], Math.max(0, p.me.gold || 0)), w = S.folk(c).find(o => o.me.craft === GUILD[q.p][6]); if (g) { p.me.gold -= g; if (w) w.me.gold = Math.min(400, (w.me.gold || 0) + g); } p.me.mood = Math.min(1, p.me.mood + .1); this.serve9g(p, q.p, c, b, w); if (R() < .3) L.feel(p, pickOf(C[2], R), .1); this.end(p);
   };
   // what one visit does

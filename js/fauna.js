@@ -1,3 +1,4 @@
+import { Beast } from './soul.js';
 // Wild animals. They live in herds, graze, breed, flee and hunt one another.
 import { N, ANIMALS, BIOMES, MAX_ANIMALS } from './config.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
@@ -8,7 +9,7 @@ export class Fauna {
   ok(x, z) { const w = this.sim.world, k = w.tile(x, z); return x > 1 && z > 1 && x < N - 1 && z < N - 1 && w.wd[k] < .3 && w.th[k] > 0 && w.ts[k] < 3.6; }
   spot(sp) { const w = this.sim.world, R = this.sim.rand; for (let n = 0; n < 500; n++) { const x = R() * N, z = R() * N, k = w.tile(x, z); if (homes[sp].has(w.biome[k]) && this.ok(x, z) && !this.sim.civs.some(c => !c.gone && hyp(c.x - x, c.z - z) < 14)) return [x, z]; } return null; }
   herd(sp, x, z, n) { const R = this.sim.rand, h = { id: this.next++, sp, x, z, tx: x, tz: z, wait: R() * 20 }; this.herds.push(h); for (let k = 0; k < n; k++) this.birth(h, x + (R() - .5) * 4, z + (R() - .5) * 4); return h; }
-  birth(h, x, z) { if (!this.ok(x, z)) { x = h.x; z = h.z; } this.list.push({ id: this.next++, sp: h.sp, h: h.id, x, z, dir: this.sim.rand() * 6.28, tx: x, tz: z, wait: this.sim.rand() * 4, food: .5 + this.sim.rand() * .5, size: .6, run: 0, moving: false }); }
+  birth(h, x, z) { if (!this.ok(x, z)) { x = h.x; z = h.z; } this.list.push(new Beast({ id: this.next++, sp: h.sp, h: h.id, x, z, dir: this.sim.rand() * 6.28, tx: x, tz: z, wait: this.sim.rand() * 4, food: .5 + this.sim.rand() * .5, size: .6, run: 0, moving: false })); }
   populate() { ANIMALS.forEach((A, sp) => { const groups = Math.max(1, Math.round(A.cap * .6 / A.herd)); for (let g = 0; g < groups; g++) { const s = this.spot(sp); if (s) this.herd(sp, s[0], s[1], A.herd); } }); for (const a of this.list) a.size = .8 + this.sim.rand() * .2; }
   release(id, x, z, n) { const sp = byId[id]; this.herd(sp, x, z, n || ANIMALS[sp].herd); }
   gift(x, z) { const b = this.sim.world.biome[this.sim.world.tile(x, z)]; let set = ANIMALS.map((A, i) => i).filter(i => homes[i].has(b) && !ANIMALS[i].eats); if (!set.length) set = [byId.rabbit, byId.goat]; const sp = set[this.sim.rand() * set.length | 0]; this.herd(sp, x, z, Math.min(6, ANIMALS[sp].herd)); }
@@ -58,5 +59,5 @@ export class Fauna {
     }
   }
   save() { const r = v => Math.round(v * 10) / 10; return { next: this.next, herds: this.herds.map(h => [h.id, h.sp, r(h.x), r(h.z)]), list: this.list.map(a => [a.sp, a.h, r(a.x), r(a.z), r(a.food), r(a.size), ...(a.cal ? [a.cal] : [])]) }; }
-  load(d) { this.herds = d.herds.map(h => ({ id: h[0], sp: h[1], x: h[2], z: h[3], wait: 5 })); this.next = d.next; this.list = d.list.map(a => ({ id: this.next++, sp: a[0], h: a[1], x: a[2], z: a[3], food: a[4], size: a[5], ...(a[6] ? { cal: a[6] } : {}), dir: 0, tx: a[2], tz: a[3], wait: Math.random() * 4, run: 0, moving: false })); }
+  load(d) { this.herds = d.herds.map(h => ({ id: h[0], sp: h[1], x: h[2], z: h[3], wait: 5 })); this.next = d.next; this.list = d.list.map(a => new Beast({ id: this.next++, sp: a[0], h: a[1], x: a[2], z: a[3], food: a[4], size: a[5], ...(a[6] ? { cal: a[6] } : {}), dir: 0, tx: a[2], tz: a[3], wait: Math.random() * 4, run: 0, moving: false })); }
 }

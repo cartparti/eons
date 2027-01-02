@@ -9,7 +9,7 @@ const hyp = (a, b) => Math.sqrt(a * a + b * b), low = t => t ? t[0].toLowerCase(
 const phase = S => (S.t / 150 + .12) % 1, DARK = .52;
 // what the thing in hand leads to, step by step. [plan, reason]
 const NEXT = {
-  construct: (p, q, S) => { const b = S.builds.find(b => b.id === q.b), n = S.place9(b); return q.s === 'load' ? [`Carry it to ${n} and build`, b?.done < 1 ? `${Math.round((b.done || 0) * 100)}% finished` : ''] : q.s === 'go' ? [`Put it in place at ${n}`, ''] : b && b.done < .97 ? ['Fetch the next load', `${Math.round(b.done * 100)}% finished`] : 0; },
+  construct: (p, q, S) => { const b = S.bld(q.b), n = S.place9(b); return q.s === 'load' ? [`Carry it to ${n} and build`, b?.done < 1 ? `${Math.round((b.done || 0) * 100)}% finished` : ''] : q.s === 'go' ? [`Put it in place at ${n}`, ''] : b && b.done < .97 ? ['Fetch the next load', `${Math.round(b.done * 100)}% finished`] : 0; },
   hunt: () => ['Bring the kill home', 'If it does not get away'], stalk9: 0,
   spoil: (p, q) => q.s === 'cut' ? ['Get it home before the wolves smell it', ''] : ['Hand the meat over to the town', ''],
   fish: () => ['Carry the catch home', 'If they bite'],
@@ -71,7 +71,7 @@ export function plans(Sim, Society, DO) {
       else if (cv) { o.now = { home: `Riding home for ${cv.what}`, load: 'Loading a wagon for the front', back: cv.turn ? 'Bringing supplies home' : 'Bringing supplies to the front' }[cv.state]; add(cv.state === 'home' ? 'Load up and ride back to the front' : 'Go back to their unit'); }
       else if (p.tend) { o.now = `Tending the wounds of ${this.byId.get(p.tend)?.name || 'someone'}`; add('Get back to the others'); }
       else if (q) {
-        o.now = this.society.doing(p) || 'Busy'; const f = NEXT[q.k], n = f && f(p, q, this); if (n) add(...n); if (q.b) { const b = this.builds.find(b => b.id === q.b); if (b) { o.at = b; if (q.k === 'construct') o.bar = [`${cap(this.place9(b).replace(/^the /, ''))}`, b.done]; } }
+        o.now = this.society.doing(p) || 'Busy'; const f = NEXT[q.k], n = f && f(p, q, this); if (n) add(...n); if (q.b) { const b = this.bld(q.b); if (b) { o.at = b; if (q.k === 'construct') o.bar = [`${cap(this.place9(b).replace(/^the /, ''))}`, b.done]; } }
         if (q.k === 'labour') o.bar = null; if (!['pow', 'captive', 'cell', 'condemned', 'accused', 'held', 'yield9', 'trek', 'self', 'embassy9', 'bed', 'flee9'].includes(q.k)) settle();
       }
       else if (p.run) { o.now = 'Running for their life'; add('Hide until it is safe'); }
@@ -80,7 +80,7 @@ export function plans(Sim, Society, DO) {
       else if (p.haul) { o.now = `Carrying ${this.war.bodies.find(b => b.id === p.haul)?.name || 'the dead'} home`; add('Bury them'); }
       else if (p.sick && p.me.ill !== 'cold') { o.now = `Ill: ${illName(p).toLowerCase()}`; add('Rest until it passes', 'Or see a healer'); }
       else {
-        const s = this.society.doing(p), b = typeof p.goal === 'number' && ['load', 'build', 'shop', 'visit', 'farm', 'sow', 'tend'].includes(p.job) && this.builds.find(b => b.id === p.goal), n = b && this.place9(b), W = p.path?.length;
+        const s = this.society.doing(p), b = typeof p.goal === 'number' && ['load', 'build', 'shop', 'visit', 'farm', 'sow', 'tend'].includes(p.job) && this.bld(p.goal), n = b && this.place9(b), W = p.path?.length;
         o.now = s || (p.job === 'talk' ? `Talking with ${this.byId.get(p.goal)?.name || 'someone'}` : p.job === 'load' ? `Fetching materials${n ? ` for ${n}` : ''}` : p.job === 'build' ? `${W ? 'Walking to' : 'Working on'} ${n || 'the site'}` : p.job === 'shop' ? `${W ? 'Walking to work' : 'At work'}${n ? ` at ${n}` : ''}` : p.job === 'visit' ? `${W ? 'Walking to' : 'At'} ${n || 'a neighbor'}` : p.job === 'wood' || p.job === 'stone' || p.job === 'hunt' || p.job === 'food' || p.job === 'gather' ? W ? { wood: 'Walking to the trees', stone: 'Walking to the rocks', hunt: 'Following a trail', food: 'Going out for food', gather: 'Looking for building materials' }[p.job] : JOB_TEXT[p.job] : p.age < 12 ? W ? 'Running off to play' : 'Playing' : p.job === 'idle' ? W ? 'Strolling through town' : 'Taking a breather' : JOB_TEXT[p.job] || 'Resting'); if (b) o.at = b;
         if (b && b.done < 1) o.bar = [cap(n.replace(/^the /, '')), b.done]; add(...({ load: [`Carry it to ${n || 'the site'} and build`], build: ['Fetch the next load'], wood: ['Carry the wood home'], stone: ['Carry the stone home'], food: ['Carry the food home'], hunt: ['Carry the kill home'], gather: ['Bring it to the store'], farm: ['Carry the harvest to the store'], home: ['Put it in the store'], fetch: ['Bury them'], event: ['Go home when it is over'] }[p.job] || [])); settle();
       }

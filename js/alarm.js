@@ -46,12 +46,12 @@ export function alarms(Sim, War, Society, DO) {
     on_flee9(p, q, c, dt) {
       const S = this.sim; if (!c) return this.end(p); if ((q.look = (q.look || 0) - dt) <= 0) { q.look = .8 + this.R() * .4; q.E = enemies(S, p, 10).map(e => e[1]); if (!q.E.length) q.calm = (q.calm || 0) + 1; else { q.calm = 0; p.scared = S.t + 3; } }
       if (q.calm > (q.in ? 9 : 5) || q.t > 200) { if (this.R() < .2) this.say(p, pickOf(SAY.safe, this.R), 4); return this.end(p); }
-      if (q.in) { p.mv = 0; p.anim = 'cower'; const b = S.builds.find(b => b.id === q.b); if (!b || b.burnt || S.world.fire[S.world.tile(b.x, b.z)] > .1) { if (p.deep) S.surface(p); q.in = 0; q.b = 0; q.x = undefined; } return; }
+      if (q.in) { p.mv = 0; p.anim = 'cower'; const b = S.bld(q.b); if (!b || b.burnt || S.world.fire[S.world.tile(b.x, b.z)] > .1) { if (p.deep) S.surface(p); q.in = 0; q.b = 0; q.x = undefined; } return; }
       if (q.x === undefined || (q.re = (q.re || 0) - dt) <= 0 && !q.b) { q.re = 2.5; const E = q.E || [], b = E.length && refuge(S, p, c, E) || !E.length && refuge(S, p, c, []); q.way = null; if (b) { const f = b.face || 0, r = S.denOf(b)?.room.d ?? .75; q.b = b.id; q.x = b.x + Math.sin(f) * (r + .2); q.z = b.z + Math.cos(f) * (r + .2); } else { const n = E[0], w = S.world, g = n ? Math.atan2(p.x - n.x, p.z - n.z) : this.R() * 6.28; for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { const x = p.x + Math.sin(g + o) * 7, z = p.z + Math.cos(g + o) * 7; if (w.inside(x | 0, z | 0) && w.walk(x | 0, z | 0) && w.wd[w.tile(x, z)] < .2 && w.ts[w.tile(x, z)] < 2) { q.x = x; q.z = z; break; } } if (q.x === undefined) { q.x = p.x; q.z = p.z; } } }
       // a door the enemy reached first is no door at all
       if (q.b && q.E?.[0] && hyp(q.E[0].x - q.x, q.E[0].z - q.z) < 1.4 && hyp(p.x - q.x, p.z - q.z) > 1) { q.b = 0; q.x = undefined; return; }
       const at = this.walk(p, q.x, q.z, S.gait(p), dt); p.mover = 1; if (q.lost) { q.lost = 0; q.b = 0; q.x = undefined; q.re = 1; return; } if (!at && hyp(p.x - q.x, p.z - q.z) > .4) { if (p.stuck > 4) { p.stuck = 0; q.b = 0; q.x = undefined; } return; }
-      if (q.b) { const b = S.builds.find(b => b.id === q.b), V = S.denOf(b); q.in = 1; p.mv = 0; if (V) S.enter(p, V); else p.dir = (b?.face || 0) + 3.14; } else q.x = undefined;
+      if (q.b) { const b = S.bld(q.b), V = S.denOf(b); q.in = 1; p.mv = 0; if (V) S.enter(p, V); else p.dir = (b?.face || 0) + 3.14; } else q.x = undefined;
     },
     on_mil9(p, q, c, dt) {
       const S = this.sim, W = S.war; if (!c || p.down) return this.end(p); p.mil9 = 1; p.drawn = S.t + 2; p.hit = (p.hit || 0) - dt; p.pose = 0; p.anim = null; if (p.stun > 0) { p.stun -= dt; p.mv = 0; return; } const far = p.me.arm && FAR.has(klass(p.me.arm.n)) || !p.me.arm && /hunter|archer/.test(p.me.craft) && c.age < 5; if (far && !p.bow) p.bow = p.bow9 = 1;

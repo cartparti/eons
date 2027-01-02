@@ -9,11 +9,17 @@ function enclose(m) {
   for (let i = 0; i < n; i++) { const o = i * 16, x = e[o + 12], y = e[o + 13], z = e[o + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; const a = e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2], c = e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6]; if (a > s) s = a; if (c > s) s = c; }
   const q = m._ball || (m._ball = new THREE.Sphere()); q.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); q.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + r * Math.sqrt(s) * 1.15 + 1; if (!(q.radius < 1e6)) return false; m.boundingSphere = q; return true;
 }
+function large(m) { const g = m.geometry, e = m.instanceMatrix.array, n = m.count, k = Math.max(1, n / 24 | 0); if (!g.boundingSphere) g.computeBoundingSphere(); let s = 0; for (let i = 0; i < n; i += k) { const o = i * 16, a = Math.max(e[o] * e[o] + e[o + 1] * e[o + 1] + e[o + 2] * e[o + 2], e[o + 4] * e[o + 4] + e[o + 5] * e[o + 5] + e[o + 6] * e[o + 6], e[o + 8] * e[o + 8] + e[o + 9] * e[o + 9] + e[o + 10] * e[o + 10]); if (a > s) s = a; } return g.boundingSphere.radius * Math.sqrt(s) || 1e-9; }
 export function cull(view) {
-  const L = view.insts, f = view.tick = (view.tick || 0) + 1; let w = 0;
+  const L = view.insts, f = view.tick = (view.tick || 0) + 1, S = view.sun?.shadow, dot = S ? (S.camera.right - S.camera.left) / S.mapSize.x * 1.3 : 0; let w = 0;
   for (let i = 0; i < L.length; i++) {
     const m = L[i]; if (m.parent) L[w++] = m; else if (f - m._born < 600) { L[w++] = m; continue; } else continue; // taken off the stage for good
-    if (!m.count) { m.frustumCulled = true; m.boundingSphere = NOWHERE; m._c = 0; continue; }
+    // lists never move as a whole. Should one ever do so, it is worked out like everything else
+    if (!m.matrixAutoUpdate) { const p = m.position, q = m.scale; if (p.x !== 0 || p.y !== 0 || p.z !== 0 || q.x !== 1 || m.quaternion.w !== 1) m.matrixAutoUpdate = true; }
+    // an empty list is not even looked at
+    if (!m.count) { if (m.layers.mask) { m._l |= m.layers.mask; m.layers.mask = 0; } m.frustumCulled = true; m.boundingSphere = NOWHERE; m._c = 0; continue; } if (m._l) { m.layers.mask |= m._l; m._l = 0; }
+    // what is smaller than one dot of the shadow picture leaves no mark on it
+    if (m._cs === undefined) m._cs = m.castShadow; if (m._cs) { if (!m._z || (f + i) % 64 === 0) m._z = large(m); m.castShadow = m._z > dot; }
     const v = m.instanceMatrix.version; if (v !== m._v || m.count !== m._c) { const busy = f - (m._f || -99) < 8; m._v = v; m._c = m.count; m._f = f; m._late = busy; m.frustumCulled = !busy && m.count < WHOLE && enclose(m); } // whatever moves all the time is near the camera anyway
     else if (m._late && f - m._f > 10) { m._late = false; m.frustumCulled = m.count < WHOLE && enclose(m); }
   }
@@ -23,8 +29,8 @@ export function cull(view) {
 // shadows are cast with a plain material of three.js, shared by everything. Copies, tinted copies and single things each want their own version, so each gets one
 const DARK = [0, 1].map(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), TWIN = new WeakMap();
 function part2(view) {
-  const many = new Set(); for (const m of view.insts) { many.add(m.material); if (m.castShadow && (!m.customDepthMaterial || DARK.includes(m.customDepthMaterial))) m.customDepthMaterial = DARK[m.instanceColor ? 1 : 0]; }
-  view.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !many.has(o.material)) return; const a = o.material; let b = TWIN.get(a); if (!b) { b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; if (Object.hasOwn(a, 'customProgramCacheKey')) b.customProgramCacheKey = a.customProgramCacheKey; TWIN.set(a, b); } o.material = b; });
+  const many = new Set(); for (const m of view.insts) { many.add(m.material); if ((m._cs ?? m.castShadow) && (!m.customDepthMaterial || DARK.includes(m.customDepthMaterial))) m.customDepthMaterial = DARK[m.instanceColor ? 1 : 0]; }
+  view.scene.traverse(o => { if (o.material?.transparent && o.material.side === THREE.DoubleSide) o.material.forceSinglePass = true; /* flat marks and glows: drawn once, not once for each side */ if (!o.isMesh || o.isInstancedMesh || !many.has(o.material)) return; const a = o.material; let b = TWIN.get(a); if (!b) { b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; if (Object.hasOwn(a, 'customProgramCacheKey')) b.customProgramCacheKey = a.customProgramCacheKey; TWIN.set(a, b); } o.material = b; });
 }
 // tinted and plain copies that share one material make the renderer choose its program again for every draw: tint them all
 function sort(L) { const by = new Map(); for (const m of L) if (m.count) { const q = by.get(m.material) || by.set(m.material, [0, []]).get(m.material); if (m.instanceColor) q[0]++; else q[1].push(m); } for (const [, [n, P]] of by) if (n) for (const m of P) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); }

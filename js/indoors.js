@@ -31,7 +31,7 @@ export function indoors(Sim, Society, DO) {
     }
   };
   P.on_drop9 = function (p, q, c, dt) {
-    const S = this.sim, R = this.R, L = S.lives, b = S.builds.find(o => o.id === q.b), I = IN[q.kd]; if (!b || !I || b.burnt || this.danger(c)) { p.hid = 0; return this.end(p); }
+    const S = this.sim, R = this.R, L = S.lives, b = S.bld(q.b), I = IN[q.kd]; if (!b || !I || b.burnt || this.danger(c)) { p.hid = 0; return this.end(p); }
     if (q.s === 'go') { if (q.t > 70 || q.lost) return this.end(p); if (!this.walk(p, q.x, q.z, S.gait(p), dt) && !(p.stuck > 2 && hyp(p.x - q.x, p.z - q.z) < 1)) return; p.dir = Math.atan2(b.x - p.x, b.z - p.z); q.s = 'in'; q.in = q.t; p.hid = 1; p.mv = 0; p.in9 = S.t; S.fx.push({ kind: 'door', x: q.x, z: q.z }); return; }
     p.mv = 0; p.anim = null; if (q.t - q.in < q.len) { p.hid = 1; return; }
     if (q.s === 'in') { // out again, with whatever they came for

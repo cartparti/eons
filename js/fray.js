@@ -24,7 +24,7 @@ export function frays(Sim, War) {
     // in a war there is no half a year for drill
     enrol9(p, c, why) { old.enrol.call(this, p, c, why); if (this.foes(c).length) p.me.rec9 = Math.round(this.sim.t + YEAR * .16); },
     muster(c, F) {
-      const S = this.sim; if (c.age > 0) for (const p of F) if (p.guard && p.me.lost & 12 && p.id !== S.me && !p.army) { p.guard = false; p.me.craft = 'guard' === p.me.craft ? p.me.craft : pickOf(['worker', 'farmer', 'smith'], S.rand); p.me.vow9 = 0; delete p.me.rec9; if (p.plot?.k === 'drill' || p.plot?.k === 'watch') S.society.end(p); S.lives.log(p, 'Sent home from the army with honor. The wound was too deep'); }
+      const S = this.sim; if (c.age > 0) for (const p of F) if (p.guard && p.me.lost & 12 && p.id !== S.me && !p.army) { p.guard = false; p.me.craft = 'guard' === p.me.craft ? p.me.craft : pickOf(['worker', 'farmer', 'smith'], S.rand); p.me.vow9 = 0; p.me.rec9 = undefined; if (p.plot?.k === 'drill' || p.plot?.k === 'watch') S.society.end(p); S.lives.log(p, 'Sent home from the army with honor. The wound was too deep'); }
       if (c.age > 0 && this.foes(c).length && !(c.cl8 > S.t)) { c.cl8 = S.t + 40; this.call8(c); for (const p of F) if (p.guard && p.me.rec9 > S.t + YEAR * .16) p.me.rec9 = Math.round(S.t + YEAR * .16); } return old.muster.call(this, c, F);
     },
     // neither side moves: after a while somebody loses patience

@@ -97,7 +97,7 @@ export function underground(Sim, Society, DO) {
     },
     // miners go down into tunnels that are really there
     on_mine(p, q, c, dt) {
-      const S = this.sim, b = S.builds.find(b => b.id === q.b), V = q.s === 'under' && S.caveOf(q.c); if (q.s === 'in' && b) { const v = S.shaft(b); if (v && !(v.shut >= 0)) { q.s = 'under'; q.c = v.id; q.at = 0; S.enter(p, v); q.to = 1 + (this.R() * (v.rooms.length - 1) | 0); p.hid = 0; q.t9 = S.t; return; } } if (q.s !== 'under') return old.mine.call(this, p, q, c, dt); if (!V || !b) return this.end(p); q.t = 60; p.hid = 0;
+      const S = this.sim, b = S.bld(q.b), V = q.s === 'under' && S.caveOf(q.c); if (q.s === 'in' && b) { const v = S.shaft(b); if (v && !(v.shut >= 0)) { q.s = 'under'; q.c = v.id; q.at = 0; S.enter(p, v); q.to = 1 + (this.R() * (v.rooms.length - 1) | 0); p.hid = 0; q.t9 = S.t; return; } } if (q.s !== 'under') return old.mine.call(this, p, q, c, dt); if (!V || !b) return this.end(p); q.t = 60; p.hid = 0;
       if (!q.at) { const r = S.creep(p, V, q.to, S.gait(p) * 1.6, dt); if (r === -1) { q.back = 1; q.at = 1; } else if (r) q.at = S.t; return; } const m = V.rooms[q.to]; if (!q.back) { p.mv = 0; p.dir = Math.atan2(p.x - m[0], p.z - m[1]); p.anim = 'dig'; if (S.t > (q.n || 0)) { q.n = S.t + 1.2; S.fx.push({ kind: 'chip', x: p.x + Math.sin(p.dir) * .2, z: p.z + Math.cos(p.dir) * .2, up: p.up }); } if (S.t - q.at > 11) { q.back = 1; p.mat = 'stone'; p.anim = null; S.deepen(V); if (this.R() < .012 && !V.hole && V.rooms.length > 5) { V.hole = 1; this.say(p, 'The wall just... opened.', 5); S.deepFind?.(p, V, q.to, 'break', c); } } return; }
       if (S.creep(p, V, 0, S.gait(p) * 1.45, dt)) { S.surface(p); p.mat = 0; q.s = 'out'; q.at = q.t = 60; q.safe = 1; }
     },
