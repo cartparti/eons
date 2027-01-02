@@ -17,6 +17,7 @@ export const LAYERS = [
 const GODS = ['#e6b84c', '#9a7bea', '#4fb7c9', '#e5736d', '#79c065', '#e58bc0', '#5b8def', '#d99055', '#a3b84a', '#c9c4b8', '#57c29b', '#b0624f'], ERA = ['#6b5a4a', '#94703f', '#b98a3a', '#8aa04a', '#4aa07a', '#4391c4', '#6f7fe0', '#c07be0'];
 const TIE = { war: ['#ff4b38', 'At war'], ally: ['#63d471', 'Allies'], warm: ['#58b6ff', 'Friends'], cold: ['#ffa23a', 'Tense'], know: ['#d8d8d2', 'At peace'], gold: ['#ffd23c', 'Trade'] };
 const ICON = {
+  bird: '<path d="M1 7c4-3 7-2 9 2 2-4 5-5 9-2-3 .5-5 2-6 5l-3 4-3-4c-1-3-3-4.500-6-5z"/>', letter: '<path d="M1.500 4h17l-8.500 7zM1.500 6.500L10 13.500l8.500-7V16h-17z"/>',
   star: '<path d="M10 1.500l2.600 5.600 6.100.700-4.500 4.200 1.200 6L10 15l-5.400 3 1.200-6L1.300 7.800l6.100-.700z"/>', crown: '<path d="M1.500 5l4.500 4L10 2.500 14 9l4.500-4-2 9h-13zM3.500 15.500h13v2h-13z"/>',
   ruin: '<path d="M2 17h16v1.500H2zM4 16V6h3v10zM9 16v-6h3v6zM14 16V3l3 2v11zM3 4.500h5V6H3z"/>', good: '<path d="M10 2l7 4v8l-7 4-7-4V6zm0 2.300L5.500 6.900 10 9.400l4.500-2.500z"/>',
   army: '<path d="M14.500 2L6.500 10l-1.500-1.500L3.500 10l2 2L2 15.500 3.500 17 7 13.500l2 2 1.500-1.500L9 12.500 17 4.500V2z"/>', envoy: '<path d="M4 2h2v16H4zM7 3h10l-3 3.500L17 10H7z"/>', trader: '<path d="M7 6a3 3 0 0 1 6 0h3l1 12H3L4 6zm1.500 0h3a1.500 1.500 0 0 0-3 0z"/>', walk: '<circle cx="10.500" cy="3.500" r="2"/><path d="M8 6.500h4l2.500 3-1.300 1-2-1.800V12l2.300 6h-2l-2-4.500L7.500 18h-2l2.300-6V9L6 10.800 4.700 9.500z"/>',
@@ -98,6 +99,12 @@ export class Atlas {
       for (const g of s.games9 || []) if (g.st !== 'call' || g.open - s.t < 150) add('g9' + g.id, 9, () => [g.x, g.z], s.civ(g.host), 'star', g.st === 'call' ? 'Games soon' : 'The Games', () => { x.view.follow = null; x.view.goto(g.x, g.z, 11); x.showGames?.(); }, 'holy');
       for (const f of s.fields || []) add(f.id, 2, () => [f.x, f.z], null, 'army', f.name[0].toUpperCase() + f.name.slice(1), () => x.legend.field(f), 'holy'); for (const r of s.relics || []) add(r.id, 3, () => [r.x, r.z], null, 'ruin', `Ruins of ${r.name}`, () => x.legend.ruin(r), 'holy');
       if (x.prefs.layer === 'trade' && far > 52) for (const v of s.veins || []) if (v.own) add(v.id, 1.5, () => [v.x, v.z], { color: GOODS[v.g].c }, 'good', GOODS[v.g].n, () => x.legend.vein(v), 'good');
+      { const go = (x0, z0, d = 9) => () => { x.view.follow = null; x.view.goto(x0(), z0(), d); };
+        for (const p of s.people) if (p.air62 && p.up > .3) add('fl' + p.id, 9, () => [p.rx ?? p.x, p.rz ?? p.z], s.civ(p.civ), 'bird', `${p.name} is flying`, () => { x.view.follow = p; x.view.look.td = 9; }, 'holy');
+        for (const h of s.heir62 || []) if (h.st === 'ask' || h.st === 'vote') { const p = s.byId.get(h.p); if (p) add('hr' + h.id, 8, () => [p.rx ?? p.x, p.rz ?? p.z], null, 'mark', 'A stranger with a story', go(() => p.x, () => p.z, 7), 'holy'); }
+        for (const m of s.masc62 || []) if (m.by) add('ms' + m.id, 8, () => [m.rx ?? m.x, m.rz ?? m.z], s.civ(m.c), 'beast', `${m.n} is being stolen!`, go(() => m.x, () => m.z, 7), 'war');
+        for (const b of s.caps62 || []) if (b.st === 'dig' || b.st === 'up') add('cp' + b.id, 8, () => [b.x, b.z], s.civ(b.civ), 'letter', b.st === 'dig' ? 'Burying a time capsule' : 'Opening a time capsule', go(() => b.x, () => b.z, 7), 'holy');
+        if (far < 90) for (const b of s.bott62 || []) if (b.st === 'shore') add('bt' + b.id, 3, () => [b.x, b.z], null, 'letter', 'A bottle on the shore', go(() => b.x, () => b.z, 7)); }
       for (const h of s.holy || []) add('h' + h.id, 4, () => [h.x, h.z], null, 'holy', h.name, () => x.showHoly(h), 'holy');
       for (const q of s.sites || []) if (q.label) add('q' + q.id, 7, () => q.o ? [q.o.rx ?? q.o.x, q.o.rz ?? q.o.z] : [q.x, q.z], null, q.icon || 'mark', q.label, () => { x.view.follow = null; x.view.goto(q.x, q.z, 13); x.showSite(q); }, q.bad ? 'war' : '');
     }
